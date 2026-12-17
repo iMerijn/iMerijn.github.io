@@ -1,6 +1,6 @@
 // ── Winterlaagje ❄️ ───────────────────────────────────────────────────────────
 // Subtiele sneeuw op de achtergrond, sneeuwkapjes op de knoppen (vallen eraf als
-// je klikt en groeien langzaam weer aan) en af en toe een dier op een slee.
+// je klikt en groeien langzaam weer aan).
 // Staat vanzelf aan van 1 december t/m eind februari. Bij "minder beweging"
 // (prefers-reduced-motion) alleen de sneeuwkapjes, zonder animaties.
 (function () {
@@ -27,7 +27,6 @@
         sneeuwkappen(laag);
         if (!rustig) {
             sneeuw();
-            sleetjes(laag);
         }
     }
 
@@ -180,66 +179,6 @@
         }).observe(document.body, { childList: true, subtree: true });
     }
 
-    // ── Af en toe een dier op een slee ──────────────────────────────────────
-    function sleetjes(laag) {
-        var dieren = ['🐧', '🐧', '🐻‍❄️', '🦭', '🦊', '🐿️', '🐰', '🦉'];
-
-        function rit() {
-            if (document.hidden) { volgende(); return; }
-            var dier = dieren[Math.floor(Math.random() * dieren.length)];
-            var naarRechts = Math.random() < 0.5;
-            var el = document.createElement('div');
-            el.className = 'slee-rit';
-            el.setAttribute('aria-hidden', 'true');
-            el.innerHTML = '<span class="slee-dier"></span><span class="slee">🛷</span>';
-            el.querySelector('.slee-dier').textContent = dier;
-            laag.appendChild(el);
-
-            // Niet dwars door knoppen onderin rijden: dan glijdt hij er net overheen
-            var H = window.innerHeight, hoogsteTop = H;
-            document.querySelectorAll('.bottom-btns, .quote-counter, #troll-btn').forEach(function (b) {
-                var r = b.getBoundingClientRect();
-                if (r.height && r.bottom > H - 160) hoogsteTop = Math.min(hoogsteTop, r.top);
-            });
-            el.style.bottom = (hoogsteTop < H ? H - hoogsteTop + 4 : 4) + 'px';
-
-            var W = window.innerWidth, breed = 80;
-            var van = naarRechts ? -breed : W + breed, tot = naarRechts ? W + breed : -breed;
-            var spiegel = naarRechts ? 'scaleX(-1)' : 'scaleX(1)';
-            var duur = 7000 + Math.random() * 3000;
-            var stappen = [];
-            for (var i = 0; i <= 10; i++) {
-                var x = van + (tot - van) * (i / 10);
-                var hobbel = (i % 2 ? -4 : 0);            // kleine hobbels in de sneeuw
-                stappen.push({ transform: 'translate(' + x + 'px,' + hobbel + 'px) ' + spiegel });
-            }
-            var anim = el.animate(stappen, { duration: duur, easing: 'linear' });
-
-            // Sneeuwwolkje achter de slee
-            var stuif = setInterval(function () {
-                var r = el.getBoundingClientRect();
-                var b = document.createElement('span');
-                b.className = 'sneeuwbrokje';
-                b.style.left = (naarRechts ? r.left + 6 : r.right - 6) + 'px';
-                b.style.top = (r.bottom - 6) + 'px';
-                laag.appendChild(b);
-                var a = b.animate([
-                    { transform: 'translate(0,0)', opacity: 0.9 },
-                    { transform: 'translate(' + (naarRechts ? -12 : 12) + 'px,-10px)', opacity: 0 }
-                ], { duration: 600 });
-                a.onfinish = function () { b.remove(); };
-            }, 120);
-
-            anim.onfinish = function () { clearInterval(stuif); el.remove(); volgende(); };
-        }
-
-        function volgende() {
-            setTimeout(rit, 45000 + Math.random() * 45000);   // elke 45–90 seconden
-        }
-
-        window.winterSlee = rit;                             // handig om te testen in de console
-        setTimeout(rit, 6000 + Math.random() * 6000);        // eerste rit na 6–12 seconden
-    }
 
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();

@@ -9,7 +9,6 @@ Deze website is absoluut niet bedoeld om iets of iemand belachelijk te maken of 
 Van 1 december t/m februari krijgt de hele site een winters laagje. Cozy season unlocked.
 - **Sneeuw:** Heel subtiel op de achtergrond. Vibes, geen sneeuwstorm.
 - **Sneeuwkapjes:** Op de knoppen. Klik erop en de sneeuw valt eraf, daarna groeit hij langzaam terug. Oddly satisfying.
-- **Sleetje:** Af en toe glijdt er een pinguïn, ijsbeer of ander beest voorbij. Blink and you miss it. 🐧🛷
 
 ## DNSSEC-check
 Vul een domein in en druk op **Yusu?**. Weet je niet wat DNSSEC is? Klik op "Wat is DNSSEC?". **Als je kan.**
