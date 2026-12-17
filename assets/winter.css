@@ -1,0 +1,85 @@
+/* ── Winterlaagje ❄️ ──────────────────────────────────────────────────────────
+   Hoort bij assets/winter.js. Alleen actief als <html> de klasse "winter" heeft
+   (die zet winter.js in het winterseizoen). */
+
+/* Sneeuw op de achtergrond: achter de inhoud, klikken gaat er gewoon doorheen */
+.winter-sneeuw {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: -1;
+}
+
+/* Laag voor vallende sneeuwbrokjes en het sleetje: boven alles */
+.winter-laag {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 140;
+    overflow: hidden;
+}
+
+/* Knoppen met een sneeuwkapje */
+html.winter .site-btn,
+html.winter .btn-rainbow-border,
+html.winter a.card {
+    position: relative;
+}
+
+.sneeuwkap {
+    position: absolute;
+    top: -7px;
+    left: 2px;
+    right: 2px;
+    height: 11px;
+    pointer-events: none;
+    filter: drop-shadow(0 1px 1px rgba(70, 100, 135, 0.4));
+    transform-origin: 50% 100%;
+    z-index: 1;
+}
+.sneeuwkap svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.sneeuwkap path { fill: #ffffff; }
+
+/* Light mode: wit op wit zie je niet, dus een dun ijsblauw randje en meer schaduw */
+html:not([data-theme="dark"]) .sneeuwkap { filter: drop-shadow(0 1px 1.5px rgba(70, 100, 135, 0.45)); }
+html:not([data-theme="dark"]) .sneeuwkap path {
+    stroke: #bccddd;
+    stroke-width: 1.2;
+    vector-effect: non-scaling-stroke;
+}
+
+/* Bredere kaarten (Overzicht) krijgen een dikker pak sneeuw */
+a.card > .sneeuwkap { top: -10px; left: 8px; right: 8px; height: 15px; }
+
+.sneeuwbrokje {
+    position: fixed;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: #ffffff;
+    box-shadow: 0 0 2px rgba(120, 150, 180, 0.6);
+}
+
+/* Het sleetje */
+.slee-rit {
+    position: fixed;
+    bottom: 4px;
+    left: 0;
+    font-size: 34px;
+    line-height: 1;
+    white-space: nowrap;
+}
+/* Het dier zit vóór de slee, op de zitting */
+.slee-rit .slee-dier {
+    position: absolute;
+    bottom: 11px;
+    left: 12px;
+    font-size: 23px;
+    z-index: 1;
+}
+@media (max-width: 640px) {
+    .slee-rit { font-size: 28px; }
+    .slee-rit .slee-dier { font-size: 19px; bottom: 9px; left: 10px; }
+}

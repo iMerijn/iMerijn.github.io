@@ -5,6 +5,12 @@ Doet de DNSSEC het nog wel? Wie zal het zeggen. No cap, de belangrijkste website
 ## Belangrijk
 Deze website is absoluut niet bedoeld om iets of iemand belachelijk te maken of slecht te zetten. Het is een uit de hand gelopen geintje die vooral ook grappig moet blijven. Zodra ook maar iets of iemand hier onprettige of negatieve gevoelens bij heeft gaat het direct offline.
 
+## ❄️ Winter
+Van 1 december t/m februari krijgt de hele site een winters laagje. Cozy season unlocked.
+- **Sneeuw:** Heel subtiel op de achtergrond. Vibes, geen sneeuwstorm.
+- **Sneeuwkapjes:** Op de knoppen. Klik erop en de sneeuw valt eraf, daarna groeit hij langzaam terug. Oddly satisfying.
+- **Sleetje:** Af en toe glijdt er een pinguïn, ijsbeer of ander beest voorbij. Blink and you miss it. 🐧🛷
+
 ## DNSSEC-check
 Vul een domein in en druk op **Yusu?**. Weet je niet wat DNSSEC is? Klik op "Wat is DNSSEC?". **Als je kan.**
 
@@ -84,6 +90,7 @@ Nerd alert, maar we respect it. 🤓
 | `admin/index.html` | Beheer |
 | `assets/base.css` | De huisstijl: kleuren, hoeken, lettertype en de regenboogknop. Eén bron of truth, voor de hele site. Consistency is the vibe |
 | `assets/nav.css` | De bovenbalk van álle pagina's. Knoppen aanpassen? Hier, en nergens anders |
+| `assets/winter.js` + `winter.css` | Het winterlaagje. Staat vanzelf aan van december t/m februari (testen kan met `?winter`) |
 | `assets/theme.js` | Light/dark, gedeeld door alle pagina's |
 | `database.rules.json` | Regels Realtime Database (stemmen, ingestuurde quotes) |
 | `firestore.rules` | Regels Firestore (klantparels, reacties) |
