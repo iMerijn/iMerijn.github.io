@@ -99,7 +99,7 @@
             kap.setAttribute('aria-hidden', 'true');
             knop.__sneeuwkap = kap;
             knop.appendChild(kap);
-            kap.innerHTML = sneeuwhoop(kap);
+            maakHoop(kap);
 
             // Zet een script de tekst van de knop om (bijv. "Bezig..."), dan
             // verdwijnt het kapje; plaats het dan gewoon terug.
@@ -110,32 +110,67 @@
             if (!rustig) knop.addEventListener('pointerdown', function () { schudAf(knop, kap); });
         }
 
-        // Tekent een willekeurig, hobbelig sneeuwhoopje als SVG: hoger in het
+        // Maakt een willekeurig, hobbelig sneeuwhoopje als SVG: hoger in het
         // midden, aflopend naar de randen, en elke knop net een beetje anders.
-        function sneeuwhoop(kap) {
+        // De doelvorm wordt bewaard, zodat de sneeuw na een klik per bultje
+        // kan terugkomen in plaats van als één plaatje te worden opgeschaald.
+        var H = 20;                                           // viewBox-hoogte; CSS bepaalt de echte hoogte
+        var DUN = H * 0.86;                                   // flinterdun laagje dat na een klik blijft liggen
+
+        function maakHoop(kap) {
             var w = Math.max(Math.round(kap.getBoundingClientRect().width), 24);
-            var h = 20;                                       // viewBox-hoogte; CSS bepaalt de echte hoogte
             var stap = 9 + Math.random() * 5;
-            var punten = [[0, h * 0.85]];
+            var doel = [[0, H * 0.85]];
             for (var x = stap * 0.6; x < w - stap * 0.4; x += stap * (0.7 + Math.random() * 0.6)) {
                 var t = x / w;                                // 0 = links, 1 = rechts
                 var bol = Math.sin(t * Math.PI);              // in het midden het dikst
-                var y = h * (0.62 - bol * 0.42) + (Math.random() - 0.5) * h * 0.28;
-                punten.push([x, Math.max(1, Math.min(h * 0.8, y))]);
+                var y = H * (0.62 - bol * 0.42) + (Math.random() - 0.5) * H * 0.28;
+                doel.push([x, Math.max(1, Math.min(H * 0.8, y))]);
             }
-            punten.push([w, h * 0.85]);
-            var d = 'M0,' + h + ' L' + punten[0][0] + ',' + punten[0][1];
-            for (var i = 1; i < punten.length; i++) {         // zachte bochten tussen de punten
-                var mx = (punten[i - 1][0] + punten[i][0]) / 2;
-                var my = (punten[i - 1][1] + punten[i][1]) / 2;
-                d += ' Q' + punten[i - 1][0].toFixed(1) + ',' + punten[i - 1][1].toFixed(1) + ' ' + mx.toFixed(1) + ',' + my.toFixed(1);
+            doel.push([w, H * 0.85]);
+            kap.innerHTML = '<svg viewBox="0 0 ' + w + ' ' + H + '" preserveAspectRatio="none"><path/></svg>';
+            kap.__pad = kap.querySelector('path');
+            kap.__w = w;
+            kap.__doel = doel;
+            kap.__nu = doel.map(function (p) { return p[1]; });  // huidige hoogte per punt
+            tekenHoop(kap);
+        }
+
+        function tekenHoop(kap) {
+            var doel = kap.__doel, nu = kap.__nu, w = kap.__w;
+            var d = 'M0,' + H + ' L0,' + nu[0].toFixed(1);
+            for (var i = 1; i < doel.length; i++) {           // zachte bochten tussen de punten
+                var mx = (doel[i - 1][0] + doel[i][0]) / 2;
+                var my = (nu[i - 1] + nu[i]) / 2;
+                d += ' Q' + doel[i - 1][0].toFixed(1) + ',' + nu[i - 1].toFixed(1) + ' ' + mx.toFixed(1) + ',' + my.toFixed(1);
             }
-            d += ' L' + w + ',' + punten[punten.length - 1][1] + ' L' + w + ',' + h + ' Z';
-            return '<svg viewBox="0 0 ' + w + ' ' + h + '" preserveAspectRatio="none"><path d="' + d + '"/></svg>';
+            d += ' L' + w + ',' + nu[nu.length - 1].toFixed(1) + ' L' + w + ',' + H + ' Z';
+            kap.__pad.setAttribute('d', d);
+        }
+
+        // Vlokje dat van boven op de knop neerdwarrelt
+        function landendVlokje(kap) {
+            var r = kap.getBoundingClientRect();
+            if (!r.width) return;
+            var b = document.createElement('span');
+            b.className = 'sneeuwbrokje';
+            var maatje = 2 + Math.random() * 3;
+            b.style.width = b.style.height = maatje + 'px';
+            b.style.left = (r.left + 4 + Math.random() * (r.width - 8)) + 'px';
+            b.style.top = (r.top + r.height * 0.4) + 'px';
+            laag.appendChild(b);
+            var drift = (Math.random() - 0.5) * 14, hoog = 22 + Math.random() * 18;
+            var a = b.animate([
+                { transform: 'translate(' + drift + 'px,' + (-hoog) + 'px)', opacity: 0 },
+                { transform: 'translate(' + (drift * 0.4) + 'px,' + (-hoog * 0.6) + 'px)', opacity: 1, offset: 0.25 },
+                { transform: 'translate(0,0)', opacity: 1, offset: 0.9 },
+                { transform: 'translate(0,0)', opacity: 0 }
+            ], { duration: 1400 + Math.random() * 600, easing: 'linear' });
+            a.onfinish = function () { b.remove(); };
         }
 
         function schudAf(knop, kap) {
-            if (kap.__weg) return;                       // ligt er nog geen sneeuw: niets af te schudden
+            if (kap.__weg) return;                       // ligt er (bijna) geen sneeuw: niets af te schudden
             kap.__weg = true;
             var r = kap.getBoundingClientRect();
 
@@ -156,13 +191,34 @@
                 anim.onfinish = (function (el) { return function () { el.remove(); }; })(b);
             }
 
-            // Kapje weg, en daarna langzaam weer aangroeien
-            kap.style.transition = 'none';
-            kap.style.transform = 'scale(0.6, 0)';
-            void kap.offsetWidth;
-            kap.style.transition = 'transform ' + AANGROEI_MS + 'ms cubic-bezier(.4,0,.6,1)';
-            kap.style.transform = 'scale(1, 1)';
-            setTimeout(function () { kap.__weg = false; }, AANGROEI_MS * 0.5);
+            // Er blijft een flinterdun laagje liggen; daarna hoopt de sneeuw zich
+            // weer op: elk bultje op een eigen moment en in een eigen tempo, en
+            // ondertussen dwarrelen er vlokjes op de knop.
+            var doel = kap.__doel;
+            kap.__nu = doel.map(function () { return DUN; });
+            tekenHoop(kap);
+            var planning = doel.map(function () {
+                var start = Math.random() * 0.45;             // wanneer dit bultje begint te groeien (0–1)
+                return { start: start, duur: 0.35 + Math.random() * (1 - start - 0.35) };
+            });
+            var begin = performance.now();
+            var vlokTimer = setInterval(function () { landendVlokje(kap); }, 260 + Math.random() * 120);
+            if (kap.__groei) cancelAnimationFrame(kap.__groei);
+
+            function groei(t) {
+                var p = Math.min((t - begin) / AANGROEI_MS, 1);
+                for (var i = 0; i < doel.length; i++) {
+                    var q = Math.min(Math.max((p - planning[i].start) / planning[i].duur, 0), 1);
+                    q = 1 - Math.pow(1 - q, 2);               // eerst sneller, daarna rustig aangroeien
+                    kap.__nu[i] = DUN + (doel[i][1] - DUN) * q;
+                }
+                tekenHoop(kap);
+                if (p > 0.5) kap.__weg = false;               // halverwege valt er weer iets af te schudden
+                if (p < 1) kap.__groei = requestAnimationFrame(groei);
+                else { kap.__groei = null; clearInterval(vlokTimer); }
+            }
+            kap.__groei = requestAnimationFrame(groei);
+            setTimeout(function () { clearInterval(vlokTimer); }, AANGROEI_MS * 0.85);
         }
 
         document.querySelectorAll(KNOPPEN).forEach(geefKap);
