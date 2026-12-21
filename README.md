@@ -30,7 +30,7 @@ Kwijt? Geen paniek. Hier staan alle URL's netjes op een rij. Understood the assi
 - **👑 Kroon:** Voor de hoogste score. Main character energy.
 - **🏆 Scoreboard:** De top 5. Sommige quotes zitten in hun flop era.
 - **Counter:** Hoeveel quotes er nu zijn.
-- **🎉 Mijlpaal:** 100 quotes gehaald, dus confetti en vuurwerk bij elk bezoek. Bij 200 weer. We made it.
+- **🎉 Mijlpaal:** Staat de teller op 100, 200, 300…? Confetti en vuurwerk. Daartussen chill. We made it.
 - **✨ Nieuw:** Melding bij nieuwe quotes van de laatste 48 uur.
 - **⚠️ Belangrijk:** Lees het even, fr.
 

@@ -667,10 +667,12 @@
         }
 
         // ── Mijlpaal-feest 🎉 ────────────────────────────────────────────────
-        // Bij 100+ quotes schiet er bij elk bezoek confetti vanaf de counter naar
-        // het midden van het scherm, met daar vuurwerk. Gaat de teller tijdens een
-        // bezoek over een nieuw honderdtal (200, 300...), dan gebeurt het opnieuw.
+        // Staat de teller precies op een mijlpaal (100, 200, 300...), dan schiet er
+        // bij binnenkomst confetti vanaf de counter naar het midden van het scherm,
+        // met daar vuurwerk. Bij 101 dus niet meer. Gaat de teller tijdens een
+        // bezoek over een mijlpaal heen, dan gebeurt het ook.
         const MIJLPAAL = 100;
+        const isMijlpaal = n => n > 0 && n % MIJLPAAL === 0;
 
         function celebrateFromCounter() {
             if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
@@ -1041,7 +1043,7 @@
                 startWatchingTopQuote();
                 watchApprovals();
                 showNextQuote();
-                if (quotes.length >= MIJLPAAL) setTimeout(celebrateFromCounter, 500);
+                if (isMijlpaal(quotes.length)) setTimeout(celebrateFromCounter, 500);
                 checkNewQuotes(); // los van de rest — mislukt stil als Firebase traag is
             })
             .catch(() => {
