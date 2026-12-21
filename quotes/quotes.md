@@ -389,3 +389,7 @@ De eerste stoot is als een mat uit kloppen
 ---
 
 Hij was zo vochtig, hij gleed gewoon
+
+---
+
+Wie heeft dit gemaakt? AI. Nou, dan is AI ontslagen bij deze!
