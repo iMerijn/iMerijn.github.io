@@ -41,6 +41,7 @@ export class Profile {
     const raw = this.read(prefix) || {};
     const options = raw.options || {};
     this.records = levels.map(l => cleanRecord(raw.records?.[l.index]));
+    this.soloBest=valid(raw.soloBest) ? raw.soloBest : 0;
     this.daily = {};
     for (const [key,record] of Object.entries(raw.daily || {})) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(key) && valid(record?.score) && valid(record?.time)) {
@@ -72,8 +73,8 @@ export class Profile {
 
   save() {
     try {
-      const { options, records, daily } = this;
-      this.storage.setItem(prefix,JSON.stringify({ options, records, daily }));
+      const { options, records, daily, soloBest } = this;
+      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest }));
       return true;
     } catch { return false; }
   }

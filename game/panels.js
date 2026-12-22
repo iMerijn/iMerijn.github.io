@@ -168,3 +168,32 @@ export function victoryPanel(profile,day) {
     actions(button(day?'daily':'collection',day?'Nieuwe poging':'Mijn collectie',day?'reset':'book',focus))+
     actions(home(),copy());
 }
+
+export function arenaPanel(profile,touch) {
+  return title('Quote-arena')+
+    tagline('Ren onder het ontbrekende woord en spring ertegenaan. Je hebt 36 echte quotes om uit te kiezen.')+
+    '<div class="match-options">'+
+    '<button data-action="solo"><b>'+icon('bolt')+'Solo</b><span>Drie hartjes. Na elke drie goede antwoorden krijg je minder tijd. Hoe lang houd je het vol?</span>'+
+    '<small>'+(profile.soloBest?'Record · '+points(profile.soloBest)+' punten':touch?'Loop en spring met de knoppen.':'← → en spatie of A D en W')+'</small></button>'+
+    '<button data-action="duel"><b>'+icon('play')+'Kantoorduel</b><span>Speel samen op dit scherm. Mis? Dan scoort de ander. Wie het eerst vijf punten heeft, wint. Maximaal twaalf rondes.</span>'+
+    '<small>'+(touch?'Speler 1 links · Speler 2 rechts':'Speler 1 · A D W &nbsp; / &nbsp; Speler 2 · ← → ↑')+'</small></button></div>';
+}
+
+export function matchPausePanel(match) {
+  return title('Pauze')+label(match.duo?'Kantoorduel':'Quote-arena · Solo')+
+    tagline('Ga onder het juiste antwoord staan en spring ertegenaan.')+
+    actions(button('ring-resume','Verder spelen','play',focus))+
+    actions(button('ring-retry','Opnieuw','reset'),home());
+}
+
+export function matchEndPanel(match,record,saved) {
+  const [a,b]=match.scores;
+  const outcome=a===b?'Gelijkspel!':'Speler '+(a>b?'1':'2')+' wint!';
+  return label(match.duo?'Kantoorduel':'Quote-arena · Solo')+
+    '<h2 id="dialog-title">'+(match.duo?outcome:record?'Nieuw record!':'Shift voorbij!')+'</h2>'+
+    '<div class="final-score">'+(match.duo?a+' – '+b:points(a)+' punten')+'</div>'+
+    tagline(match.duo?'Gespeelde rondes · '+match.round:match.right+' van de '+match.round+' quotes goed.'+
+      (saved?'':' De score blijft alleen deze sessie bewaard.'))+
+    actions(button('ring-retry','Nog een keer','reset',focus))+
+    actions(button('arena','Arena','bolt'),home());
+}
