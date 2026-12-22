@@ -46,10 +46,11 @@
       }
     }
   </script>
+  <link rel="modulepreload" href="./game.js?v=dev">
 </head>
 <body>
   <main id="game">
-    <section id="home" aria-label="Hoofdmenu">
+    <section id="home" aria-label="Hoofdmenu" aria-busy="true" inert>
       <picture id="poster" aria-hidden="true">
         <source media="(max-aspect-ratio: 9/10)" srcset="./art/cover-phone.webp">
         <source media="(max-aspect-ratio: 79/50)" srcset="./art/cover-tablet.webp">
@@ -60,7 +61,7 @@
       <div class="menu">
         <h1><img id="title" src="./art/title.svg?v=dev" alt="Quote Rush" draggable="false"></h1>
         <div class="actions">
-          <button class="pixel-btn primary start" data-action="play"><i data-icon="play"></i><span id="play-label">Spelen</span></button>
+          <button class="pixel-btn primary start" data-action="play"><i data-icon="play"></i><span id="play-label">Laden…</span></button>
           <div class="sub-actions">
             <button class="pixel-btn" data-action="levels"><i data-icon="map"></i>Levels</button>
             <button class="pixel-btn" data-action="collection"><i data-icon="book"></i>Collectie</button>
@@ -159,8 +160,23 @@
     </section>
     <dialog id="panel" aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status" hidden></div>
-    <noscript>Schakel JavaScript in om Quote Rush te spelen.</noscript>
+    <div id="load-error" role="alert" hidden>
+      <p>Quote Rush kon niet helemaal laden. Controleer je verbinding en probeer het opnieuw.</p>
+      <a class="pixel-btn primary" href="./">Opnieuw laden</a>
+      <a href="/overzicht/">Naar het overzicht</a>
+    </div>
+    <noscript>Schakel JavaScript in om Quote Rush te spelen. <a href="/overzicht/">Terug naar het overzicht</a></noscript>
   </main>
-  <script type="module" src="./game.js?v=dev"></script>
+  <script type="module">
+    const home = document.getElementById('home');
+    try {
+      await import('./game.js?v=dev');
+      home.removeAttribute('inert');
+    } catch (error) {
+      console.error(error);
+      document.getElementById('load-error').hidden = false;
+    }
+    home.removeAttribute('aria-busy');
+  </script>
 </body>
 </html>

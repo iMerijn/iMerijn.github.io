@@ -154,6 +154,14 @@ kbd:last-of-type { margin-right:5px }
   padding:12px 18px; border-radius:8px; background:var(--ink); color:#fff;
   text-align:center; font-weight:650; z-index:10;
 }
+#load-error {
+  position:absolute; inset:0; z-index:12; background:#110c2cbf;
+  display:flex; flex-direction:column; gap:20px; place-content:center;
+  align-items:center; padding:24px;
+}
+#load-error p { max-width:380px; text-align:center; font-size:18px; font-weight:700; text-shadow:0 2px var(--ink) }
+#load-error a:last-child,noscript a { text-decoration:underline }
+#home[aria-busy] .start { filter:saturate(.6) }
 @media(min-aspect-ratio:2/1) {
   #poster img { object-position:90% 0 }
   .menu { left:26%; --unit:1.78vh }
