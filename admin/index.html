@@ -654,7 +654,7 @@
 
                 <div class="danger-zone">
                     <h3>⚠️ Danger zone</h3>
-                    <button class="btn-danger" onclick="resetMuziekStats()">🔄 Reset luisterbeurten en hartjes (Slopify)</button>
+                    <button class="btn-danger" onclick="resetMuziekStats()">🔄 Reset luisterbeurten, hartjes, reacties en topscores (Slopify)</button>
                 </div>
             </div>
         </div>
@@ -1828,9 +1828,12 @@
         }
 
         async function resetMuziekStats() {
-            if (!confirm('Reset ALLE luisterbeurten en hartjes van Slopify? Dit kan niet ongedaan worden gemaakt.')) return;
-            try { await rtdb.ref('muziek_stats').remove(); alert('✓ Cijfers van Slopify gereset.'); }
-            catch (e) { alert('Reset mislukt: ' + e.message); }
+            if (!confirm('Reset ALLE luisterbeurten, hartjes, reacties en topscores van Slopify? Dit kan niet ongedaan worden gemaakt.')) return;
+            const mislukt = [];
+            for (const tak of ['muziek_stats', 'muziek_reacties', 'muziek_scores']) {
+                try { await rtdb.ref(tak).remove(); } catch (e) { mislukt.push(`${tak}: ${e.message}`); }
+            }
+            alert(mislukt.length ? 'Niet alles is gereset.\n' + mislukt.join('\n') : '✓ Cijfers van Slopify gereset.');
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
