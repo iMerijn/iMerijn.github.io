@@ -165,3 +165,10 @@ button.k-boek:hover { text-decoration: underline; }
 .k-reageer button { width: 44px; height: 44px; background: none; border: none; border-radius: 50%; font-size: 1.4rem; cursor: pointer; touch-action: manipulation; }
 .k-reageer button:hover { background: rgba(128,128,128,0.25); }
 .k-zweef { position: fixed; bottom: 100px; z-index: 150; pointer-events: none; font-size: 2.2rem; }
+
+/* ══ topscores ══ */
+.k-top { margin: 6px 0 18px; padding-left: 26px; }
+.k-top li { padding: 5px 0; line-height: 1.4; }
+.k-top b { float: right; margin-left: 12px; font-variant-numeric: tabular-nums; }
+.k-top .k-jij { font-weight: 700; }
+#sv-inhoud h3 { margin-top: 14px; }

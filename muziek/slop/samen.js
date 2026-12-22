@@ -61,3 +61,39 @@ Slopify.module('reacties', S => {
         ref.child(`${Math.floor(S.audio.currentTime / BLOK)}/${k}`).transaction(nu => (Number(nu) || 0) + 1).catch(() => {});
     });
 });
+
+// ══ topscores ══
+Slopify.module('topscores', S => {
+    const { $, esc, kies } = S;
+    // Alleen bijnamen uit onze eigen lijst. Wat er verder in de database staat, tonen we niet.
+    const slug = t => t.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').split(/[^a-z0-9]+/).filter(Boolean).join('-').slice(0, 40);
+    const NAMEN = new Map(S.BIJNAMEN.map(b => [slug(b), b]));
+    const SPELLEN = { raad: ['🕵️ Raad de slop', 15], zin: ['✍️ Maak de zin af', 6], echt: ['🤔 Echt of slop?', 8], koebel: ['🐄 Koebelheld', 100] };
+    let scores = null;
+    const ik = () => { let n = S.lees('bijnaam', ''); if (!NAMEN.has(n)) { n = kies([...NAMEN.keys()]); S.bewaar('bijnaam', n); } return n; };
+    const top = id => Object.entries((scores && scores[id]) || {}).filter(([n, p]) => NAMEN.has(n) && typeof p === 'number' && p > 0 && p <= SPELLEN[id][1]).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    const lijst = id => { const t = top(id); return t.length ? `<ol class="k-top">${t.map(([n, p]) => `<li class="${n === ik() ? 'k-jij' : ''}"><b>${p}</b>${esc(NAMEN.get(n))}</li>`).join('')}</ol>` : '<p class="k-klein">Nog niemand. Dit is je kans.</p>'; };
+
+    function toon() {
+        S.venster({ titel: '🏆 Topscores van kantoor', onder: `Jij speelt als "${NAMEN.get(ik())}". Klopt dat niet, dan klopt het juist wel.`,
+            html: `${Object.keys(SPELLEN).map(id => `<h3>${SPELLEN[id][0]}</h3>${lijst(id)}`).join('')}<div class="voet"><button class="btn-stil" data-k="naam">Andere bijnaam</button></div>`,
+            klik() { S.bewaar('bijnaam', kies([...NAMEN.keys()].filter(n => n !== ik()))); toon(); } });
+    }
+
+    S.op('score', (id, score) => {
+        if (!scores || !SPELLEN[id]) return;
+        const plek = $('k-na'), teken = () => { if (plek.isConnected) plek.innerHTML = `<h3>Topscores van kantoor</h3>${lijst(id)}`; };
+        teken();
+        if (S.proef || !(score > 0)) return;
+        S.db.ref(`muziek_scores/${id}/${ik()}`).transaction(nu => (score > (Number(nu) || 0) ? score : undefined)).then(teken).catch(() => {});
+    });
+
+    if (!S.db) return;
+    S.db.ref('muziek_scores').on('value', s => {
+        const eerste = !scores;
+        scores = s.val() || {};
+        if (!eerste) return;
+        S.functie({ id: 'topscores', groep: 'spel', emoji: '🏆', naam: 'Topscores', uitleg: 'Wie van kantoor heeft het beste slopgehoor', open: toon });
+        if (S.route().soort === 'kelder') S.teken();
+    }, () => { scores = null; });
+});
