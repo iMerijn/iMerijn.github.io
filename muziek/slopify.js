@@ -261,6 +261,18 @@
         ['🔥', 'Tweedehands videokaart te koop', 'Heeft alleen maar smartlappen gegenereerd. Ophalen in Venlo.'],
         ['🥫', 'Slop in blik', 'De smaak van content, nu ook als maaltijd.'],
         ['🧘', 'Mindfulness voor chatbots', 'Adem in. Hallucineer uit.'],
+        ['🪜', 'Carrièreladder, 3 treden', 'De bovenste is alleen voor intern gebruik.'],
+        ['☕', 'Koffie zonder koffie', 'Voor vergaderingen zonder inhoud.'],
+        ['🖨️', 'Printerfluisteraar aan huis', 'Hij komt langs, luistert, en zegt dat het aan de driver ligt.'],
+        ['🧦', 'De Tweede Sok', 'Abonnement op precies de sok die je kwijt bent.'],
+        ['🔌', 'Verlengsnoer Pro Max', 'Nu nog langer. Je kunt er zelf ook niet meer bij.'],
+        ['🪑', 'Ergonomische kruk', 'Zit niet lekker, maar wel verantwoord.'],
+        ['📎', 'Paperclip as a Service', 'Vanaf € 9 per maand, per hoek van het papier.'],
+        ['🐌', 'Snelle Bezorging BV', 'Morgen in huis. Welke morgen kiezen wij.'],
+        ['🧊', 'Warme IJsblokjes', 'Voor wie van drinken op kamertemperatuur houdt.'],
+        ['🚪', 'Deur met pushmelding', 'Er staat iemand. Er stond iemand. Er staat niemand meer.'],
+        ['🥄', 'Slimme lepel', 'Verbind met wifi om te kunnen roeren.'],
+        ['📅', 'Meeting over de meeting', 'Boek nu en krijg er een follow-up bij.'],
     ];
     const reclame = kies(RECLAMES);
     let reclameWeg = false;
