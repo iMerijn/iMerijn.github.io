@@ -22,23 +22,28 @@ export class Hud {
   }
 
   load(run,demo,day) {
-    const { level }=run;
+    const { level, rush }=run;
     this.demo=demo;
     this.msgUntil = 0;
     this.lastHeart=this.lastHP=-1;
     this.tutorial.hidden=this.message.hidden=this.hint.hidden=this.boss.hidden=true;
-    const prefix=demo ? 'Voorbeeld · ' : day ? 'Dagrun '+(day.position+1)+'/3 · ' : level.number+' · ';
-    byId('level-title').textContent=prefix+level.title;
+    byId('items').hidden=!!rush;
+    byId('rush-count').hidden=!rush;
+    if(rush) text(byId('battle'),(rush.cleared+1)+'/6');
+    const prefix=demo ? 'Voorbeeld · ' : day ? 'Dagrun '+(day.position+1)+'/3 · ' : rush ? 'Bazenstrijd · ' : level.number+' · ';
+    byId('level-title').textContent=prefix+(rush ? worlds[level.world].name : level.title);
     byId('end-demo').hidden=!demo;
     if (!demo && !run.started) {
       const touch=this.input.touch;
-      const name=worlds[level.world].name;
-      const intro = level.index===0 ? 'Pak beide gouden quotedelen en ren naar de brievenbus.' :
+      const world=worlds[level.world];
+      const name=rush ? 'Baas '+(rush.cleared+1)+' · '+world.boss : level.number+' · '+world.name;
+      const intro = rush ? 'Spring op de baas of dash erdoorheen. Eén keer goed antwoorden levert een hartje op.' :
+        level.index===0 ? 'Pak beide gouden quotedelen en ren naar de brievenbus.' :
         level.boss ? 'Versla '+worlds[level.world].boss+' met dashes of door erop te springen.' :
         level.index%4===0 ? worlds[level.world].intro : 'Red de quote. Vind jij ook de drie blauwe parels?';
       const controls = touch ? '<span>'+icon('leftKey')+' Lopen</span><span>'+icon('jump')+' 2× springen</span><span>'+icon('dash')+' Dash</span>' :
         '<span><kbd>←</kbd><kbd>→</kbd> Lopen</span><span><kbd>Spatie</kbd> 2× springen</span><span><kbd>Shift</kbd> Dash</span>';
-      this.tutorial.innerHTML='<strong>'+level.number+' · '+name+'</strong>'+intro+'<div class="intro-controls">'+controls+'</div>';
+      this.tutorial.innerHTML='<strong>'+name+'</strong>'+intro+'<div class="intro-controls">'+controls+'</div>';
       this.tutorial.hidden=false;
     }
     this.draw(run);
@@ -89,17 +94,19 @@ export class Hud {
     if (run.started && !this.tutorial.hidden) this.tutorial.hidden=true;
     text(this.parts,run.parts+'/2');
     text(this.gems,run.gems+'/3');
-    text(this.clock,clock(run.time));
-    if (this.lastScore!==run.points) {
-      text(this.score,points(run.points));
-      this.lastScore=run.points;
+    text(this.clock,clock(run.time+(run.rush?.time||0)));
+    const score=run.points+(run.rush?.score||0);
+    if (this.lastScore!==score) {
+      text(this.score,points(score));
+      this.lastScore=score;
     }
     if(this.lastHeart!==run.hearts) {
       this.lastHeart=run.hearts;
       this.hearts.setAttribute('aria-label',run.hearts+' van 3 levens');
       [...this.hearts.children].forEach((el,i)=>el.classList.toggle('spent',i>=run.hearts));
     }
-    const progress=clamp((run.p.x-80)/(run.map.finish-100),0,1);
+    const progress=run.rush ? (run.rush.cleared+1-run.boss.hp/run.boss.max)/6 :
+      clamp((run.p.x-80)/(run.map.finish-100),0,1);
     this.travel.style.transform='scaleX('+progress.toFixed(3)+')';
     this.energy.style.transform='scaleX('+(1-run.p.cooldown/.62).toFixed(2)+')';
     const b=run.boss;
