@@ -108,7 +108,7 @@ export function helpPanel(touch) {
   return title('Zo speel je')+
     '<div class="help-text"><p>'+icon('quote')+'<span><b>Red de quote.</b> Volg de vonken naar rechts. Verzamel twee gouden quotedelen en vul bij de brievenbus het ontbrekende woord in.</span></p>'+
     '<p>'+icon('jump')+'<span><b>Houd vast voor hoogte.</b> Spring in de lucht nog eens. Land op vijanden of dash erdoorheen. Zo versla je ook elke eindbaas.</span></p>'+
-    '<p>'+icon('heart')+'<span><b>Neem koffie voor een schild.</b> Vijftien vonken geven een hart. Bij een val ga je terug naar de vlag. Zijn je hartjes op, dan kost dat vijf seconden.</span></p>'+
+    '<p>'+icon('heart')+'<span><b>Neem koffie voor een schild.</b> Snel na elkaar zijn vonken tot 30 punten waard. Vijftien vonken geven een hart. Bij een val ga je terug naar de vlag. Zijn je hartjes op, dan kost dat vijf seconden.</span></p>'+
     '<p>'+icon('star')+'<span><b>Drie sterren per level.</b> Eén voor de quote, één voor alle drie de blauwe parels en één voor een run zonder schade én direct het juiste antwoord.</span></p></div>'+
     '<table class="controls"><thead><tr><th></th><th>'+(touch?'Aanraken':'Toetsen')+'</th><th>Controller</th></tr></thead><tbody>'+
     rows.map(row=>'<tr><th>'+row[0]+'</th><td>'+row[touch?2:1]+'</td><td>'+row[3]+'</td></tr>').join('')+

@@ -65,7 +65,11 @@ export class View {
       this.fx.push({ x,y, vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed-34,
         life, max:life, color:i%4 ? color : '#fffddb', size:1+Math.floor(Math.random()*(small?2:4)) });
     }
-    if(typeof value==='string') this.fx.push({x,y,vx:0,vy:-42,life:.66,max:.66,color,text:value});
+    // Laat bij een lange reeks één bonus per groep zien, ook als er vijf
+    // vonken in een fractie van een seconde worden opgepakt.
+    const combo=type==='spark' && value===5 && !this.fx.some(f=>f.combo);
+    const text=combo?'Combo +30':type==='quote'?'+300':typeof value==='string'?value:null;
+    if(text) this.fx.push({x,y:y-18,vx:0,vy:-42,life:.66,max:.66,color,text,combo});
   }
 
   effects(c,dt) {

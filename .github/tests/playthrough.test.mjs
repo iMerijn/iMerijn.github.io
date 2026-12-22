@@ -55,3 +55,17 @@ test('Een korte tik bij de eerste rand is al genoeg voor het volgende dak', () =
   for (let frame=0; frame<108 && !run.p.ground; frame++) run.step({...idle, axis: 1});
   assert.equal(run.p.ground, run.map.path[2]);
 });
+
+test('De vonkenbonus loopt op tot 30 punten, vervalt bij wachten en herstelt een hart bij 15 vonken',()=>{
+  const run=new Run(levels[0]);
+  run.hearts=2;
+  for(let i=0;i<14;i++) run.collect({kind:'spark'});
+  assert.equal(run.points,10+15+20+25+10*30);
+  assert.equal(run.hearts,2);
+  run.step({...idle,jump:true});
+  for(let i=0;i<300;i++) run.step(idle);
+  const before=run.points;
+  run.collect({kind:'spark'});
+  assert.equal(run.points-before,10);
+  assert.equal(run.hearts,3);
+});
