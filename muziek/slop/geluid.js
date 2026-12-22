@@ -216,3 +216,20 @@ Slopify.module('kantoorruis', S => {
         S.toast('Kantoorruis aan. Je klinkt nu ontzettend druk.');
     } });
 });
+
+// ══ skipboete ══
+Slopify.module('skipboete', S => {
+    let aan = S.lees('skipboete', true);
+    const PREEK = ['Nu al? Hij was net aan het opwarmen.', 'De AI heeft hier acht seconden aan gewerkt.', 'Het refrein was nota bene het minst erge stuk.',
+        'Genoteerd in je dossier.', 'Een heel datacenter kijkt je nu teleurgesteld aan.', 'Jij kijkt zeker ook alleen het begin van een vergadering.'];
+    S.op('skip', (n, t) => {
+        if (!aan || t > 10) return;
+        const kan = S.staat.munten > 0;
+        if (kan) S.verdien(-1);
+        S.toast(`⏭️ ${S.kies(PREEK)}${kan ? ' Boete: 1 munt.' : ''}`);
+    });
+    S.functie({ id: 'skipboete', groep: 'chaos', emoji: '👮', naam: 'Skipboete', uitleg: 'Binnen tien seconden doorklikken kost een munt. Aan of uit', open() {
+        aan = !aan; S.bewaar('skipboete', aan);
+        S.toast(aan ? 'Skipboete aan. We houden je in de gaten.' : 'Skipboete uit. Doe maar, het maakt ons niks uit.');
+    } });
+});
