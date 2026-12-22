@@ -259,17 +259,18 @@
     // ── Begroeting: elk bezoek een andere ────────────────────────────────────
     // Een opening plus een bijnaam. Veel ervan komt van de Quotes-pagina. Iets
     // toevoegen? Zet het er gewoon bij. {x} is de plek voor de bijnaam.
+    // Je spreekt er een persoon mee aan, dus kies iets wat iemand kan zijn.
     const DAGDEEL = '';                        // leeg = Goedemorgen, Goedemiddag, ...
     const OPENINGEN = [DAGDEEL, DAGDEEL, DAGDEEL, DAGDEEL, DAGDEEL,
         'Hi {x},', 'Yusu, {x}', 'Aha oke, {x}', 'Spannend, {x}!', 'Happy larping, {x}!', 'Think before you larp, {x}',
-        'Keep on pushing, {x}! 🚀', 'Thanks for touching base, {x}', 'Met groene groet, {x}', 'Houston, we hebben een {x}',
+        'Keep on pushing, {x}! 🚀', 'Thanks for touching base, {x}', 'Je staat weer op groen, {x}!', 'Houston, we hebben een {x}',
         'Even inchecken, {x}', 'Even intunen, {x}', 'Ben je daar weer, {x}?'];
     const BIJNAMEN = [
         // van de Quotes-pagina
         'tech-wizard', 'larper', 'mister GitHub', 'Valentino Rossi', 'marathonloper', 'enthousiaste jonge hond', 'detective',
-        'grote banaan', 'Api-rots', 'D·L·A’er', 'Personal Commercial Advisor', 'Product Data Automation Specialist',
-        'multifunctioneel instrument', 'badslipper met stalen neus', 'wandelende customer journey', 'data driven kanjer',
-        'prime example', 'bijzonder karakter', 'loyale hond', 'key meeting',
+        'grote banaan', 'quickfixer', 'D·L·A’er', 'Personal Commercial Advisor', 'Product Data Automation Specialist',
+        'bierhalende stagiair', 'account manager in siesta', 'wandelende customer journey', 'data driven kanjer',
+        'prime example', 'Houdini', 'loyale hond', 'key meeting',
         // huisgemaakt
         'slopkop', 'slopliefhebber', 'smaakvolle ziel', 'prompt-engineer', 'gebruiker nummer 1',
     ];
