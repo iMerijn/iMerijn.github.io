@@ -25,6 +25,20 @@
     try { firebase.initializeApp(FIREBASE_CONFIG); db = firebase.database(); }
     catch (e) { console.warn('Slopify: Firebase niet beschikbaar', e); }
 
+    // Op je eigen computer tellen we niet mee, anders vervuilt testen de echte cijfers
+    const proef = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname);
+
+    // ── Aansluitpunten voor de Slopkelder (muziek/slop/) ─────────────────────
+    // Modules luisteren met Slopify.op('beurt', fn) en krijgen het via meld() te horen.
+    const luisteraars = {};
+    const PAGINAS = {};                        // eigen pagina's: soort -> tekenfunctie
+    let tussenstuk  = null;                    // mag tussen twee nummers komen (radio)
+    let demping     = 1;                       // tijdelijk zachter, los van de volumeknop
+    let extraTempo  = 1;                       // bovenop het effect, voor dit nummer
+    function meld(wat, ...rest) {
+        (luisteraars[wat] || []).forEach(fn => { try { fn(...rest); } catch (e) { console.error('Slopkelder:', e); } });
+    }
+
     // ── Hulpjes ──────────────────────────────────────────────────────────────
     const $  = id => document.getElementById(id);
     const $$ = sel => Array.from(document.querySelectorAll(sel));
@@ -262,6 +276,7 @@
         if (soort === 'lijst'  && vindLijst(id)) return { soort, id };
         if (soort === 'nummer' && vind(id))      return { soort, id };
         if (soort === 'artiest' && vanArtiest(id).length) return { soort, id };
+        if (Object.prototype.hasOwnProperty.call(PAGINAS, soort)) return { soort, id };
         return { soort: 'home' };
     }
 
@@ -495,10 +510,12 @@
             ${LIJSTEN.map(l => `<a class="zij-link" href="#/lijst/${l.id}" ${r.id === l.id ? 'aria-current="page"' : ''}>
                 <span aria-hidden="true">${l.emoji}</span>${esc(l.naam)}<span class="tel">${n ? l.haal().length : ''}</span></a>`).join('')}
             <div class="zij-streep"></div>
+            ${PAGINAS.kelder ? `<a class="zij-link" href="#/kelder" ${r.soort === 'kelder' ? 'aria-current="page"' : ''}><span aria-hidden="true">🕳️</span>Slopkelder<span class="tel" id="zij-munten"></span></a>` : ''}
             <button class="zij-link" data-actie="wrapped"><span aria-hidden="true">🎁</span>Slopify Wrapped</button>
             <button class="zij-link" data-actie="prompt"><span aria-hidden="true">🎰</span>Promptmachine</button>
             <button class="zij-link" data-actie="dj" aria-pressed="${dj}"><span aria-hidden="true">🤖</span>DJ Slop<span class="tel">${dj ? 'aan' : 'uit'}</span></button>
             <button class="zij-link" data-actie="premium"><span aria-hidden="true">👑</span>Premium${premium ? '<span class="tel">actief</span>' : ''}</button>`;
+        meld('zijbalk');
     }
 
     function gefilterd() {
@@ -654,11 +671,13 @@
         if (r.soort === 'lijst') tekenLijst(vindLijst(r.id));
         else if (r.soort === 'nummer') tekenNummer(vind(r.id));
         else if (r.soort === 'artiest') tekenArtiest(r.id);
+        else if (PAGINAS[r.soort]) PAGINAS[r.soort](r.id);
         else {
             const zoek = document.activeElement && document.activeElement.id === 'zoek';
             tekenHome();
             if (zoek) { const z = $('zoek'); z.focus(); z.setSelectionRange(z.value.length, z.value.length); }
         }
+        meld('getekend', r);
     }
 
     // ── Songtekst: gewone regels of LRC ([mm:ss.xx] regel) ───────────────────
@@ -737,11 +756,13 @@
         laad(audio, n);
         audio.preload = 'auto';
         klaargezet = null;
+        extraTempo = 1;
         pasEffectToe();
         start();
         if (dj) kondigAan(n);
         toonNummer();
         teken();
+        meld('nummer', n);
     }
 
     function start() {
@@ -759,6 +780,7 @@
         if (!huidig) return wissel();
         if (vanzelf && herhaal === 'een') return speel(huidig.id);
         if (richting < 0 && audio.currentTime > 4) { audio.currentTime = 0; return; }
+        if (richting > 0 && !vanzelf) meld('skip', huidig, audio.currentTime);
         const i = wachtrij.indexOf(huidig.id) + richting;
         if (i >= 0 && i < wachtrij.length) return speel(wachtrij[i]);
         if (vanzelf && herhaal === 'uit') { audio.pause(); audio.currentTime = 0; return; }
@@ -776,7 +798,7 @@
         return ids.includes(id) ? ids : [id].concat(ids);
     }
 
-    audio.addEventListener('ended', () => verder(1, true));
+    audio.addEventListener('ended', () => { meld('einde', huidig); if (!tussenstuk || !tussenstuk()) verder(1, true); });
     audio.addEventListener('error', () => {
         if (huidig && audio.error && licht(huidig.audio) !== huidig.audio && !zonderLicht.has(huidig.audio)) {
             zonderLicht.add(huidig.audio);
@@ -796,12 +818,14 @@
         if (!huidig || stap <= 0 || stap > 1.5) return;     // doorgespoeld telt niet mee
         beluisterd += stap;
         gehoord.sec[huidig.id] = (gehoord.sec[huidig.id] || 0) + stap;
+        meld('tijd', audio.currentTime, stap);
         if (!geteld && beluisterd >= Math.min(20, duur() / 2)) {
             geteld = true;
             gehoord.keer[huidig.id] = (gehoord.keer[huidig.id] || 0) + 1;
             const uur = new Date().getHours();
             gehoord.uren[uur] = (gehoord.uren[uur] || 0) + 1;
             if (!huidig.eigen) telBij(huidig.id, 'plays', 1);
+            meld('beurt', huidig);
         }
     });
     const bewaarGehoord = () => bewaar('gehoord', gehoord);
@@ -997,7 +1021,7 @@
     function pasEffectToe() {
         const e = EFFECTEN.find(x => x.id === effect);
         audio.preservesPitch = audio.webkitPreservesPitch = audio.mozPreservesPitch = false;
-        audio.defaultPlaybackRate = audio.playbackRate = e.tempo || 1;
+        audio.defaultPlaybackRate = audio.playbackRate = (e.tempo || 1) * extraTempo;
         if (!gx) return;
         // Alleen aansluiten wat dit effect nodig heeft. Galm is veruit het zwaarst.
         gx.bron.disconnect(); gx.rem.disconnect();
@@ -1061,7 +1085,7 @@
         u.voice = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith('nl')) || null;
         u.pitch = 0.7;
         const vol = $('volume').value / 100;
-        u.onstart = () => { audio.volume = vol * 0.25; };
+        u.onstart = () => { audio.volume = vol * 0.25 * demping; };
         u.onend = u.onerror = () => zetVolume($('volume').value);
         speechSynthesis.speak(u);
     }
@@ -1071,7 +1095,7 @@
         v = klem(Number(v), 0, 100);
         $('volume').value = v;
         $('volume').style.setProperty('--p', v + '%');
-        audio.volume = v / 100;
+        audio.volume = v / 100 * demping;
         $('demp').textContent = audio.muted || v === 0 ? '🔇' : v < 50 ? '🔉' : '🔊';
         $('demp').setAttribute('aria-pressed', audio.muted);
         bewaar('volume', v);
@@ -1080,7 +1104,7 @@
 
     // ── Hartjes en luisterbeurten ────────────────────────────────────────────
     function telBij(id, wat, erbij) {
-        if (!db) return Promise.resolve();
+        if (!db || proef) return Promise.resolve();
         return db.ref(`muziek_stats/${id}/${wat}`).transaction(nu => Math.max(0, (nu || 0) + erbij))
             .catch(e => console.warn('Slopify: teller niet bijgewerkt', e.message));
     }
@@ -1094,6 +1118,7 @@
         if (!n.eigen) telBij(id, 'likes', aan ? 1 : -1);
         toonHartjes();
         if (aan) $$(`[data-hart="${CSS.escape(id)}"]`).forEach(b => b.classList.add('plop'));
+        meld('hart', n, aan);
     }
 
     function toonHartjes() {
@@ -1106,6 +1131,7 @@
         db.ref('muziek_stats').on('value', s => {
             const eerste = stats === null;
             stats = s.val() || {};
+            meld('stats');
             // Niet midden in het typen of scrollen alles opnieuw tekenen
             if (eerste || route().soort === 'lijst') teken(); else toonHartjes();
         }, e => console.warn('Slopify: tellers niet beschikbaar', e.message));
@@ -1148,6 +1174,7 @@
         if ($('werk').open) return;
         werkVooraf = { speelde: speelt(), titel: document.title, icoon: document.querySelector('link[rel="icon"]').href };
         audio.pause();
+        meld('werk');
         if ('speechSynthesis' in window) { speechSynthesis.cancel(); zetVolume($('volume').value); }
         if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
         $$('.toast, .confetti-canvas').forEach(t => t.remove());
@@ -1239,6 +1266,7 @@
     }
 
     async function deel(id) {
+        meld('deel', id);
         const n = vind(id), url = `${location.origin}/muziek/#/nummer/${encodeURIComponent(id)}`;
         if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: `${n.titel} op Slopify`, url }); } catch (e) {} }
         else kopieer(url, 'Link gekopieerd. Stuur hem naar iemand die het verdient.');
@@ -1297,7 +1325,7 @@
         $('wr-terug').disabled = dia === 0;
         $('wr-verder').textContent = dia === dias.length - 1 ? 'Genoeg' : 'Volgende';
     }
-    function openWrapped() { dias = maakWrapped(); dia = 0; toonDia(); open('wrapped'); }
+    function openWrapped() { meld('wrapped'); dias = maakWrapped(); dia = 0; toonDia(); open('wrapped'); }
     $('wr-terug').addEventListener('click', () => { if (dia > 0) { dia--; toonDia(); } });
     $('wr-verder').addEventListener('click', () => {
         if (dia >= dias.length - 1) return $('wrapped').close();
@@ -1522,6 +1550,7 @@
 
         leegUpload();
         $('upload').close();
+        meld('upload', insturen);
         location.hash = '#/lijst/uploads';
         teken();
         confetti();
@@ -1637,14 +1666,11 @@
         const b = e.target.closest('[data-actie], [data-speel], [data-hart], [data-naar], [data-effect], #logo');
         if (!b) return;
         const d = b.dataset;
-        if (d.actie) ACTIES[d.actie](b);
+        if (d.actie) { if (ACTIES[d.actie]) ACTIES[d.actie](b); }
         else if (d.hart) hart(d.hart);
         else if (d.speel) { if (huidig && huidig.id === d.speel) wissel(); else speel(d.speel, zichtbareIds(d.speel)); }
         else if (d.effect) {
-            effect = d.effect;
-            if (effect !== 'normaal') maakGeluid();
-            if (gx && speelt()) gx.ctx.resume();
-            pasEffectToe(); tekenEffecten(); toonStanden();
+            zetEffect(d.effect); tekenEffecten();
             const gekozen = document.querySelector(`[data-effect="${effect}"]`);
             if (gekozen) gekozen.focus();
         }
@@ -1705,6 +1731,42 @@
         teken();
     });
 
+    // ── Slopify.*: alles wat de modules in muziek/slop/ mogen gebruiken ──────
+    let gestart = false;
+    function zetEffect(id) {
+        effect = id;
+        if (effect !== 'normaal') maakGeluid();
+        if (gx && speelt()) gx.ctx.resume();
+        pasEffectToe(); toonStanden();
+        meld('effect', id);
+    }
+    window.Slopify = {
+        $, $$, esc, kies, klem, hash, hussel, trek, tijd, meervoud, lees, bewaar, rustig, proef, db, IC,
+        hoes, maakHoes, verloop, leesTekst, slopUitleg, artiestUrl,
+        ACTIES, PAGINAS, EFFECTEN, BIJNAMEN,
+        alle, vind, stat, route, teken, toast, confetti, kopieer, open, wissel, spoel, start, speelt, duur, speel, zetEffect, meld,
+        audio,
+        get huidig()  { return huidig; },
+        get gehoord() { return gehoord; },
+        get hartjes() { return hartjes; },
+        get stats()   { return stats; },
+        get online()  { return online; },
+        get lokaal()  { return lokaal; },
+        get dias()    { return { alles: dias, nu: dia }; },
+        get effect()  { return effect; },
+        get dj()      { return dj; },
+        get aanHetWerk() { return $('werk').open; },
+        zetTussenstuk(fn) { tussenstuk = fn; },
+        zetDemping(f)     { demping = klem(f, 0, 1); zetVolume($('volume').value); },
+        zetTempo(f)       { extraTempo = f; pasEffectToe(); },
+        op(wat, fn)       { (luisteraars[wat] = luisteraars[wat] || []).push(fn); },
+        // Gaat er in één module iets mis, dan blijft de rest gewoon werken
+        module(naam, fn) {
+            try { fn(window.Slopify); } catch (e) { console.error(`Slopkelder: ${naam} doet het niet`, e); }
+            if (gestart) teken();
+        },
+    };
+
     // ── Starten ──────────────────────────────────────────────────────────────
     (async function () {
         zetVolume(lees('volume', 80));
@@ -1715,6 +1777,7 @@
         let fout = false;
         try { await laadOnline(); } catch (e) { fout = true; console.error(e); }
         await laadLokaal();
+        gestart = true;
         teken();
         if (fout) toast('Kon de nummers niet laden. Ververs de pagina even.');
         volgStats();

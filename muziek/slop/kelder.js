@@ -1,0 +1,109 @@
+// ── De Slopkelder 🕳️ ─────────────────────────────────────────────────────────
+// De pagina #/kelder en alles wat je kunt verzamelen. Elke functie is een eigen
+// module en meldt zich aan met S.functie(). De speler zelf zit in ../slopify.js.
+// Alles wat je hier verzamelt blijft op dit apparaat (localStorage: slopify_kelder).
+
+// ══ kelder ══
+Slopify.module('kelder', S => {
+    const { $, esc } = S;
+    const GROEPEN = [
+        ['chaos',    'Afspeelchaos',         'Voor als gewoon luisteren te goed ging.'],
+        ['spel',     'Spelletjes',           'Onder werktijd heet dit teambuilding.'],
+        ['nep',      'Nepdiensten',          'Alles hieronder is verzonnen. Ook de service.'],
+        ['verzamel', 'Verzamelen en opscheppen', 'Bezit zonder waarde, precies zoals bedoeld.'],
+    ];
+    S.functies = [];
+    S.blokken = [];                            // stukjes bovenaan de kelder, elk geeft HTML terug
+    S.staat = Object.assign({ munten: 0, xp: 0, tel: {}, badges: {}, spullen: {}, records: {} }, S.lees('kelder', {}));
+    S.opslaan = () => S.bewaar('kelder', S.staat);
+    S.vandaag = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+    S.verdien = S.verdien || (() => {});
+
+    // Hoe vaak is iets gebeurd? Badges en opdrachten kijken mee.
+    S.tel = (wat, n = 1) => {
+        S.staat.tel[wat] = (S.staat.tel[wat] || 0) + n;
+        S.opslaan();
+        S.meld('tel', wat, S.staat.tel[wat]);
+    };
+
+    S.functie = f => {
+        S.functies.push(f);
+        S.ACTIES['k-' + f.id] = b => { S.tel('open:' + f.id); f.open(b); };
+    };
+
+    const kaart = f => `<button class="k-kaart" data-actie="k-${f.id}">
+        <b aria-hidden="true">${f.emoji}</b><span><strong>${esc(f.naam)}</strong><small>${esc(f.uitleg)}</small></span></button>`;
+
+    S.PAGINAS.kelder = () => {
+        $('inhoud').innerHTML = `
+            <div class="k-kop"><h1>De Slopkelder</h1>
+                <p class="hero-sub">Hier staat alles wat we beter niet hadden kunnen bouwen. Pas op je hoofd.</p></div>
+            <div class="k-blokken" id="k-blokken"></div>
+            ${GROEPEN.map(([id, naam, uitleg]) => {
+                const lijst = S.functies.filter(f => f.groep === id);
+                return lijst.length ? `<section class="plank"><div class="kop"><h2>${naam}</h2><p>${uitleg}</p></div>
+                    <div class="k-kaarten">${lijst.map(kaart).join('')}</div></section>` : '';
+            }).join('')}`;
+        S.ververs();
+    };
+    S.ververs = () => { if ($('k-blokken')) $('k-blokken').innerHTML = S.blokken.map(b => b()).join(''); };
+
+    // Op de homepage: elke keer vier andere
+    let keuze = null;
+    S.op('getekend', r => {
+        if (r.soort !== 'home' || !S.functies.length) return;
+        keuze = keuze || S.hussel(S.functies.map(f => f.id)).slice(0, 4);
+        const eerste = document.querySelector('#inhoud section.plank');
+        if (eerste) eerste.insertAdjacentHTML('beforebegin', `<section class="plank">
+            <div class="kop"><h2>Uit de Slopkelder</h2><p><a class="k-link" href="#/kelder">Bekijk alle ${S.functies.length}</a></p></div>
+            <div class="k-kaarten">${S.functies.filter(f => keuze.includes(f.id)).map(kaart).join('')}</div></section>`);
+    });
+
+    // ── Eén venster voor alles ───────────────────────────────────────────────
+    let opruimen = null;
+    const ruimOp = () => { const f = opruimen; opruimen = null; if (f) f(); };
+    S.venster = ({ titel, onder = '', html = '', klik, toets, sluit }) => {
+        ruimOp();
+        $('sv-kop').textContent = titel;
+        $('sv-onder').textContent = onder;
+        $('sv-onder').hidden = !onder;
+        const el = $('sv-inhoud');
+        el.innerHTML = html;
+        el.onclick = klik ? e => { const b = e.target.closest('[data-k]'); if (b && !b.disabled) klik(b.dataset.k, b, e); } : null;
+        $('slopvenster').onkeydown = toets || null;
+        S.open('slopvenster');
+        $('slopvenster').scrollTop = 0;
+        opruimen = sluit || null;
+        return el;
+    };
+    // 'close' komt net iets later. Staat er dan al een nieuw venster open, dan blijft dat met rust.
+    $('slopvenster').addEventListener('close', () => { if (!$('slopvenster').open) ruimOp(); });
+    S.op('werk', () => { if ($('slopvenster').open) $('slopvenster').close(); });
+    S.sluitVenster = () => { ruimOp(); $('slopvenster').close(); };
+
+    // Meldingen die netjes op hun beurt wachten
+    const rij = [];
+    S.fluister = tekst => { rij.push(tekst); };
+    setInterval(() => { if (rij.length && !document.querySelector('.toast') && !S.aanHetWerk) S.toast(rij.shift()); }, 600);
+
+    // Iets hardop zeggen. Klaar als het gezegd is, of meteen als er geen stem is.
+    S.zeg = (tekst, { toon = 0.8, snelheid = 1 } = {}) => new Promise(klaar => {
+        if (!('speechSynthesis' in window)) return klaar(false);
+        const u = new SpeechSynthesisUtterance(tekst);
+        u.lang = 'nl-NL';
+        u.voice = speechSynthesis.getVoices().find(v => v.lang.replace('_', '-').startsWith('nl')) || null;
+        u.pitch = toon; u.rate = snelheid;
+        u.volume = S.audio.muted ? 0 : $('volume').value / 100;
+        const t = setTimeout(() => klaar(false), 5000 + tekst.length * 130);
+        u.onend = () => { clearTimeout(t); klaar(true); };
+        u.onerror = () => { clearTimeout(t); klaar(false); };
+        speechSynthesis.speak(u);
+    });
+
+    // Tellers die uit de speler zelf komen
+    S.op('beurt', n => { S.tel('beurt'); if (n.slop >= 90) S.tel('puur'); const u = new Date().getHours(); if (u < 6) S.tel('nacht'); if (u < 9 && u >= 6) S.tel('vroeg'); });
+    S.op('hart', (n, aan) => { if (aan) S.tel('hart'); });
+    S.op('skip', () => S.tel('skip'));
+    S.op('effect', id => { if (id !== 'normaal') S.tel('effect'); });
+    ['wrapped', 'upload', 'deel', 'werk'].forEach(w => S.op(w, () => S.tel(w)));
+});

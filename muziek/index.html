@@ -16,6 +16,7 @@
     <script src="/assets/theme.js?v=dev"></script>
     <link rel="stylesheet" href="/assets/winter.css?v=dev">
     <script src="/assets/winter.js?v=dev" defer></script>
+    <link rel="stylesheet" href="/muziek/slop/slop.css?v=dev">
     <title>Slopify - DNSSEC</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎧</text></svg>">
 
@@ -885,6 +886,7 @@
                     <span data-tijd="totaal">0:00</span>
                 </div>
                 <div class="bediening" data-bediening></div>
+                <div id="pod-extra"></div>
             </div>
             <div class="karaoke" id="karaoke" tabindex="-1"></div>
         </div>
@@ -1017,6 +1019,15 @@
         <div class="wrapped-knoppen"><button id="wr-terug">Vorige</button><button id="wr-verder">Volgende</button></div>
     </dialog>
 
+    <!-- ── Slopkelder: één venster voor alle functies uit muziek/slop/ ── -->
+    <dialog class="venster" id="slopvenster" aria-labelledby="sv-kop">
+        <div class="modal-handle"></div>
+        <button class="sluit" data-sluit aria-label="Sluiten">✕</button>
+        <h2 id="sv-kop"></h2>
+        <p class="onder-titel" id="sv-onder"></p>
+        <div id="sv-inhoud"></div>
+    </dialog>
+
     <audio id="audio" preload="metadata"></audio>
 
     <script>
@@ -1030,5 +1041,6 @@
     </script>
     <script src="/muziek/songtekst.js?v=dev"></script>
     <script src="/muziek/slopify.js?v=dev"></script>
+    <script src="/muziek/slop/kelder.js?v=dev"></script>
 </body>
 </html>

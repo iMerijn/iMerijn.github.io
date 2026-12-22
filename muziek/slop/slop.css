@@ -1,0 +1,41 @@
+/* ── Opmaak van de Slopkelder ──────────────────────────────────────────────
+   Kleuren, hoeken en lettertype komen uit /assets/base.css, de rest van de
+   pagina uit muziek/index.html. */
+
+/* ══ kelder ══ */
+.k-kop { margin-bottom: 24px; }
+.k-kop h1 { font-size: 2.5rem; line-height: 1.15; margin-bottom: 8px; }
+.k-link { color: inherit; }
+.k-blokken { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 36px; }
+.k-blokken:empty { display: none; }
+.k-blok { display: flex; flex-direction: column; gap: 4px; padding: 16px; text-align: left; font-size: 1rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-box); }
+button.k-blok { cursor: pointer; }
+button.k-blok:hover, .k-kaart:hover { border-color: var(--text-muted); }
+.k-blok.breed { grid-column: span 2; }
+.k-blok > span, .k-blok small { color: var(--text-muted); font-size: 0.82rem; line-height: 1.4; }
+.k-blok strong { line-height: 1.35; }
+.k-blok .meter { margin: 6px 0 2px; height: 8px; }
+.k-kaarten { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 12px; }
+.k-kaart { display: flex; align-items: flex-start; gap: 12px; padding: 14px; text-align: left; background: none; border: var(--border-width) solid var(--border); border-radius: var(--radius-control); cursor: pointer; }
+.k-kaart b { font-size: 1.7rem; line-height: 1.1; }
+.k-kaart strong { display: block; font-size: 0.98rem; margin-bottom: 3px; }
+.k-kaart small { display: block; color: var(--text-muted); font-size: 0.83rem; line-height: 1.4; }
+.k-midden { text-align: center; line-height: 1.5; }
+.k-keuzes { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.k-keuzes button { padding: 14px; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-control); font-size: 1rem; line-height: 1.35; cursor: pointer; overflow-wrap: anywhere; }
+.k-keuzes button:hover:not(:disabled) { border-color: var(--text-muted); }
+.k-keuzes button:disabled { cursor: default; }
+.k-rijen { list-style: none; margin: 0; padding: 0; }
+.k-rijen li { display: flex; align-items: center; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+.k-rijen li:last-child { border-bottom: none; }
+.k-rijen b { font-size: 1.6rem; line-height: 1; }
+.k-rijen span { flex: 1; min-width: 0; }
+.k-rijen strong { display: block; font-size: 0.97rem; }
+.k-rijen small { display: block; color: var(--text-muted); font-size: 0.83rem; line-height: 1.4; }
+.k-rijen button { flex-shrink: 0; }
+.k-rijen button:disabled { opacity: 0.4; cursor: default; }
+@media (max-width: 640px) {
+    .k-kop h1 { font-size: 2rem; }
+    .k-blok.breed { grid-column: auto; }
+    .k-kaarten { grid-template-columns: minmax(0, 1fr); }
+}
