@@ -43,6 +43,7 @@
 .buttons { display:flex; gap:12px; margin-top:15px }
 .buttons .pixel-btn { flex:1; min-width:0; padding-inline:8px; font-size:clamp(16px,1.58vw,21px); min-height:52px }
 .buttons .primary { font-size:clamp(18px,1.83vw,24px) }
+.buttons textarea { flex:1; min-width:0; resize:vertical; font:500 14px/1.3 Outfit,sans-serif }
 .world-banner,.day-stage,.pause-banner,.ending {
   display:flex;
   align-items:center;
@@ -176,6 +177,7 @@
   .tagline,.source,.earned,#feedback,.personal { font-size:15px; margin-top:12px }
   .stats { font-size:14px }
   .buttons { gap:7px; margin-top:12px }
+  .buttons [data-action=copy] .icon { display:none }
   .buttons .pixel-btn { min-height:47px; font-size:clamp(14px,4.4vw,18px); padding-inline:4px; gap:.28em }
   .buttons .primary { font-size:19px }
   .reward { font-size:31px }

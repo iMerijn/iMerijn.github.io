@@ -1,5 +1,7 @@
 @font-face{font-family:Arcade;src:url('./fonts/press-start.woff2') format('woff2');font-display:swap}
 @font-face{font-family:Pixel;src:url('./fonts/pixelify.woff2') format('woff2');font-display:swap;font-weight:700}
+/* De 2 en de 8 van Pixelify zijn op kleine tellers lastig te onderscheiden. */
+@font-face{font-family:Pixel;src:url('./fonts/outfit.woff2') format('woff2');font-display:swap;font-weight:700;unicode-range:U+0030-0039}
 @font-face{font-family:Outfit;src:url('./fonts/outfit.woff2') format('woff2');font-display:swap;font-weight:100 900}
 :root {
   color-scheme: dark;
