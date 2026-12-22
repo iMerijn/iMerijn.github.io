@@ -229,3 +229,20 @@ Slopify.module('ultra', S => {
     S.blokken.push(() => (S.staat.ultra == null ? '' : `<button class="k-blok" data-actie="k-ultra"><span>Abonnement</span><strong>${SOORT[S.staat.ultra].emoji} ${SOORT[S.staat.ultra].naam}</strong><small>€ 0,00 per maand. Loopt nooit af</small></button>`));
     S.functie({ id: 'ultra', groep: 'nep', emoji: '👑', naam: 'Premium Plus Ultra', uitleg: 'Drie abonnementen voor allemaal € 0,00', open: toon });
 });
+
+// ══ verzekering ══
+Slopify.module('verzekering', S => {
+    const { esc, hash, trek } = S;
+    const NEE = ['Afgewezen. Je hebt het nummer zelf aangezet.', 'Afgewezen. Neuriën geldt als medeplichtigheid.', 'Afgewezen. De schade zat er al voor het refrein.', 'Afgewezen. Een oorwurm is volgens de polis een huisdier.', 'Goedgekeurd! Je krijgt € 0,00 terug, min het eigen risico.', 'Afgewezen. Je voet bewoog mee. Er zijn beelden.', 'In behandeling. Je hoort binnen 6 tot 8 refreinen van ons.'];
+    function open(b) {
+        const n = (S.huidig && !S.huidig.eigen && S.huidig) || S.kies(S.online);
+        if (!n) return S.toast('Geen nummers, geen risico. Je bent veilig.');
+        const nr = 'OOR-' + String(hash(n.id + S.vandaag()) % 1e6).padStart(6, '0');
+        S.venster({ titel: '🛡️ Slopverzekering', onder: 'Een neppolis tegen oorwurmen. Dekt alles, vergoedt niks.',
+            html: `<table class="k-bon"><tbody><tr><td>Polisnummer</td><td>${nr}</td></tr><tr><td>Verzekerd tegen</td><td>${esc(n.titel)}</td></tr><tr><td>Risicoklasse</td><td>${n.slop}% slop</td></tr>
+                <tr><td>Verwachte duur oorwurm</td><td>${S.meervoud(Math.ceil(n.slop / 9), 'dag', 'dagen')}</td></tr><tr><td>Eigen risico</td><td>Je eigen schuld</td></tr></tbody><tfoot><tr><td>Premie per jaar</td><td>€ 0,00</td></tr></tfoot></table>
+                <p class="k-midden" id="k-claim" aria-live="polite"></p><div class="voet"><button class="btn-rainbow-border rainbow-border" data-k="claim">Dien claim in</button></div>`,
+            klik() { S.$('k-claim').textContent = trek('claim', NEE); S.klank('tik'); } });
+    }
+    S.functie({ id: 'verzekering', groep: 'nep', emoji: '🛡️', naam: 'Slopverzekering', uitleg: 'Neppolis tegen oorwurmen, claims worden afgewezen', open });
+});
