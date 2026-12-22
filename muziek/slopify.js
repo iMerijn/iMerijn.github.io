@@ -665,6 +665,29 @@
         return a;
     }
 
+    // crossOrigin is nodig om effecten op bestanden van Cloudinary te mogen toepassen
+    function laad(speler, n) {
+        if (n.audio.startsWith('https:')) speler.crossOrigin = 'anonymous'; else speler.removeAttribute('crossorigin');
+        speler.src = zonderLicht.has(n.audio) ? n.audio : licht(n.audio);
+    }
+
+    // Is er een video of een onbewerkte opname geüpload, dan maakt Cloudinary er los
+    // geluid van. Scheelt de helft of meer. Lukt dat niet, dan spelen we het origineel.
+    const zonderLicht = new Set();
+    const licht = url => url.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(v\d+\/.+)\.(mp4|mov|m4v|webm|mkv|wav|aiff?|flac)$/i, '$1br_192k/$2.m4a');
+
+    // Tegen het einde halen we het volgende nummer vast op, zodat er geen stilte valt
+    const straks = new Audio();
+    let klaargezet = null;
+    function zetKlaar() {
+        const rest = duur() - audio.currentTime;
+        if (klaargezet || !huidig || herhaal === 'een' || !(rest < 30)) return;
+        const i = wachtrij.indexOf(huidig.id) + 1;
+        const n = vind(wachtrij[i < wachtrij.length ? i : herhaal === 'alles' && !shuffle ? 0 : -1]);
+        klaargezet = n ? n.id : '-';
+        if (n && n !== huidig) { straks.preload = 'auto'; laad(straks, n); }
+    }
+
     function speel(id, ids) {
         const n = vind(id);
         if (!n) return;
@@ -673,9 +696,9 @@
 
         huidig = n;
         geteld = false; beluisterd = 0; vorigeTijd = 0;
-        // Nodig om effecten op bestanden van Cloudinary te mogen toepassen
-        if (n.audio.startsWith('https:')) audio.crossOrigin = 'anonymous'; else audio.removeAttribute('crossorigin');
-        audio.src = n.audio;
+        laad(audio, n);
+        audio.preload = 'auto';
+        klaargezet = null;
         pasEffectToe();
         start();
         if (dj) kondigAan(n);
@@ -686,7 +709,7 @@
     function start() {
         startGeluid();
         const p = audio.play();
-        if (p) p.catch(e => { if (e.name !== 'AbortError' && e.name !== 'NotAllowedError') toast('Dit nummer weigert dienst. Begrijpelijk.'); });
+        if (p) p.catch(e => { if (!['AbortError', 'NotAllowedError', 'NotSupportedError'].includes(e.name)) toast('Dit nummer weigert dienst. Begrijpelijk.'); });
     }
 
     function wissel() {
@@ -716,13 +739,22 @@
     }
 
     audio.addEventListener('ended', () => verder(1, true));
-    audio.addEventListener('error', () => { if (huidig && audio.error) { toast('Kan dit nummer niet laden. Misschien beter zo.'); toonSpeelstand(); } });
+    audio.addEventListener('error', () => {
+        if (huidig && audio.error && licht(huidig.audio) !== huidig.audio && !zonderLicht.has(huidig.audio)) {
+            zonderLicht.add(huidig.audio);
+            laad(audio, huidig);
+            pasEffectToe();
+            return start();
+        }
+        if (huidig && audio.error) { toast('Kan dit nummer niet laden. Misschien beter zo.'); toonSpeelstand(); }
+    });
     ['play', 'pause'].forEach(e => audio.addEventListener(e, toonSpeelstand));
     ['timeupdate', 'loadedmetadata', 'seeked'].forEach(e => audio.addEventListener(e, toonTijd));
 
     audio.addEventListener('timeupdate', () => {
         const stap = audio.currentTime - vorigeTijd;
         vorigeTijd = audio.currentTime;
+        zetKlaar();
         if (!huidig || stap <= 0 || stap > 1.5) return;     // doorgespoeld telt niet mee
         beluisterd += stap;
         gehoord.sec[huidig.id] = (gehoord.sec[huidig.id] || 0) + stap;
@@ -890,16 +922,15 @@
     let effect = 'normaal';
     let gx = null;                             // het geluidsnetwerk, pas gemaakt als het nodig is
 
-    // Op iPhone en iPad stopt Web Audio als het scherm op slot gaat. Daar loopt het
-    // geluid dus alleen via dit netwerk als iemand echt een effect kiest.
-    const touch = window.matchMedia('(pointer: coarse)').matches;
+    // Zonder effect speelt de browser het nummer zelf af, zonder dit netwerk. Dat is het
+    // soepelst, en op iPhone en iPad speelt het door als het scherm op slot gaat.
 
     function maakGeluid() {
         if (gx) return gx;
         const Ctx = window.AudioContext || window.webkitAudioContext;
         if (!Ctx) return null;
         try {
-            const ctx = new Ctx(), bron = ctx.createMediaElementSource(audio);
+            const ctx = new Ctx({ latencyHint: 'playback' }), bron = ctx.createMediaElementSource(audio);
             const bas = ctx.createBiquadFilter(); bas.type = 'lowshelf'; bas.frequency.value = 110; bas.gain.value = 0;
             const filter = ctx.createBiquadFilter(); filter.type = 'allpass';
             const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
@@ -913,16 +944,15 @@
             const lfo = ctx.createOscillator(), lfoSterkte = ctx.createGain();
             lfo.frequency.value = 0.18; lfoSterkte.gain.value = 0;
             lfo.connect(lfoSterkte); if (pan.pan) lfoSterkte.connect(pan.pan); lfo.start();
-            bron.connect(bas); bas.connect(filter); filter.connect(pan);
-            pan.connect(droog); pan.connect(galm); galm.connect(nat);
-            droog.connect(rem); nat.connect(rem); rem.connect(meter); meter.connect(ctx.destination);
-            gx = { ctx, bas, filter, droog, nat, meter, lfoSterkte, data: new Uint8Array(meter.frequencyBinCount) };
+            bas.connect(filter); filter.connect(pan); pan.connect(droog);
+            galm.connect(nat); droog.connect(rem); nat.connect(rem); meter.connect(ctx.destination);
+            gx = { ctx, bron, bas, filter, pan, galm, droog, nat, rem, meter, lfoSterkte, data: new Uint8Array(meter.frequencyBinCount) };
         } catch (e) { console.warn('Slopify: geen effecten mogelijk', e); }
         return gx;
     }
 
     function startGeluid() {
-        if (!gx && (!touch || effect !== 'normaal')) { maakGeluid(); pasEffectToe(); }
+        if (!gx && effect !== 'normaal') { maakGeluid(); pasEffectToe(); }
         if (gx && gx.ctx.state !== 'running') gx.ctx.resume();
     }
 
@@ -931,6 +961,12 @@
         audio.preservesPitch = audio.webkitPreservesPitch = audio.mozPreservesPitch = false;
         audio.defaultPlaybackRate = audio.playbackRate = e.tempo || 1;
         if (!gx) return;
+        // Alleen aansluiten wat dit effect nodig heeft. Galm is veruit het zwaarst.
+        gx.bron.disconnect(); gx.rem.disconnect();
+        if (e.id === 'normaal') gx.bron.connect(gx.meter);
+        else { gx.bron.connect(gx.bas); gx.rem.connect(gx.meter); }
+        gx.pan.disconnect(); gx.pan.connect(gx.droog);
+        if (e.galm) gx.pan.connect(gx.galm);
         const t = gx.ctx.currentTime, zet = (p, v) => p.setTargetAtTime(v, t, 0.05);
         zet(gx.bas.gain, e.bas || 0);
         gx.filter.type = e.filter ? e.filter[0] : 'allpass';
@@ -960,7 +996,7 @@
             if (gx) gx.meter.getByteFrequencyData(gx.data);
             x.fillStyle = g;
             for (let i = 0; i < N; i++) {
-                // Zonder netwerk (telefoon) doen we alsof, dat past bij het thema
+                // Zonder effect is er geen netwerk en doen we alsof, dat past bij het thema
                 const v = gx ? gx.data[i + 1] / 255
                     : 0.3 + 0.3 * Math.abs(Math.sin(audio.currentTime * 4 + i * 0.7)) * Math.abs(Math.cos(audio.currentTime * 1.7 + i));
                 const h = Math.max(4, v * v * c.height), b = c.width / N;
@@ -1166,7 +1202,7 @@
 
     async function deel(id) {
         const n = vind(id), url = `${location.origin}/muziek/#/nummer/${encodeURIComponent(id)}`;
-        if (navigator.share && touch) { try { await navigator.share({ title: `${n.titel} op Slopify`, url }); } catch (e) {} }
+        if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: `${n.titel} op Slopify`, url }); } catch (e) {} }
         else kopieer(url, 'Link gekopieerd. Stuur hem naar iemand die het verdient.');
     }
 
