@@ -24,7 +24,7 @@ export class Hud {
   load(run,demo,day) {
     const { level, rush }=run;
     this.demo=demo;
-    this.msgUntil = 0;
+    this.msgUntil = this.assistUntil = 0;
     this.lastHeart=this.lastHP=-1;
     this.tutorial.hidden=this.message.hidden=this.hint.hidden=this.boss.hidden=true;
     byId('items').hidden=!!rush;
@@ -63,7 +63,10 @@ export class Hud {
       case 'flag': this.say(run,'Tussenpunt · alle hartjes terug',1.25); break;
       case 'heal': this.say(run,'15 vonken · hartje erbij!',1); break;
       case 'coffee': this.say(run,'Koffieschild · één treffer gratis'); break;
-      case 'respawn': this.say(run,value ? 'Even bijkomen · +5 sec' : 'Nieuwe poging!',1.15); break;
+      case 'respawn':
+        this.say(run,value ? 'Even bijkomen · +5 sec' : 'Nieuwe poging!',1.15);
+        if (value || run.misses===2) this.assistUntil=run.t+3;
+        break;
       case 'arena': this.msgUntil=0; break;
       case 'defeat': this.say(run,'Baas verslagen! Naar de brievenbus.'); break;
     }
@@ -71,6 +74,7 @@ export class Hud {
 
   instruction(run) {
     if (this.demo || !run.started) return '';
+    if (run.t<this.assistUntil) return 'Tip · Kies Voorbeeld in het pauzemenu om de route te zien.';
     const {p, map, boss, level} = run;
     if(boss?.active && boss.hp) return 'Spring op de baas of dash erdoorheen.';
     if(map.finish-p.x < 330 && !boss?.hp) return 'Naar de rode brievenbus!';
