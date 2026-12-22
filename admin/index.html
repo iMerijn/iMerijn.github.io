@@ -1615,6 +1615,7 @@
             document.getElementById('song-tekst-info').textContent = (songEditBron === 'online' && !s.tekst && !s.tekstBron
                 ? 'De AI luistert nu mee en zet de tekst er zo in. Zelf invullen mag ook. '
                 : s.tekst && s.tekstBron === 'ai' ? 'Uitgeschreven door AI, dus lees hem even na. Leegmaken en opslaan laat de AI opnieuw luisteren. '
+                : songEditBron === 'online' && s.tekstBron === 'ai' ? 'De AI heeft geluisterd, maar hoorde geen tekst. '
                 : 'Leeg? Dan schrijft de AI hem uit zodra het nummer online staat. ')
                 + 'Een tekst zonder tijden krijgt ze vanzelf, zodat de karaoke meeloopt.';
             ['titel', 'artiest', 'genre', 'slop', 'tekst'].forEach(v => { document.getElementById(`song-${v}`).value = s[v] ?? ''; });
