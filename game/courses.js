@@ -50,7 +50,7 @@ const hazardTypes = { x: 'spikes', e: 'mail', d: 'drone', k: 'saw', l: 'laser', 
 const widths = { n: 69, r: 86, h: 92, v: 92, b: 189, a: 158, c: 179, e: 180, d: 153,
   k: 172, x: 176, s: 141, l: 187, G: 195, t: 149, q: 159 };
 
-export function course(level) {
+export function course(level, battleOnly = false) {
   const tiles = [], hazards = [], items = [], flags = [], path = [];
   let end = 0, quote = 0;
   function platform(x, y, w, kind = 'ground') {
@@ -60,6 +60,18 @@ export function course(level) {
   }
   function pickup(kind, x, y, part = 0) {
     items.push({ kind, x, y, part, taken: false });
+  }
+  function fightingPlatforms(left) {
+    platform(left + 43, 216, 75, 'ledge');
+    platform(left + 241, 216, 75, 'ledge');
+  }
+  if (battleOnly) {
+    const arena = 512;
+    const finish = arena + 428;
+    const width = arena * 2 + 360;
+    path.push(platform(0, 284, width));
+    fightingPlatforms(arena);
+    return { tiles, path, hazards, items, flags, arena, finish, width };
   }
   function sparks(from, to, gap) {
     if (gap < 30) return;
@@ -109,8 +121,7 @@ export function course(level) {
   path.push(last);
   if (level.boss) {
     flags.push({ x: arena - 28, y: 284, active: false, tile: last });
-    platform(arena + 43, 216, 75, 'ledge');
-    platform(arena + 241, 216, 75, 'ledge');
+    fightingPlatforms(arena);
   }
   return { tiles, path, hazards, items, flags, arena, finish, width: finish + 130 };
 }

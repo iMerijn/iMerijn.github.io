@@ -46,6 +46,7 @@ export class View {
     this.fx = [];
     this.past = [];
     this.resize();
+    if (run.rush) this.cam = run.map.arena+179-this.w/2;
   }
 
   event(type,x,y,value) {

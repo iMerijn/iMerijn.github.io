@@ -73,6 +73,7 @@ export function updateArena(run, dt, previousY) {
       s.age = 10;
       if (p.dash) run.emit('block', s.x, s.y);
       else run.damage();
+      if (run.finished || run.p !== p) return;
     }
   }
   b.shots = b.shots.filter(s => s.age < 4 && s.x > left - 18 && s.x < left + 380 && s.y < 296 && s.y > 44);

@@ -8,15 +8,17 @@ export const GHOST_FPS = 15;
 // Geen browserklok, opslag of rendering in de simulatie. Invoer per tijdstap
 // bepaalt de route. De weergave luistert naar korte gebeurtenissen.
 export class Run {
-  constructor(level, emit = () => {}) {
+  constructor(level, emit = () => {}, rush = null) {
     this.level = level;
     this.emit = emit;
-    this.map = course(level);
-    this.p = runner(this.map.path[0]);
+    this.rush = rush;
+    this.map = course(level, !!rush);
+    this.p = runner(this.map.path[0], rush ? this.map.arena+7 : 81);
     this.boss = level.boss ? bossFor(level, this.map.arena) : null;
-    this.t = this.penalty = this.parts = this.gems = this.sparks = this.kills = 0;
+    this.t = this.penalty = this.gems = this.sparks = this.kills = 0;
+    this.parts = rush ? 2 : 0;
     this.misses = this.points = this.wrong = this.combo = this.streak = 0;
-    this.hearts = 3;
+    this.hearts = rush?.hearts ?? 3;
     this.started = this.finished = false;
     this.flag = null;
     this.ghost = [];
@@ -25,6 +27,7 @@ export class Run {
   get time() { return this.t + this.penalty; }
   get stars() { return 1 + Number(this.gems === 3) + Number(!this.misses && !this.wrong); }
   get score() {
+    if (this.rush) return this.points + Math.max(0,500-Math.ceil(this.time*10)) + (this.wrong ? 0 : 500);
     const clockBonus = Math.max(0, Math.ceil(this.map.finish * .23 - this.time * 17));
     return this.points + clockBonus + 250 * this.stars + (this.wrong ? 0 : 500);
   }
@@ -62,6 +65,7 @@ export class Run {
   }
 
   damage(fall = false) {
+    if (this.finished) return;
     const p = this.p;
     if (!fall && (p.dash > 0 || p.immunity > 0)) return;
     if (!fall && p.shield) {
@@ -74,6 +78,11 @@ export class Run {
     this.combo = this.streak = 0;
     this.hearts--;
     this.emit('hurt', p.x, p.y - 16);
+    if (this.rush && !this.hearts) {
+      this.finished = true;
+      this.emit('out', p.x, p.y);
+      return;
+    }
     if (fall || this.hearts <= 0) {
       const empty = this.hearts <= 0;
       if (empty) {
@@ -134,7 +143,8 @@ export class Run {
     updateHazards(this, previousY);
     if (p !== this.p) return;
     updateArena(this, STEP, previousY);
-    if (this.ghost.length < 3 * GHOST_FPS * 180 && this.ghost.length <= 3 * Math.floor(this.t * GHOST_FPS)) {
+    if (this.finished) return;
+    if (!this.rush && this.ghost.length < 3 * GHOST_FPS * 180 && this.ghost.length <= 3 * Math.floor(this.t * GHOST_FPS)) {
       const pose = p.dash ? 3 : p.ground ? Math.abs(p.vx) < 10 ? 1 : 2 : 4;
       this.ghost.push(Math.round(p.x), Math.round(p.y), pose * p.dir);
     }
