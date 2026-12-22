@@ -36,7 +36,8 @@ button.k-blok:hover, .k-kaart:hover { border-color: var(--text-muted); }
 .k-rijen button:disabled { opacity: 0.4; cursor: default; }
 @media (max-width: 640px) {
     .k-kop h1 { font-size: 2rem; }
-    .k-blok.breed { grid-column: auto; }
+    .k-blokken { grid-template-columns: 1fr 1fr; }
+    .k-blok { padding: 12px; }
     .k-kaarten { grid-template-columns: minmax(0, 1fr); }
 }
 
