@@ -149,3 +149,8 @@ button.k-boek:hover { text-decoration: underline; }
 .k-prijs small { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
 .k-plannen ul { margin: 8px 0 12px; padding-left: 20px; font-size: 0.9rem; line-height: 1.5; }
 .k-plannen button:disabled { opacity: 0.5; cursor: default; }
+
+/* ══ deelplaatje ══ */
+.k-plaat { display: block; max-width: 100%; max-height: 46vh; margin: 0 auto 4px; border-radius: var(--radius-control); }
+.k-regelkeuze { margin-bottom: 12px; }
+.voet a { text-align: center; text-decoration: none; }
