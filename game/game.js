@@ -2,6 +2,8 @@ import { levels, skins, preciseTime } from './data.js';
 import { STEP } from './motion.js';
 import { Run } from './run.js';
 import { playback } from './guides.js';
+import { Match } from './match.js';
+import { Ring } from './ring.js';
 import { View } from './view.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
@@ -25,6 +27,9 @@ let toastTimer;
 const input = new Input(command,()=>mode);
 const hud = new Hud(input);
 const view = new View(screen,$('backdrop'));
+const ring = new Ring();
+let match;
+const inMatch = () => mode==='solo'||mode==='duel';
 const active = () => mode==='playing'||mode==='demo';
 
 function setup() {
@@ -120,7 +125,8 @@ function mainMenu() {
   hidePanel();
   mode='home';
   input.reset();
-  run=pausedRun=day=null;
+  run=pausedRun=day=match=null;
+  ring.el.hidden=true;
   sound.stop();
   stage.hidden=true;
   home.hidden=false;
@@ -142,6 +148,44 @@ function showDaily() {
   const date=dayKey();
   currentDay={date,levels:dailyLevels(date)};
   show('daily',panels.dailyPanel(profile,currentDay));
+}
+
+function startMatch(duo) {
+  match=new Match(duo,e=>sound.play(e));
+  home.hidden=true;
+  ring.el.hidden=false;
+  ring.load(match,options);
+  sound.play('start');
+  resumeMatch(true);
+}
+
+function resumeMatch(fresh=false) {
+  hidePanel();
+  mode=match.duo?'duel':'solo';
+  elapsed=0;
+  input.reset();
+  sound.track(match.duo?3:2,false,fresh);
+  wake();
+}
+
+function tickMatch(dt) {
+  elapsed+=dt*(options.slow ? .75:1);
+  while (elapsed>=STEP && !match.finished) {
+    match.step(input.sample(),input.sampleSecond());
+    elapsed-=STEP;
+  }
+  ring.draw();
+  sound.tick();
+  if (match.finished) {
+    sound.stop();
+    const record=!match.duo && match.scores[0]>profile.soloBest;
+    if(record) {
+      profile.soloBest=match.scores[0];
+      save();
+    }
+    sound.play('win');
+    show('ring-end',panels.matchEndPanel(match,record,stored));
+  }
 }
 
 function showPause() {
@@ -266,6 +310,11 @@ function retry() {
 }
 
 function back() {
+  if (inMatch()) {
+    sound.stop();
+    return show('ring-pause',panels.matchPausePanel(match));
+  }
+  if(mode==='ring-pause') return resumeMatch();
   if (mode==='demo') return stopDemo();
   if (mode==='playing') return showPause();
   if (mode==='pause') return resume();
@@ -324,6 +373,10 @@ function command(action,value) {
         showCollection(1,'[data-action="skin"][data-value="'+value+'"]');
       }
       break;
+    case 'arena': mainMenu(); show('arena',panels.arenaPanel(profile,input.touch)); break;
+    case 'solo': case 'duel': startMatch(action==='duel'); break;
+    case 'ring-resume': resumeMatch(); break;
+    case 'ring-retry': startMatch(match.duo); break;
     case 'daily': mainMenu(); showDaily(); break;
     case 'daily-start':
       day={...currentDay,position:0,time:0,score:0,gems:0};
@@ -377,7 +430,8 @@ function frame(now) {
   const dt=Math.max(0,Math.min((now-lastTime)/1000,.08));
   lastTime=now;
   input.poll();
-  if (active()) {
+  if (inMatch()) tickMatch(dt);
+  else if (active()) {
     sceneTime+=dt;
     elapsed+=dt*(options.slow?.75:1);
     while(elapsed>=STEP && !run.finished) {
@@ -392,7 +446,7 @@ function frame(now) {
       else quiz();
     }
   }
-  activeFrame=active() || input.pad.connected ? requestAnimationFrame(frame) : 0;
+  activeFrame=active() || inMatch() || input.pad.connected ? requestAnimationFrame(frame) : 0;
 }
 
 setup();
