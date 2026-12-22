@@ -107,3 +107,23 @@ Slopify.module('kelder', S => {
     S.op('effect', id => { if (id !== 'normaal') S.tel('effect'); });
     ['wrapped', 'upload', 'deel', 'werk'].forEach(w => S.op(w, () => S.tel(w)));
 });
+
+// ══ munten ══
+Slopify.module('munten', S => {
+    // Je krijgt ze voor luisteren, spelen en opdrachten. Inwisselbaar voor niks.
+    const toon = () => { const e = S.$('zij-munten'); if (e) e.textContent = `🪙 ${S.staat.munten}`; };
+    S.verdien = (n, waarom) => {
+        n = Math.round(n);
+        if (!n) return;
+        S.staat.munten = Math.max(0, S.staat.munten + n);
+        if (n > 0) S.staat.xp += n;
+        S.opslaan();
+        if (waarom) S.fluister(`🪙 ${n > 0 ? '+' : ''}${n}: ${waarom}`);
+        toon(); S.ververs();
+        S.meld('munten', n);
+    };
+    S.betaal = n => { if (S.staat.munten < n) return false; S.verdien(-n); return true; };
+    S.op('zijbalk', toon);
+    S.op('beurt', n => S.verdien(5, `je hield ${n.titel} vol`));
+    S.blokken.push(() => `<div class="k-blok"><span>Slopmunten</span><strong>🪙 ${S.staat.munten.toLocaleString('nl-NL')}</strong><small>Koers vandaag: € 0,00</small></div>`);
+});
