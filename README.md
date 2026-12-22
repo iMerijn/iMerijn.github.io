@@ -63,6 +63,12 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
 - **🎤 Artiesten:** Elke artiest krijgt vanzelf een pagina met biografie en tourdata. Volledig verzonnen, lore only. Sjonnie Slop heeft een echte persfoto en kleedkamereisen. Zo. Bier.
 - **📊 Er komt iemand aan:** Druk op `Esc` en je bent aan het werk. Nog een keer en je bent dat niet meer. Stealth mode.
 - **👑 Premium:** €0,00 per maand. Haalt de nepreclame weg. Verder verandert er niks.
+- **🕳️ De Slopkelder:** Alles wat we beter niet hadden kunnen bouwen, op één pagina (`/muziek/#/kelder`). Enter at your own risk.
+  - *Afspeelchaos:* slopklavier, de drop, sloproulette, een slaaptimer die je wakker maakt, kantoorruis en een skipboete.
+  - *Spelletjes:* Raad de slop, Maak de zin af, Echt of slop, Koebelheld, Slopbingo en een Slopgotchi die mokt als je niet luistert.
+  - *Nepdiensten:* radio met nepfiles, horoscoop, concertkaartjes voor niks, klantenservice die niet helpt. Alles verzonnen, alles € 0,00.
+  - *Verzamelen:* slopmunten, levels, badges, een winkel waar je een steen koopt, deelplaatjes en certificaten. Main character energy.
+  - *Samen:* emoji's op een moment in het nummer, topscores (alleen met bijnamen van de Quotes-pagina) en een kantoordoel.
 
 ## Vrijdagmiddag
 ### vrijdag.doetdednssechetnogwel.nl: waar de werkweek eindigt en de wereldreis begint
@@ -99,7 +105,7 @@ Log in op doetdednssechetnogwel.nl/admin met je GitHub Personal Access Token.
 - Songtekst typen, plakken of als bestand aanleveren (`.txt`, `.lrc`, `.srt` of `.vtt`)
 - Songtekst leeg? Die schrijft de AI uit zodra het nummer online staat (± 5 tot 10 minuten). Klopt er iets niet, pas hem dan hier aan: jouw versie wordt nooit overschreven
 - Nummers offline halen
-- Luisterbeurten en hartjes resetten
+- Luisterbeurten, hartjes, reacties en topscores resetten
 
 ## Onder de motorkap
 Nerd alert, maar we respect it. 🤓
@@ -112,6 +118,7 @@ Nerd alert, maar we respect it. 🤓
 | `klantparels/index.html` | Klantparels-pagina |
 | `muziek/index.html` + `slopify.js` | Slopify: de pagina en de code erachter |
 | `muziek/songtekst.js` | Leest songteksten uit bestanden, gedeeld door Slopify en Beheer |
+| `muziek/slop/` | De Slopkelder: `kelder` (basis, munten, badges), `geluid`, `spel`, `nep`, `plaatjes`, `samen` en de opmaak. Elke functie is een eigen blok met `Slopify.module()`. Gaat er één stuk, dan blijft de rest gewoon draaien |
 | `.github/workflows/songteksten.yml` | Schrijft ontbrekende songteksten uit met Whisper, draait gratis op GitHub |
 | `muziek/nummers.json` | Alle goedgekeurde nummers (de bron) |
 | `muziek/artiesten.json` | Profielfoto's van artiesten, bijgewerkt door Beheer |
@@ -122,7 +129,7 @@ Nerd alert, maar we respect it. 🤓
 | `assets/nav.css` | De bovenbalk van álle pagina's. Knoppen aanpassen? Hier, en nergens anders |
 | `assets/winter.js` + `winter.css` | Het winterlaagje. Staat vanzelf aan van december t/m februari (testen kan met `?winter`) |
 | `assets/theme.js` | Light/dark, gedeeld door alle pagina's |
-| `database.rules.json` | Regels Realtime Database (stemmen, ingestuurde quotes en nummers). Let op: aangepast? Dan zelf publiceren in de Firebase-console, dat gaat niet vanzelf |
+| `database.rules.json` | Regels Realtime Database (stemmen, ingestuurde quotes en nummers, reacties en topscores van Slopify). Let op: aangepast? Dan zelf publiceren in de Firebase-console, dat gaat niet vanzelf |
 | `firestore.rules` | Regels Firestore (klantparels, reacties) |
 | `.github/workflows/deploy.yml` | Deploy naar GitHub Pages bij push naar `main` |
 
