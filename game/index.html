@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#191039">
+  <title>Quote Rush – De EXIT Toys game</title>
+  <meta name="description" content="Ren, spring en dash met Jekko door zes werelden. Red 24 EXIT Toys-quotes, verzamel parels en versla de eindbazen.">
+  <meta property="og:title" content="Quote Rush">
+  <meta property="og:description" content="We gaan als een Jekko! Een pixelavontuur met de echte EXIT Toys-quotes.">
+  <meta property="og:image" content="https://doetdednssechetnogwel.nl/game/art/cover.webp">
+  <link rel="icon" href="./art/icon.svg?v=dev" type="image/svg+xml">
+  <link rel="preload" href="./fonts/pixelify.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="./fonts/press-start.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./ui.css?v=dev">
+  <link rel="stylesheet" href="./stage.css?v=dev">
+  <link rel="stylesheet" href="./panels.css?v=dev">
+  <script type="importmap">
+    {
+      "imports": {
+        "./data.js": "./data.js?v=dev",
+        "./motion.js": "./motion.js?v=dev",
+        "./courses.js": "./courses.js?v=dev",
+        "./hazards.js": "./hazards.js?v=dev",
+        "./arena.js": "./arena.js?v=dev",
+        "./run.js": "./run.js?v=dev",
+        "./guides.js": "./guides.js?v=dev",
+        "./pixel.js": "./pixel.js?v=dev",
+        "./icons.js": "./icons.js?v=dev",
+        "./cat.js": "./cat.js?v=dev",
+        "./objects.js": "./objects.js?v=dev",
+        "./monsters.js": "./monsters.js?v=dev",
+        "./scenery.js": "./scenery.js?v=dev",
+        "./view.js": "./view.js?v=dev",
+        "./storage.js": "./storage.js?v=dev",
+        "./sound.js": "./sound.js?v=dev",
+        "./input.js": "./input.js?v=dev",
+        "./panels.js": "./panels.js?v=dev"
+      }
+    }
+  </script>
+</head>
+<body>
+  <main id="game">
+    <section id="home" aria-label="Hoofdmenu">
+      <picture id="poster" aria-hidden="true">
+        <source media="(max-aspect-ratio: 9/10)" srcset="./art/cover-phone.webp">
+        <source media="(max-aspect-ratio: 79/50)" srcset="./art/cover-tablet.webp">
+        <img src="./art/cover.webp" alt="" fetchpriority="high" draggable="false">
+      </picture>
+      <div id="twinkles" aria-hidden="true"></div>
+      <a class="pixel-btn soft back" href="/overzicht/"><i data-icon="back"></i> Overzicht</a>
+      <div class="menu">
+        <h1><img id="title" src="./art/title.svg?v=dev" alt="Quote Rush" draggable="false"></h1>
+        <div class="actions">
+          <button class="pixel-btn primary start" data-action="play"><i data-icon="play"></i><span id="play-label">Spelen</span></button>
+          <div class="sub-actions">
+            <button class="pixel-btn" data-action="levels"><i data-icon="map"></i>Levels</button>
+            <button class="pixel-btn" data-action="collection"><i data-icon="book"></i>Collectie</button>
+          </div>
+          <button class="pixel-btn special" data-action="daily"><i data-icon="time"></i><span>Dagrun</span></button>
+        </div>
+      </div>
+      <div class="home-utils">
+        <button class="pixel-btn soft square" data-action="sound" aria-label="Geluid uit" title="Geluid aan of uit (M)"><i data-icon="sound"></i></button>
+        <button class="pixel-btn soft square" data-action="help" aria-label="Uitleg en besturing" title="Uitleg en besturing"><i data-icon="help"></i></button>
+        <button class="pixel-btn soft square" data-action="settings" aria-label="Instellingen" title="Instellingen"><i data-icon="gear"></i></button>
+        <button class="pixel-btn soft square" data-action="full" aria-label="Volledig scherm" title="Volledig scherm (F)"><i data-icon="full"></i></button>
+      </div>
+      <button class="key-guide" data-action="help" aria-label="Bekijk alle besturing">
+        <span><kbd>←</kbd><kbd>→</kbd> Lopen</span>
+        <span><kbd>Spatie</kbd> Springen</span>
+        <span><kbd>Shift</kbd> Dash</span>
+      </button>
+    </section>
+    <section id="stage" hidden aria-label="Speelveld">
+      <img id="backdrop" alt="" draggable="false">
+      <canvas id="screen" aria-label="Quote Rush, speel met de pijltjes, spatie en shift." tabindex="-1"></canvas>
+      <div class="hud">
+        <div class="hud-start">
+          <div class="meter">
+            <div class="hearts" id="hearts"></div>
+            <div class="dash-meter" aria-label="Dash"><div id="energy"></div></div>
+          </div>
+          <div class="loot">
+            <span><i data-icon="quote"></i><b id="parts">0/2</b></span>
+            <span><i data-icon="gem"></i><b id="gems">0/3</b></span>
+          </div>
+        </div>
+        <div class="hud-center">
+          <strong id="level-title"></strong>
+          <div class="progress"><div id="travel"></div></div>
+        </div>
+        <div class="hud-end">
+          <div class="tally"><span id="score">0</span><span id="clock">00:00</span></div>
+          <button class="pixel-btn soft square" data-action="sound" aria-label="Geluid uit"><i data-icon="sound"></i></button>
+          <button class="pixel-btn soft square" data-action="pause" aria-label="Pauze" title="Pauze (Esc)"><i data-icon="pause"></i></button>
+        </div>
+      </div>
+      <div id="boss-meter" hidden><span></span><div></div></div>
+      <div id="message" aria-live="polite" hidden></div>
+      <div id="hint" hidden></div>
+      <div id="tutorial" hidden></div>
+      <div class="touch-controls" aria-label="Aanraakbesturing">
+        <div>
+          <button class="touch" data-hold="left" aria-label="Links"><i data-icon="leftKey"></i></button>
+          <button class="touch" data-hold="right" aria-label="Rechts"><i data-icon="leftKey"></i></button>
+        </div>
+        <div>
+          <button class="touch" data-hold="dash" aria-label="Dash"><i data-icon="dash"></i></button>
+          <button class="touch" data-hold="jump" aria-label="Springen"><i data-icon="jump"></i></button>
+        </div>
+      </div>
+      <button id="end-demo" class="pixel-btn" data-action="demo-end" hidden>Voorbeeld sluiten</button>
+    </section>
+    <dialog id="panel" aria-labelledby="dialog-title"></dialog>
+    <div id="toast" role="status" hidden></div>
+    <noscript>Schakel JavaScript in om Quote Rush te spelen.</noscript>
+  </main>
+  <script type="module" src="./game.js?v=dev"></script>
+</body>
+</html>
