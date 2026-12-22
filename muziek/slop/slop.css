@@ -86,3 +86,6 @@ dialog.k-scherm { width: 100%; height: 100vh; height: 100dvh; max-width: none; m
 
 /* ══ zin ══ */
 .k-citaat { margin: 4px 0 20px; font-size: 1.3rem; line-height: 1.4; text-align: center; text-wrap: balance; }
+
+/* ══ koebelheld ══ */
+.k-koe { display: block; margin: 8px auto 16px; padding: 12px 32px; background: none; border: none; font-size: 6rem; line-height: 1.1; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }

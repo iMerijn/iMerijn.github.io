@@ -140,3 +140,102 @@ Slopify.module('echt', S => {
     }
     S.functie({ id: 'echt', groep: 'spel', emoji: '🤔', naam: 'Echt of slop?', uitleg: 'Echte songtekst of ter plekke verzonnen onzin', open });
 });
+
+// ══ koebelheld ══
+Slopify.module('koebelheld', S => {
+    const { $ } = S, LENGTE = 20, HZ = 22050, HOP = 512;
+
+    // Zoek het tempo: waar wordt het geluid ineens harder, en met welke regelmaat?
+    function zoekMaat(data, van) {
+        const n = Math.floor(LENGTE * HZ / HOP), start = Math.floor(van * HZ), e = new Float32Array(n);
+        let vorig = 0;
+        for (let i = 0; i < n; i++) {
+            let som = 0;
+            for (let j = 0; j < HOP; j++) { const x = data[start + i * HOP + j] || 0; som += x * x; }
+            som = Math.log(1e-6 + som);
+            e[i] = i ? Math.max(0, som - vorig) : 0; vorig = som;
+        }
+        const op = f => { const k = Math.floor(f); return k + 1 < n ? e[k] + (e[k + 1] - e[k]) * (f - k) : 0; };
+        const midden = e.reduce((a, b) => a + b, 0) / n;
+        let best = { punten: -1 };
+        for (let bpm = 80; bpm <= 165; bpm += 0.5) {
+            const stap = 60 / bpm * HZ / HOP, aantal = Math.floor(n / stap) - 1;
+            for (let fase = 0; fase < stap; fase += 1) {
+                let som = 0;
+                for (let k = 0; k < aantal; k++) som += op(fase + k * stap);
+                const punten = (som / aantal - midden) * Math.sqrt(aantal);      // anders wint traag altijd
+                if (punten > best.punten) best = { punten, bpm, eerste: fase * HOP / HZ };
+            }
+        }
+        return best;
+    }
+
+    async function open() {
+        const lijst = S.online.filter(n => n.audio), n = S.huidig && !S.huidig.eigen ? S.huidig : S.kies(lijst);
+        S.stilte();
+        const ctx = S.klankKlok();
+        if (!ctx) return S.toast('Deze browser heeft geen gevoel voor ritme.');
+        let bron = null, dicht = false, raf = 0;
+        const sluit = () => { dicht = true; cancelAnimationFrame(raf); if (bron) try { bron.stop(); } catch (e) {} };
+        S.venster({ titel: '🐄 Koebelheld', onder: 'Even de maat zoeken. Die was zoek.', html: '<p class="k-midden">Nummer wordt nageteld…</p>', sluit });
+        let stuk = null, van = 0, maat = { bpm: 120, eerste: 0 };
+        try {
+            const r = await fetch(n.audio);
+            if (!r.ok) throw new Error(r.status);
+            stuk = await new OfflineAudioContext(1, 1, HZ).decodeAudioData(await r.arrayBuffer());
+            van = Math.max(0, Math.min(stuk.duration * 0.35, stuk.duration - LENGTE - 1));
+            maat = zoekMaat(stuk.getChannelData(0), van);
+        } catch (e) { stuk = null; }                       // geen geluid te pakken: dan een droge tik
+        if (dicht) return;
+
+        S.venster({ titel: '🐄 Koebelheld', onder: stuk ? `${n.titel}, ongeveer ${Math.round(maat.bpm)} tikken per minuut.` : 'Het nummer wilde niet, dus je krijgt een kale tik.', sluit,
+            html: `<p class="k-midden" id="k-hint">Tik twintig seconden mee op de maat, met de koe of de spatiebalk. De eerste acht tikken knikt de koe mee.</p>
+                <button class="k-koe" data-k="koe" aria-label="Sla op de koebel">🐄</button><div class="meter"><i id="k-tijd" style="width:0"></i></div>`,
+            klik: () => {},
+            toets(e) { if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) { e.preventDefault(); sla(); } } });
+        const koe = document.querySelector('.k-koe');
+        koe.addEventListener('pointerdown', e => { e.preventDefault(); sla(); });
+        dicht = false;
+        let t0 = 0; const slagen = [], stap = 60 / maat.bpm, tikken = [];
+        for (let t = maat.eerste; t < LENGTE - 0.2; t += stap) tikken.push(t);
+        function sla() {
+            if (!t0) return begin();
+            const t = ctx.currentTime - t0;
+            if (t < 0 || t > LENGTE) return;
+            slagen.push(t); S.klank('koebel');
+            if (!S.rustig) koe.animate([{ transform: 'rotate(-9deg) scale(1.06)' }, { transform: 'none' }], 130);
+        }
+        function begin() {
+            t0 = ctx.currentTime + 0.3;
+            if (stuk) {
+                const g = ctx.createGain(); g.gain.value = S.volume() * 0.8;
+                bron = ctx.createBufferSource(); bron.buffer = stuk; bron.connect(g).connect(ctx.destination); bron.start(t0, van, LENGTE);
+            } else tikken.forEach(t => S.klank('tik', t + 0.3));
+            let knik = 0;
+            $('k-hint').textContent = 'Koe knikt mee…';
+            (function beeld() {
+                if (dicht) return;
+                const t = ctx.currentTime - t0;
+                if (t >= LENGTE) return klaar();
+                $('k-tijd').style.width = Math.max(0, t / LENGTE * 100) + '%';
+                while (knik < tikken.length && tikken[knik] <= t) {
+                    if (knik < 8) koe.animate([{ opacity: 0.45 }, { opacity: 1 }], 220);
+                    if (knik === 8) $('k-hint').textContent = 'Nu zonder hulp.';
+                    knik++;
+                }
+                raf = requestAnimationFrame(beeld);
+            })();
+        }
+        function klaar() {
+            // Bluetooth en trage oren schuiven alles evenveel op. Dat trekken we er weer af.
+            const af = slagen.map(s => tikken.reduce((b, t) => (Math.abs(s - t) < Math.abs(b) ? s - t : b), 9)).sort((a, b) => a - b);
+            const schuif = af.length ? S.klem(af[Math.floor(af.length / 2)], -0.2, 0.2) : 0;
+            const raak = tikken.filter(t => slagen.some(s => Math.abs(s - schuif - t) < 0.11)).length;
+            const score = Math.round(Math.max(0, raak - Math.max(0, slagen.length - tikken.length) * 0.5) / tikken.length * 100);
+            if (score >= 80) S.tel('koebelheld');
+            S.uitslag({ id: 'koebel', titel: '🐄 Koebelheld', score, max: 100, opnieuw: open,
+                tekst: score >= 80 ? 'De koe is trots op je.' : score >= 40 ? 'Er zat ritme in. Niet hetzelfde ritme, maar toch.' : 'De koe kijkt weg.' });
+        }
+    }
+    S.functie({ id: 'koebelheld', groep: 'spel', emoji: '🐄', naam: 'Koebelheld', uitleg: 'Twintig seconden meetikken op de maat', open });
+});
