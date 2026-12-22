@@ -1,0 +1,46 @@
+name: Songteksten uitschrijven
+
+# Komt er een nummer online zonder songtekst (of zonder tijden), dan luistert dit
+# mee en zet het de tekst in muziek/nummers.json. Zie .github/scripts/songteksten.py
+on:
+  push:
+    branches: [main]
+    paths: [muziek/nummers.json, .github/scripts/songteksten.*]
+  workflow_dispatch:
+
+permissions:
+  contents: write   # muziek/nummers.json bijwerken
+  actions: write    # daarna de deploy starten
+
+concurrency:
+  group: songteksten
+  cancel-in-progress: false
+
+jobs:
+  uitschrijven:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      MODELLEN: ${{ github.workspace }}/../modellen
+    steps:
+      - uses: actions/checkout@v4
+      - name: Is er iets te doen?
+        id: kijk
+        run: python3 .github/scripts/songteksten.py --werk
+      - uses: actions/setup-python@v5
+        if: steps.kijk.outputs.werk == 'ja'
+        with:
+          python-version: '3.13'
+          cache: pip
+          cache-dependency-path: .github/scripts/songteksten.txt
+      - uses: actions/cache@v4
+        if: steps.kijk.outputs.werk == 'ja'
+        with:
+          path: ${{ github.workspace }}/../modellen
+          key: songteksten-modellen-1
+      - if: steps.kijk.outputs.werk == 'ja'
+        run: pip install -q -r .github/scripts/songteksten.txt
+      - name: Meeluisteren
+        if: steps.kijk.outputs.werk == 'ja'
+        run: python .github/scripts/songteksten.py

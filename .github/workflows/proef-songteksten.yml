@@ -1,0 +1,26 @@
+name: Proef songteksten
+on:
+  push:
+    branches: [claude/sleepy-turing-j2v4v5]
+    paths: [.github/**]
+permissions:
+  contents: read
+jobs:
+  proef:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    strategy:
+      fail-fast: false
+      matrix:
+        id: [jekko-op-die-markt, praten-in-kringen, sluit-die-loop, hij-heeft-een-raket, klok-slaat-vijf, je-eigen-stempel, lars-is-aan-het-larpen]
+    env:
+      GITHUB_TOKEN: ${{ github.token }}
+      MODELLEN: ${{ github.workspace }}/../modellen
+      NUMMER: ${{ matrix.id }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: '3.13' }
+      - run: pip install -q -r .github/scripts/songteksten.txt
+      - run: python .github/scripts/songteksten.py --werk
+      - run: python .github/scripts/songteksten.py --proef "$NUMMER"
