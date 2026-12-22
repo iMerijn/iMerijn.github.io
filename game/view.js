@@ -21,6 +21,9 @@ export class View {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d');
     this.backdrop = backdrop;
+    this.backdrop.addEventListener('load',()=>{
+      if(backdrop.complete && backdrop.naturalWidth) backdrop.classList.add('ready');
+    });
     this.resize();
   }
 
@@ -39,8 +42,17 @@ export class View {
     this.theme = worlds[run.level.world];
     this.options = options;
     this.ghost = ghost;
-    this.backdrop.src = './art/'+this.theme.id+'.webp';
-    this.backdrop.parentElement.style.backgroundColor = this.theme.sky;
+    // De lucht blijft zichtbaar tijdens de download en bij een netwerkfout.
+    // Laat bij een wissel nooit de afbeelding van de vorige wereld staan.
+    const image=this.backdrop;
+    const src='./art/'+this.theme.id+'.webp';
+    image.parentElement.dataset.world=this.theme.id;
+    image.parentElement.style.backgroundColor=this.theme.sky;
+    if(image.getAttribute('src')!==src || (image.complete && !image.naturalWidth)) {
+      image.classList.remove('ready');
+      image.src=src;
+      if(image.complete && image.naturalWidth) image.classList.add('ready');
+    }
     this.blocks = run.map.tiles.map(tile => paintTile(tile,this.theme));
     this.mid = skyline(this.theme,run.level.index);
     this.cam = this.shake = this.lift = 0;

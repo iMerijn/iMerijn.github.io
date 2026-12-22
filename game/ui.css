@@ -36,7 +36,7 @@ html, body { height:100%; overflow:hidden; overscroll-behavior:none }
 }
 #home,#stage,#poster,#twinkles { position:absolute; inset:0; overflow:hidden }
 #home { background:#231452; isolation:isolate; touch-action:manipulation }
-#poster { z-index:-2; pointer-events:none; background:#221553 }
+#poster { z-index:-2; pointer-events:none; background:var(--sky,#221553) }
 #poster img { width:100%; height:100%; object-fit:cover; object-position:79% 4%; display:block }
 #poster::after {
   content:""; position:absolute; inset:0;
