@@ -315,8 +315,31 @@
             'Het debuut werd in één take opgenomen, omdat de gratis credits op waren. Sindsdien geldt het duo als de grondlegger van de larpcore, een genre met precies één nummer.',
             'Over een tweede single wordt nog onderhandeld. Door Gemini, met zichzelf.',
         ],
+        'sjonnie slop': [
+            'Sjonnie Slop komt uit Slopperveen, een dorp dat op geen enkele kaart staat. Volgens Sjonnie ligt dat aan de kaart.',
+            'Jarenlang zat hij op de vrachtwagen, raam open, radio hard. Tot op een bruiloft de zanger uitviel en Sjonnie zei dat hij best één liedje wilde doen. Die microfoon heeft hij nooit teruggegeven.',
+            'Kleine onderwerpen bestaan voor hem niet. Een nep-Rolex bezingt hij alsof er iemand is overleden, en tijdens de opnames over DNSSEC moest hij even gaan zitten. Dat de zaal tranen in de ogen heeft, ziet hij als ontroering. Niemand heeft hem ooit verteld hoe het echt zit. Laat dat alsjeblieft zo.',
+        ],
     };
     // Voor alle andere artiesten: uit elke rij één zin. {x} is de naam.
+    // Artiesten met een eigen gezicht en een eigen verhaal. De rest krijgt een gegenereerd portret.
+    const STERREN = {
+        'sjonnie slop': {
+            portret: '/muziek/artiesten/sjonnie-slop.svg',
+            chips: ['54 jaar', 'Slopperveen'],
+            kreet: ['Sjonnie is d’r!', 'Zo komt hij op. Ook bij de bakker.'],
+            eisen: [
+                ['🧥', 'Eén stevige kledinghanger', 'Voor het bordeauxrode colbert. Het glimt uit zichzelf, dus niet poetsen.'],
+                ['💇', 'Een eigen stopcontact voor de föhn', 'De mat is grijs, maar in topvorm. Snor mag meeliften.'],
+                ['🕶️', 'Iemand die waarschuwt voor afstapjes', 'De getinte bril gaat niet af. Ook niet in het donker.'],
+                ['📿', 'Geen vragen over de gouden ketting', 'Hij is van goud. Dat zei de man op de markt zelf.'],
+                ['🚛', 'Achttien meter parkeerruimte', 'Hij komt tegenwoordig met de Opel, maar het gaat om het gevoel.'],
+            ],
+            slot: ['Zo. Bier.', 'Sjonnies volledige nabespreking, na elke laatste klap'],
+        },
+    };
+    const ster = naam => Object.prototype.hasOwnProperty.call(STERREN, sleutel(naam)) ? STERREN[sleutel(naam)] : null;
+
     const BIO_ZINNEN = [
         ['{x} werd ontdekt in een vergadering die ook een mailtje had kunnen zijn.',
          '{x} begon ooit met één prompt en een halfvolle batterij.',
@@ -349,7 +372,7 @@
     const artiestUrl = naam => '#/artiest/' + encodeURIComponent(naam.trim());
     const artiesten  = () => [...new Map(alle().sort(nieuwsteEerst).reverse().map(n => [sleutel(n.artiest), n.artiest.trim()])).values()]
         .sort((a, b) => vanArtiest(b).length - vanArtiest(a).length || a.localeCompare(b, 'nl'));
-    const portret    = naam => { const k = 'artiest:' + sleutel(naam); return hoesCache[k] = hoesCache[k] || maakHoes(k); };
+    const portret    = naam => { if (ster(naam)) return ster(naam).portret; const k = 'artiest:' + sleutel(naam); return hoesCache[k] = hoesCache[k] || maakHoes(k); };
 
     function biografie(naam) {
         const k = sleutel(naam);
@@ -383,13 +406,16 @@
         const plays = nummers.reduce((s, n) => s + stat(n.id, 'plays'), 0);
         const slop = Math.round(nummers.reduce((s, n) => s + n.slop, 0) / nummers.length);
         const anderen = artiesten().filter(a => sleutel(a) !== sleutel(naam)).slice(0, 6);
+        const extra = ster(naam);
         $('inhoud').innerHTML = `
             <div class="detail-kop">
                 <img class="portret" src="${esc(portret(naam))}" alt="">
                 <div>
                     <p class="regel">Artiest, geverifieerd door niemand</p>
                     <h1>${esc(naam)}</h1>
+                    ${extra ? `<p class="kreet"><q>${esc(extra.kreet[0])}</q> <span>${esc(extra.kreet[1])}</span></p>` : ''}
                     <div class="chips">
+                        ${extra ? extra.chips.map(c => `<span class="chip">${esc(c)}</span>`).join('') : ''}
                         <span class="chip">${meervoud(nummers.length, 'nummer', 'nummers')}</span>
                         <span class="chip">Gemiddeld ${slop}% slop</span>
                         ${plays ? `<span class="chip">${meervoud(plays, 'keer', 'keer')} beluisterd, waarvan ${Math.floor(plays / 3)} vrijwillig</span>` : ''}
@@ -414,7 +440,12 @@
                         <span class="chip">${esc(o.kaarten)}</span></li>`).join('')}</ul>
                 </section>
             </div>
-            ${anderen.length ? `<section class="plank" style="margin-top:36px"><div class="kop"><h2>Fans hebben ook last van</h2></div>${artiestKaarten(anderen)}</section>` : ''}`;
+            ${extra ? `<section class="eisen">
+                <div class="kop"><h2>Eisen voor de kleedkamer</h2></div>
+                <ul>${extra.eisen.map(e => `<li><span aria-hidden="true">${e[0]}</span><div><strong>${esc(e[1])}</strong><p>${esc(e[2])}</p></div></li>`).join('')}</ul>
+            </section>` : ''}
+            ${anderen.length ? `<section class="plank" style="margin-top:36px"><div class="kop"><h2>Fans hebben ook last van</h2></div>${artiestKaarten(anderen)}</section>` : ''}
+            ${extra ? `<p class="slotwoord"><q>${esc(extra.slot[0])}</q><span>${esc(extra.slot[1])}</span></p>` : ''}`;
     }
 
     const artiestKaarten = namen => `<div class="artiesten">${namen.map(a => `<a class="artiest-kaart" href="${esc(artiestUrl(a))}">
