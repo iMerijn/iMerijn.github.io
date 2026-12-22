@@ -174,3 +174,29 @@ Slopify.module('kaartjes', S => {
         });
     });
 });
+
+// ══ service ══
+Slopify.module('service', S => {
+    const { $, esc, trek } = S;
+    const VRAGEN = ['Kan het zachter?', 'Ik wil mijn oren terug', 'Wie heeft dit gemaakt?', 'Kan ik een mens spreken?'];
+    const ANTWOORD = ['Bedankt voor je bericht. Ik heb het niet gelezen, maar wel gewaardeerd.', 'Heb je al geprobeerd je oren uit en weer aan te zetten?', 'Ik verbind je door met een collega. Hallo, ik ben de collega. Waarmee kan ik niet helpen?', 'Dat is geen fout. Dat is het refrein.', 'Ik snap je frustratie. Dat is een zin die ik mag gebruiken.', 'Je vraag is belangrijk voor ons. Daarom bewaren we hem voor niemand.', 'Volgens ons systeem ben je tevreden. Wil je dat ik het systeem aanpas of jou?',
+        'Je staat nu op plek 4.812 in de rij. Voor je staat een andere chatbot.', 'Ik heb een ticket aangemaakt. Het is een nepkaartje.', 'Goed nieuws: ik heb je klacht omgezet in een liedje. Het komt vrijdag uit.', 'Een mens spreken kan van maandag tot en met nooit.', 'Hiermee sluit ik je vraag. Was dit gesprek nuttig? Ik heb alvast "ja" ingevuld.'];
+    function open() {
+        let bezig = 0;
+        const el = S.venster({ titel: '☎️ Klantenservice', onder: 'Je praat met Sloppie, een bot zonder bevoegdheden. Wat je typt gaat nergens heen.',
+            html: `<div class="k-chat" id="k-chat" role="log" aria-label="Gesprek"><p>Hoi! Ik ben Sloppie. Waarmee kan ik je niet helpen?</p></div>
+                <div class="k-snel">${VRAGEN.map((v, i) => `<button class="chip" data-k="${i}">${v}</button>`).join('')}</div>
+                <form class="k-form"><input class="veld" id="k-bericht" aria-label="Je bericht" maxlength="160" autocomplete="off" placeholder="Typ je klacht"><button class="btn-rainbow-border rainbow-border">Stuur</button></form>`,
+            klik: k => stuur(VRAGEN[k]), sluit: () => clearTimeout(bezig) });
+        const chat = $('k-chat');
+        const zet = (t, ik) => { const p = document.createElement('p'); p.textContent = t; if (ik) p.className = 'ik'; chat.appendChild(p); chat.scrollTop = chat.scrollHeight; return p; };
+        function stuur(t) {
+            t = t.trim(); if (!t || bezig) return;
+            zet(t, true); S.tel('service');
+            const p = zet('Sloppie doet alsof hij typt…');
+            bezig = setTimeout(() => { bezig = 0; p.textContent = trek('service', ANTWOORD); chat.scrollTop = chat.scrollHeight; }, 1100);
+        }
+        el.querySelector('form').onsubmit = e => { e.preventDefault(); if (!bezig) { stuur($('k-bericht').value); $('k-bericht').value = ''; } };
+    }
+    S.functie({ id: 'service', groep: 'nep', emoji: '☎️', naam: 'Klantenservice', uitleg: 'Een bot die altijd antwoordt en nooit helpt', open });
+});

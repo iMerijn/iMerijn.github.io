@@ -129,3 +129,12 @@ dialog.k-scherm { width: 100%; height: 100vh; height: 100dvh; max-width: none; m
 .k-ticket p { margin-top: 10px; }
 button.k-boek { cursor: pointer; border: none; font-family: inherit; }
 button.k-boek:hover { text-decoration: underline; }
+
+/* ══ service ══ */
+.k-chat { height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
+.k-chat p { max-width: 82%; padding: 10px 14px; align-self: flex-start; background: var(--surface); border-radius: var(--radius-box); font-size: 0.93rem; line-height: 1.4; overflow-wrap: anywhere; }
+.k-chat .ik { align-self: flex-end; background: var(--text); color: var(--bg); }
+.k-snel { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.k-snel button { border: none; font-family: inherit; cursor: pointer; }
+.k-form { display: flex; gap: 8px; }
+.k-form input { flex: 1; min-width: 0; }
