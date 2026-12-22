@@ -53,7 +53,7 @@ Slopify.module('kelder', S => {
     S.op('getekend', r => {
         if (r.soort !== 'home' || !S.functies.length) return;
         keuze = keuze || S.hussel(S.functies.map(f => f.id)).slice(0, 4);
-        const eerste = document.querySelector('#inhoud section.plank');
+        const eerste = document.querySelector('#inhoud [data-plek="kelder"]') || document.querySelector('#inhoud section.plank');
         if (eerste) eerste.insertAdjacentHTML('beforebegin', `<section class="plank">
             <div class="kop"><h2>Uit de Slopkelder</h2><p><a class="k-link" href="#/kelder">Bekijk alle ${S.functies.length}</a></p></div>
             <div class="k-kaarten">${S.functies.filter(f => keuze.includes(f.id)).map(kaart).join('')}</div></section>`);

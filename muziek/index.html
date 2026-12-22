@@ -15,6 +15,20 @@
     <link rel="stylesheet" href="/assets/nav.css?v=dev">
     <script src="/assets/theme.js?v=dev"></script>
     <link rel="stylesheet" href="/assets/winter.css?v=dev">
+    <link rel="preconnect" href="https://res.cloudinary.com">
+    <link rel="manifest" href="/muziek/app.webmanifest">
+    <link rel="apple-touch-icon" href="/muziek/app/icoon-180.png">
+    <meta name="apple-mobile-web-app-title" content="Slopify">
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#1a1a1a" media="(prefers-color-scheme: dark)">
+    <meta property="og:type" content="website">
+    <meta property="og:site_name" content="Slopify">
+    <meta property="og:title" content="Slopify: AI-muziek waar niemand om vroeg">
+    <meta property="og:description" content="Smartlappen over DNSSEC, meeblèren met karaoke en knoppen die het erger maken. Zet het geluid aan.">
+    <meta property="og:image" content="https://www.doetdednssechetnogwel.nl/muziek/app/deel.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta name="twitter:card" content="summary_large_image">
     <script src="/assets/winter.js?v=dev" defer></script>
     <link rel="stylesheet" href="/muziek/slop/slop.css?v=dev">
     <title>Slopify - DNSSEC</title>
@@ -31,7 +45,9 @@
         /* Kleuren komen uit /assets/base.css */
         * { box-sizing: border-box; }
 
-        :root { --speler-hoogte: 92px; }
+        /* Iets donkerder grijs dan de rest van de site: hier staat er veel klein bij */
+        :root { --speler-hoogte: 92px; --text-muted: #696969; }
+        [data-theme="dark"] { --text-muted: #a0a0a0; }
 
         body {
             margin: 0;
@@ -43,6 +59,11 @@
         button, input, select, textarea { font-family: inherit; color: inherit; }
         :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
         [hidden] { display: none !important; }
+        :where(#inhoud, .speler, dialog) img { height: auto; }
+        h1[tabindex="-1"]:focus { outline: none; }
+        .onzichtbaar { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+        html:has(dialog[open]) { overflow: hidden; }
+        button, a, input { -webkit-tap-highlight-color: transparent; }
 
         /* ── Indeling ── */
         .app {
@@ -149,6 +170,7 @@
             cursor: pointer;
         }
         .rond-play svg { width: 24px; height: 24px; }
+        .laadt [data-actie="wissel"] svg { animation: wacht 1s ease-in-out infinite; }
 
         svg.ic { fill: currentColor; display: block; }
 
@@ -235,7 +257,7 @@
         .nummers { list-style: none; margin: 0; padding: 0; }
         .nummer {
             display: grid;
-            grid-template-columns: 28px 48px minmax(0, 1fr) 150px 70px 74px 48px;
+            grid-template-columns: 28px 48px minmax(0, 1fr) 140px 70px 62px 48px 36px;
             align-items: center;
             gap: 12px;
             padding: 8px 10px;
@@ -284,6 +306,30 @@
         .nummer-artiest { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 0.85rem; }
         .nummer-klein { color: var(--text-muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .nummer-klein.rechts { text-align: right; font-variant-numeric: tabular-nums; }
+
+        .nummer-meer {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 36px;
+            height: 40px;
+            padding: 0;
+            border: none;
+            border-radius: var(--radius-control);
+            background: none;
+            color: var(--text-muted);
+            cursor: pointer;
+        }
+        .nummer-meer svg { width: 20px; height: 20px; }
+        .nummer-meer:hover { color: var(--text); background: var(--border); }
+        .nummer-treffer { display: block; max-width: 100%; margin-top: 4px; padding: 3px 0; border: none; background: none; line-height: 1.4; color: var(--text); font-size: 0.85rem; text-align: left; }
+        button.nummer-treffer { cursor: pointer; }
+        button.nummer-treffer:hover { text-decoration: underline; }
+        .bij { display: inline-flex; align-items: center; gap: 4px; }
+        [type="search"]::-webkit-search-cancel-button { filter: grayscale(1); cursor: pointer; }
+        mark { background: #ffe27a; color: #222; border-radius: 3px; }
+        .toon-alles { display: block; margin: 14px auto 0; }
+        .offline .alleen-online { opacity: 0.45; }
 
         .chip {
             display: inline-block;
@@ -380,6 +426,7 @@
         .tekst-lijst button:hover { text-decoration: underline; }
         .tekst-lijst .nu { font-weight: 700; }
         .tekst-lijst .witregel { height: 0.8em; }
+        .tekst-lijst .gedeeld button { background: var(--surface); box-shadow: -8px 0 0 var(--surface), -11px 0 0 var(--text), 8px 0 0 var(--surface); font-weight: 700; }
         .kader { padding: 18px; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-box); line-height: 1.55; }
         .kader + .kader { margin-top: 14px; }
         .kader h3 { font-size: 1rem; margin-bottom: 6px; }
@@ -641,7 +688,8 @@
             margin: 0 auto;
             padding: 16px 28px calc(28px + env(safe-area-inset-bottom));
         }
-        .podium-kop { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .podium-kop { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; }
+        .podium-kop [data-sluit] { margin-right: auto; }
         .podium-links { align-self: center; min-width: 0; }
         .podium-beeld { position: relative; aspect-ratio: 1; max-height: 46vh; margin: 0 auto; border-radius: var(--radius-box); overflow: hidden; background: #000; box-shadow: 0 8px 24px var(--shadow); }
         .podium-beeld img, .podium-beeld video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
@@ -649,7 +697,8 @@
         .podium-titel { display: flex; align-items: center; gap: 12px; margin: 20px 0 10px; }
         .podium-titel div { flex: 1; min-width: 0; }
         .podium-titel strong { display: block; font-size: 1.4rem; line-height: 1.2; overflow-wrap: anywhere; }
-        .podium-titel span { color: var(--text-muted); }
+        .podium-titel a { color: var(--text-muted); text-decoration: none; }
+        .podium-titel a:hover { text-decoration: underline; }
         .podium .bediening { margin-top: 10px; }
         .podium .rond-play { width: 60px; height: 60px; }
         .podium .rond-play svg { width: 26px; height: 26px; }
@@ -668,6 +717,12 @@
         .karaoke .tekst-lijst .geweest button { opacity: 0.5; }
         .karaoke .tekst-lijst .nu button { opacity: 1; transform: scale(1.04); }
         .karaoke .tekst-lijst .nu.hard button { animation: schudden 0.4s linear 3; }
+        .karaoke .stilte { display: flex; gap: 0.35em; height: 0.5em; padding: 0; margin: 0.5em 0; opacity: 0; transition: opacity 0.25s; }
+        .karaoke .stilte.nu { opacity: 1; }
+        .karaoke .stilte i { width: 0.42em; height: 0.42em; border-radius: 50%; background: var(--text); opacity: clamp(0.2, calc((var(--vol, 0) * 3 - var(--i)) * 1), 1); }
+        .karaoke .stilte i:nth-child(1) { --i: 0; }
+        .karaoke .stilte i:nth-child(2) { --i: 1; }
+        .karaoke .stilte i:nth-child(3) { --i: 2; }
         .karaoke .zonder-tijd button { opacity: 0.85; font-size: 1.2rem; font-weight: 400; }
 
         .burst { position: fixed; z-index: 5; font-size: 2rem; pointer-events: none; }
@@ -718,6 +773,33 @@
         .werk-tabs button { cursor: pointer; }
         .stille-link { padding: 0; border: none; background: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }
 
+        /* ── Menu, wachtrij en eigen playlists (bieb.js) ── */
+        .b-menu { display: grid; }
+        .b-menu button { display: flex; align-items: center; gap: 14px; min-height: 48px; padding: 8px 10px; border: none; border-radius: var(--radius-control); background: none; font-size: 1rem; line-height: 1.3; text-align: left; cursor: pointer; }
+        .b-menu button:hover { background: var(--surface); }
+        .b-menu b { width: 1.5em; flex-shrink: 0; font-size: 1.2rem; text-align: center; }
+        .b-menu span { min-width: 0; overflow-wrap: anywhere; }
+        .b-menu small { display: block; color: var(--text-muted); }
+        .b-rij { list-style: none; margin: 6px 0 12px; padding: 0; }
+        .b-rij li { display: grid; grid-template-columns: minmax(0, 1fr) 40px 40px; align-items: center; }
+        .b-nu, .b-speel { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 6px 0; border: none; background: none; text-align: left; }
+        .b-speel { cursor: pointer; }
+        .b-speel:hover strong { text-decoration: underline; }
+        .b-nu img, .b-speel img { width: 44px; height: 44px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
+        .b-nu span, .b-speel span { min-width: 0; }
+        .b-nu strong, .b-speel strong, .b-nu small, .b-speel small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .b-speel strong { font-weight: 400; }
+        .b-nu small, .b-speel small { color: var(--text-muted); }
+        .b-klein { height: 44px; border: none; border-radius: var(--radius-control); background: none; color: var(--text-muted); font-size: 1.05rem; cursor: pointer; }
+        .b-klein:hover { color: var(--text); background: var(--surface); }
+        .b-klein:disabled { opacity: 0.3; cursor: default; background: none; }
+        .b-vier { display: grid; grid-template-columns: 1fr 1fr; overflow: hidden; }
+        .b-vier img { width: 100%; height: 100%; aspect-ratio: 1; object-fit: cover; }
+        .b-nieuw { cursor: pointer; text-align: left; }
+        .b-nieuw .lijst-hoes { background: var(--border); }
+        .b-lijstnaam { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 11em; }
+        .meer-van { margin-top: 36px; }
+
         /* ── Toast, confetti ── */
         .toast {
             position: fixed;
@@ -745,13 +827,14 @@
         body:not(.aan) .eq i { animation-play-state: paused; }
 
         @keyframes eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+        @keyframes wacht { 50% { opacity: 0.2; } }
         @keyframes plop { 50% { transform: scale(1.4); } }
         @keyframes draaien { to { transform: rotate(360deg); } }
         @keyframes schudden { 25% { transform: scale(1.06) translateX(-5px) rotate(-1deg); } 75% { transform: scale(1.06) translateX(5px) rotate(1deg); } }
 
         /* ── Smaller scherm ── */
         @media (max-width: 1080px) {
-            .nummer { grid-template-columns: 28px 48px minmax(0, 1fr) 60px 74px 48px; }
+            .nummer { grid-template-columns: 28px 48px minmax(0, 1fr) 60px 62px 48px 36px; }
             .nummer .genre { display: none; }
             .hero { grid-template-columns: minmax(0, 1fr) 230px; }
         }
@@ -784,19 +867,34 @@
             .lijsten { display: flex; overflow-x: auto; margin: 0 -16px; padding: 4px 16px 10px; scroll-snap-type: x proximity; scrollbar-width: none; }
             .lijsten::-webkit-scrollbar { display: none; }
             .lijst-kaart { flex: 0 0 150px; scroll-snap-align: center; }
-            .nummer { grid-template-columns: 48px minmax(0, 1fr) auto auto; gap: 10px; padding: 8px 0; }
-            .nummer-rang, .nummer .slop { display: none; }
+            .nummer { grid-template-columns: 48px minmax(0, 1fr) auto 40px; gap: 8px; padding: 8px 0; }
+            .nummer-rang, .nummer .slop, .nummer .rechts { display: none; }
+            .nummer-meer { width: 40px; height: 44px; }
+            .nummer .hartje { min-width: 40px; min-height: 44px; justify-content: center; }
+            .nummer-titel { padding: 2px 0; }
+            .nummer-artiest a { display: inline-block; padding: 3px 0; }
             .filters select { flex: 1 1 100%; }
             .detail-kop { grid-template-columns: minmax(0, 1fr); gap: 18px; }
             .detail-kop > img, .detail-kop > .lijst-hoes { width: 180px; height: 180px; }
             .artiesten { grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); }
-            .rij.dubbel, .effecten { grid-template-columns: 1fr; }
+            .rij.dubbel { grid-template-columns: 1fr; }
+            .effecten { gap: 8px; }
+            .effect { flex-direction: column; align-items: flex-start; gap: 6px; padding: 10px; }
+            .effect small { display: block; font-size: 0.8rem; }
 
             /* Compacte speler: hoes, titel, hartje, play. Tik op de titel voor alles. */
             .speler { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 9px 14px calc(9px + env(safe-area-inset-bottom)); }
             .speler-info { grid-row: auto; }
             .speler-hoes { width: 46px; height: 46px; line-height: 46px; font-size: 1.4rem; }
             .speler .speler-extra, .speler .ik { display: none; }
+            .speler .ik[data-actie="volgende"] { display: inline-flex; }
+            .speler .bediening { gap: 0; }
+            .speler-info, .podium-beeld, .podium-titel, .modal-handle, .venster h2 { touch-action: none; }
+            .podium-beeld img { -webkit-user-drag: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+            .voet .btn-stil { flex: 1 1 auto; }
+            .venster { overscroll-behavior: contain; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+            .modal-handle { position: relative; }
+            .modal-handle::after { content: ''; position: absolute; inset: -20px -80px; }
             .speler .tijdlijn { position: absolute; top: -10px; left: 0; right: 0; }
             .speler .tijdlijn span { display: none; }
             .speler input.balk::-webkit-slider-runnable-track { border-radius: 0; height: 3px; }
@@ -805,7 +903,9 @@
             dialog.venster { width: 100%; max-width: none; margin: auto 0 0; border-radius: var(--radius-box) var(--radius-box) 0 0; }
             dialog.wrapped { border-radius: var(--radius-box) var(--radius-box) 0 0; }
 
-            .podium-binnen { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); padding: 8px 18px calc(12px + env(safe-area-inset-bottom)); }
+            .podium .nav-label { display: none; }
+            .podium-kop .site-btn { min-width: 44px; min-height: 40px; text-align: center; }
+            .podium-binnen { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); gap: 14px 0; padding: 14px 18px calc(12px + env(safe-area-inset-bottom)); }
             .podium-beeld { width: min(62vw, 32vh); }
             .podium-titel { margin: 14px 0 4px; }
             .podium-titel strong { font-size: 1.2rem; }
@@ -813,8 +913,22 @@
             .karaoke .tekst-lijst { font-size: 1.35rem; padding: 12vh 4px; }
         }
 
+        /* Telefoon op zijn kant: hoes en knoppen links, tekst rechts */
+        @media (max-height: 520px) and (min-width: 560px) {
+            :root { --speler-hoogte: 72px; }
+            .podium-binnen { grid-template-columns: minmax(240px, 38%) minmax(0, 1fr); gap: 0 28px; grid-template-rows: auto minmax(0, 1fr); padding: 10px calc(18px + env(safe-area-inset-right)) 10px calc(18px + env(safe-area-inset-left)); }
+            .podium-beeld { width: 30vh; max-height: 30vh; }
+            .podium-titel { margin: 8px 0 2px; }
+            .podium-titel strong { font-size: 1.05rem; }
+            .podium .bediening { margin-top: 2px; }
+            .podium .rond-play { width: 46px; height: 46px; }
+            .podium .karaoke { margin-top: 0; }
+            .podium #pod-extra .k-reageer { margin-top: 2px; }
+            .podium .nav-label { display: none; }
+        }
+
         @media (prefers-reduced-motion: reduce) {
-            .eq i, .lijst-kaart:hover, .lijst-kaart:focus-visible, .karaoke .tekst-lijst .nu.hard button, .logo-icoon.draait { animation: none; }
+            .laadt [data-actie="wissel"] svg, .eq i, .lijst-kaart:hover, .lijst-kaart:focus-visible, .karaoke .tekst-lijst .nu.hard button, .logo-icoon.draait { animation: none; }
             .lijst-kaart, .uitgelicht img, .karaoke .tekst-lijst button { transition: none; }
             .lijst-kaart:hover, .uitgelicht:hover img { transform: none; }
         }
@@ -855,6 +969,7 @@
             </div>
         </div>
         <div class="speler-extra">
+            <button class="ik" data-actie="rij" title="Wachtrij (Q)" aria-label="Wachtrij">🗒️</button>
             <button class="ik" data-actie="podium" title="Karaoke (T)" aria-label="Karaoke en groot scherm">🎤</button>
             <button class="ik" data-actie="effecten" title="Slopknoppen" aria-label="Slopknoppen, geluidseffecten">🎛️</button>
             <button class="ik" data-actie="demp" title="Dempen (M)" aria-label="Dempen" id="demp">🔊</button>
@@ -868,7 +983,9 @@
         <div class="podium-binnen">
             <div class="podium-kop">
                 <button class="site-btn" data-sluit>← Verkleinen</button>
-                <button class="site-btn" data-actie="effecten">🎛️ Slopknoppen</button>
+                <button class="site-btn" data-actie="effecten" aria-label="Slopknoppen">🎛️<span class="nav-label"> Slopknoppen</span></button>
+                <button class="site-btn" data-actie="rij" aria-label="Wachtrij">🗒️<span class="nav-label"> Wachtrij</span></button>
+                <button class="site-btn" data-actie="meer" aria-label="Meer opties">⋯</button>
             </div>
             <div class="podium-links">
                 <div class="podium-beeld">
@@ -877,7 +994,7 @@
                     <canvas id="pod-golf" aria-hidden="true"></canvas>
                 </div>
                 <div class="podium-titel">
-                    <div><strong id="pod-titel"></strong><span id="pod-artiest"></span></div>
+                    <div><strong id="pod-titel"></strong><a id="pod-artiest" href="#/"></a></div>
                     <span id="pod-hart"></span>
                 </div>
                 <div class="tijdlijn">
@@ -1041,6 +1158,7 @@
     </script>
     <script src="/muziek/songtekst.js?v=dev"></script>
     <script src="/muziek/slopify.js?v=dev"></script>
+    <script src="/muziek/bieb.js?v=dev"></script>
     <script src="/muziek/slop/kelder.js?v=dev"></script>
     <script src="/muziek/slop/geluid.js?v=dev"></script>
     <script src="/muziek/slop/spel.js?v=dev"></script>

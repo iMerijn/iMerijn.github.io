@@ -80,7 +80,7 @@ Slopify.module('deelplaatje', S => {
 
     // Knoppen op de nummerpagina en in Wrapped
     S.nummerKnop = (actie, tekst, mag = () => true) => S.op('getekend', r => {
-        const n = r.soort === 'nummer' && S.vind(r.id), hart = n && document.querySelector('#inhoud .knoppenrij .hartje');
+        const n = r.soort === 'nummer' && S.vind(r.id), hart = n && document.querySelector('#inhoud .knoppenrij .bij');
         if (hart && mag(n)) hart.insertAdjacentHTML('beforebegin', `<button class="site-btn" data-actie="${actie}" data-id="${esc(n.id)}">${tekst}</button>`);
     });
     S.nummerKnop('k-deelplaatje', '🖼️ Plaatje', n => S.regelsVan(n).length);

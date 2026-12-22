@@ -81,7 +81,7 @@ Slopify.module('klavier', S => {
             klik: k => druk(+k.slice(2)),
             toets: e => { if (/^[1-8]$/.test(e.key) && !e.repeat) druk(e.key - 1); } });
     } });
-    S.$('podium').querySelector('.podium-kop [data-actie="effecten"]').insertAdjacentHTML('beforebegin', '<button class="site-btn" data-actie="k-klavier">🎹 Klavier</button>');
+    S.$('podium').querySelector('.podium-kop [data-actie="effecten"]').insertAdjacentHTML('beforebegin', '<button class="site-btn" data-actie="k-klavier" aria-label="Slopklavier">🎹<span class="nav-label"> Klavier</span></button>');
 });
 
 // ══ drop ══

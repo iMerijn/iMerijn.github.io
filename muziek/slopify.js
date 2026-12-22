@@ -87,6 +87,8 @@
         volgende:'<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><rect x="17" y="5" width="3" height="14" rx="1"/><path d="M4 6v12a1 1 0 0 0 1.550.830l9-6a1 1 0 0 0 0-1.660l-9-6A1 1 0 0 0 4 6Z"/></svg>',
         shuffle: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M3 7h3.500c2 0 3.300 1 4.300 2.600l2.400 4.800c1 1.600 2.300 2.600 4.300 2.600H21M3 17h3.500c1.500 0 2.600-.6 3.500-1.500M14 8.500C14.900 7.600 16 7 17.500 7H21M18 4l3 3-3 3M18 14l3 3-3 3"/></svg>',
         herhaal: '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M17 2l4 4-4 4M3 11V9a3 3 0 0 1 3-3h15M7 22l-4-4 4-4M21 13v2a3 3 0 0 1-3 3H3"/></svg>',
+        meer:    '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+        rij:     '<svg class="ic" viewBox="0 0 24 24" aria-hidden="true" style="fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M4 6h16M4 12h10M4 18h10M17 14.500v5l4-2.500z"/></svg>',
         hart:    '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.500S3.500 15.500 3.500 9.300A4.800 4.800 0 0 1 12 6.300a4.800 4.800 0 0 1 8.500 3c0 6.200-8.500 11.200-8.500 11.200Z" stroke-linejoin="round"/></svg>',
         eq:      '<span class="eq" role="img" aria-label="Speelt nu"><i></i><i></i><i></i></span>',
     };
@@ -135,6 +137,22 @@
     function hoes(n) {
         return veiligeUrl(n.cover) || (hoesCache[n.id] = hoesCache[n.id] || maakHoes(n.id + n.titel));
     }
+
+    // Een hoes op maat scheelt veel laden: Cloudinary verkleint hem en kiest het zuinigste
+    // formaat. Lukt dat niet, dan pakt de browser het origineel uit data-vol.
+    let verkleinen = true;
+    function maat(url, px) {
+        const m = verkleinen && url.match(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/image\/upload\/)(v\d+\/.+)$/);
+        return m ? `${m[1]}c_fill,w_${px},h_${px},q_auto,f_auto/${m[2]}` : url;
+    }
+    const plaat = (url, px, rest) => `<img src="${esc(maat(url, px))}"${maat(url, px) !== url ? ` data-vol="${esc(url)}"` : ''} width="${px}" height="${px}" decoding="async" ${rest || ''}>`;
+    document.addEventListener('error', e => {
+        const vol = e.target.tagName === 'IMG' && e.target.dataset.vol;
+        if (!vol) return;
+        if (navigator.onLine) verkleinen = false;
+        delete e.target.dataset.vol;
+        e.target.src = vol;
+    }, true);
 
     // ── Gegevens ─────────────────────────────────────────────────────────────
     let online  = [];                          // uit nummers.json
@@ -282,11 +300,12 @@
     let sortering = 'nieuw';
 
     function route() {
-        const [, soort, ...rest] = location.hash.slice(1).split('/');
+        const [pad, vraag] = location.hash.slice(1).split('?');
+        const [, soort, ...rest] = pad.split('/');
         let id = rest.join('/');
         try { id = decodeURIComponent(id); } catch (e) {}
         if (soort === 'lijst'  && vindLijst(id)) return { soort, id };
-        if (soort === 'nummer' && vind(id))      return { soort, id };
+        if (soort === 'nummer' && vind(id))      return { soort, id, vanaf: Math.max(0, parseInt(new URLSearchParams(vraag).get('t'), 10) || 0) };
         if (soort === 'artiest' && vanArtiest(id).length) return { soort, id };
         if (Object.prototype.hasOwnProperty.call(PAGINAS, soort)) return { soort, id };
         return { soort: 'home' };
@@ -355,7 +374,6 @@
             'Kleine onderwerpen bestaan voor hem niet. Een nep-Rolex bezingt hij alsof er iemand is overleden, en tijdens de opnames over DNSSEC moest hij even gaan zitten. Dat de zaal tranen in de ogen heeft, ziet hij als ontroering. Niemand heeft hem ooit verteld hoe het echt zit. Laat dat alsjeblieft zo.',
         ],
     };
-    // Voor alle andere artiesten: uit elke rij één zin. {x} is de naam.
     // Artiesten met een eigen verhaal. Hun foto staat in artiesten.json en is te wijzigen in Beheer.
     const STERREN = {
         'sjonnie slop': {
@@ -374,6 +392,7 @@
     };
     const ster = naam => Object.prototype.hasOwnProperty.call(STERREN, sleutel(naam)) ? STERREN[sleutel(naam)] : null;
 
+    // Voor alle andere artiesten: uit elke rij één zin. {x} is de naam.
     const BIO_ZINNEN = [
         ['{x} werd ontdekt in een vergadering die ook een mailtje had kunnen zijn.',
          '{x} begon ooit met één prompt en een halfvolle batterij.',
@@ -443,7 +462,7 @@
         const extra = ster(naam);
         $('inhoud').innerHTML = `
             <div class="detail-kop">
-                <img class="portret" src="${esc(portret(naam))}" alt="">
+                ${plaat(portret(naam), 480, 'class="portret" alt=""')}
                 <div>
                     <p class="regel">Artiest, geverifieerd door niemand</p>
                     <h1>${esc(naam)}</h1>
@@ -483,7 +502,7 @@
     }
 
     const artiestKaarten = namen => `<div class="artiesten">${namen.map(a => `<a class="artiest-kaart" href="${esc(artiestUrl(a))}">
-        <img src="${esc(portret(a))}" alt="" loading="lazy"><strong>${esc(a)}</strong><span>${meervoud(vanArtiest(a).length, 'nummer', 'nummers')}</span></a>`).join('')}</div>`;
+        ${plaat(portret(a), 260, 'alt="" loading="lazy"')}<strong>${esc(a)}</strong><span>${meervoud(vanArtiest(a).length, 'nummer', 'nummers')}</span></a>`).join('')}</div>`;
 
     const lijstHoes = l => `<div class="lijst-hoes" style="background:${verloop(l.id + 'slop')}" aria-hidden="true">${l.emoji}</div>`;
 
@@ -492,20 +511,24 @@
         return `<button class="hartje" data-hart="${esc(n.id)}" aria-pressed="${aan}" aria-label="${aan ? 'Hartje weghalen bij' : 'Hartje geven aan'} ${esc(n.titel)}">${IC.hart}${!n.eigen && aantal ? aantal : ''}</button>`;
     }
 
+    const meerKnop = n => `<button class="nummer-meer" data-actie="meer" data-id="${esc(n.id)}" aria-haspopup="dialog" aria-label="Meer opties voor ${esc(n.titel)}">${IC.meer}</button>`;
+
     function nummerRij(n, i) {
         const nu = huidig && huidig.id === n.id;
-        return `<li class="nummer ${nu ? 'speelt' : ''}" data-rij="${esc(n.id)}">
-            <span class="nummer-rang">${nu ? IC.eq : i + 1}</span>
+        return `<li class="nummer ${nu ? 'speelt' : ''}${n.eigen || bewaard.has(n.id) ? '' : ' alleen-online'}" data-rij="${esc(n.id)}">
+            <span class="nummer-rang" data-nr="${i + 1}">${nu ? IC.eq : i + 1}</span>
             <button class="nummer-hoes" data-speel="${esc(n.id)}" aria-label="${nu && speelt() ? 'Pauzeer' : 'Speel'} ${esc(n.titel)}">
-                <img src="${esc(hoes(n))}" alt="" loading="lazy">${nu && speelt() ? IC.pauze : IC.play}</button>
+                ${plaat(hoes(n), 120, 'alt="" loading="lazy"')}${nu && speelt() ? IC.pauze : IC.play}</button>
             <div class="nummer-naam">
                 <a class="nummer-titel" href="#/nummer/${encodeURIComponent(n.id)}">${esc(n.titel)}</a>
-                <div class="nummer-artiest">${n.eigen ? `${esc(STATUS[n.status] || '')} · ` : ''}<a href="${esc(artiestUrl(n.artiest))}">${esc(n.artiest)}</a></div>
+                <div class="nummer-artiest">${n.eigen ? `${esc(STATUS[n.status] || '')} · ` : bewaard.has(n.id) ? '<span title="Offline bewaard" role="img" aria-label="Offline bewaard">📥</span> ' : ''}<a href="${esc(artiestUrl(n.artiest))}">${esc(n.artiest)}</a></div>
+                ${treffer(n)}
             </div>
             <span class="nummer-klein genre">${esc(n.genre)}</span>
             <span class="nummer-klein slop" title="Slopgehalte">🫠 ${n.slop}%</span>
             <span>${hartKnop(n)}</span>
             <span class="nummer-klein rechts">${tijd(n.duur)}</span>
+            ${meerKnop(n)}
         </li>`;
     }
 
@@ -515,12 +538,14 @@
             : `<p class="leeg">${legeTekst}</p>`;
     }
 
+    let eigenLinks = () => '';                 // eigen playlists, ingevuld door bieb.js
     function tekenZijbalk(r) {
         const n = alle().length;
         $('zijbalk').innerHTML = `
             <a class="logo" href="#/" id="logo"><span class="logo-icoon">${premium ? '👑' : '🎧'}</span>Slopify</a>
             ${LIJSTEN.map(l => `<a class="zij-link" href="#/lijst/${l.id}" ${r.id === l.id ? 'aria-current="page"' : ''}>
                 <span aria-hidden="true">${l.emoji}</span>${esc(l.naam)}<span class="tel">${n ? l.haal().length : ''}</span></a>`).join('')}
+            ${eigenLinks(r)}
             <div class="zij-streep"></div>
             ${PAGINAS.kelder ? `<a class="zij-link" href="#/kelder" ${r.soort === 'kelder' ? 'aria-current="page"' : ''}><span aria-hidden="true">🕳️</span>Slopkelder<span class="tel" id="zij-munten"></span></a>` : ''}
             <button class="zij-link" data-actie="wrapped"><span aria-hidden="true">🎁</span>Slopify Wrapped</button>
@@ -530,9 +555,33 @@
         meld('zijbalk');
     }
 
+    // Zoeken let niet op hoofdletters, accenten of de volgorde van je woorden
+    const plat = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[’‘`]/g, "'").toLowerCase();
+    const woorden = () => plat(zoekterm).split(/\s+/).filter(Boolean);
+    const zoekCache = new WeakMap();
+    function doorzoek(n) {
+        if (!zoekCache.has(n)) zoekCache.set(n, plat([n.titel, n.artiest, n.genre, ...leesTekst(n.tekst).regels.map(r => r.tekst)].join('\n')));
+        return zoekCache.get(n);
+    }
+
+    // Zit het in de songtekst? Dan laten we de regel zien, met een tik ga je erheen.
+    function treffer(n) {
+        const w = route().soort === 'home' ? woorden() : [];
+        if (!w.length || w.join('').length < 3 || !n.tekst) return '';
+        if (w.every(x => plat([n.titel, n.artiest, n.genre].join(' ')).includes(x))) return '';
+        const { regels, metTijd } = leesTekst(n.tekst), heel = w.join(' ');
+        const punten = regels.map(r => { const p = plat(r.tekst); return (p.includes(heel) ? 100 : 0) + w.filter(x => p.includes(x)).length; });
+        const beste = Math.max(...punten), regel = regels[punten.indexOf(beste)];
+        if (!beste) return '';
+        const plek = regel.tekst.toLowerCase().indexOf(zoekterm.trim().toLowerCase()), lang = zoekterm.trim().length;
+        const tekst = plek < 0 ? esc(regel.tekst) : `${esc(regel.tekst.slice(0, plek))}<mark>${esc(regel.tekst.slice(plek, plek + lang))}</mark>${esc(regel.tekst.slice(plek + lang))}`;
+        return metTijd ? `<div data-tekst="${esc(n.id)}"><button class="nummer-treffer" data-naar="${regel.t}" aria-label="Speel vanaf ${tijd(regel.t)}: ${esc(regel.tekst)}">${tijd(regel.t)} “${tekst}”</button></div>`
+            : `<div class="nummer-treffer">“${tekst}”</div>`;
+    }
+
     function gefilterd() {
-        const z = zoekterm.trim().toLowerCase();
-        const lijst = alle().filter(n => !z || [n.titel, n.artiest, n.genre, n.tekst].some(t => t.toLowerCase().includes(z)));
+        const w = woorden();
+        const lijst = alle().filter(n => { const t = w.length ? doorzoek(n) : ''; return w.every(x => t.includes(x)); });
         const op = {
             nieuw:  nieuwsteEerst,
             plays:  (a, b) => stat(b.id, 'plays') - stat(a.id, 'plays'),
@@ -542,8 +591,14 @@
         return lijst.sort(op[sortering]);
     }
 
-    const zoekUitslag = () => nummerLijst(gefilterd(),
-        zoekterm ? `Niks gevonden voor "${esc(zoekterm)}". Dat gat in de markt is van jou.` : 'Nog geen nummers. De stilte is bijna aangenaam.');
+    const EERSTE = 12;                         // zoveel nummers op de homepage, de rest achter een knop
+    let toonAlles = false;
+    function zoekUitslag() {
+        const lijst = gefilterd(), kort = !toonAlles && !zoekterm.trim() && lijst.length > EERSTE + 3;
+        return `<p class="onzichtbaar" role="status">${zoekterm.trim() ? meervoud(lijst.length, 'nummer', 'nummers') + ' gevonden' : ''}</p>` + nummerLijst(kort ? lijst.slice(0, EERSTE) : lijst,
+            zoekterm ? `Niks gevonden voor "${esc(zoekterm)}". Dat gat in de markt is van jou.` : 'Nog geen nummers. De stilte is bijna aangenaam.')
+            + (kort ? `<button class="btn-stil toon-alles" data-actie="toon-alles">Toon alle ${lijst.length} nummers</button>` : '');
+    }
 
     function tekenHome() {
         const nieuwste = online.slice().sort(nieuwsteEerst)[0] || lokaal[0];
@@ -560,8 +615,8 @@
                     </div>
                 </div>
                 ${nieuwste ? `<button class="uitgelicht" data-speel="${esc(nieuwste.id)}" aria-label="Speel ${esc(nieuwste.titel)}">
-                    <img src="${esc(hoes(nieuwste))}" alt="Hoes van ${esc(nieuwste.titel)}">
-                    <span class="rond-play rainbow-border" data-play-icoon="${esc(nieuwste.id)}">${huidig === nieuwste && speelt() ? IC.pauze : IC.play}</span>
+                    ${plaat(hoes(nieuwste), 600, `alt="Hoes van ${esc(nieuwste.titel)}" fetchpriority="high"`)}
+                    <span class="rond-play rainbow-border" data-play-icoon="${esc(nieuwste.id)}">${huidig && huidig.id === nieuwste.id && speelt() ? IC.pauze : IC.play}</span>
                 </button>` : ''}
             </div>
             ${premium || reclameWeg ? '' : `<aside class="reclame" aria-label="Nepreclame">
@@ -569,14 +624,6 @@
                 <div class="reclame-tekst"><small>Reclame (nep)</small><strong>${esc(reclame[1])}</strong><br>${esc(reclame[2])}</div>
                 <button class="site-btn" data-actie="premium">Weg ermee</button>
             </aside>`}
-            <section class="plank">
-                <div class="kop"><h2>Speciaal voor jou gegenereerd</h2><p>${LIJSTEN.length} playlists, ${meervoud(n, 'nummer', 'nummers')}. Het algoritme doet zijn best.</p></div>
-                <div class="lijsten">${LIJSTEN.map(l => `<a class="lijst-kaart" href="#/lijst/${l.id}">${lijstHoes(l)}<strong>${esc(l.naam)}</strong><span class="uitleg">${esc(l.uitleg)}</span></a>`).join('')}</div>
-            </section>
-            ${n ? `<section class="plank">
-                <div class="kop"><h2>Artiesten</h2><p>Mensen, modellen en alles ertussenin.</p></div>
-                ${artiestKaarten(artiesten().slice(0, 12))}
-            </section>` : ''}
             <section class="plank">
                 <div class="kop"><h2>Alle nummers</h2></div>
                 <div class="filters">
@@ -587,8 +634,17 @@
                 </div>
                 <div id="uitslag">${zoekUitslag()}</div>
             </section>
+            <section class="plank">
+                <div class="kop"><h2>Speciaal voor jou gegenereerd</h2><p>${LIJSTEN.length} playlists, ${meervoud(n, 'nummer', 'nummers')}. Het algoritme doet zijn best.</p></div>
+                <div class="lijsten">${LIJSTEN.map(l => `<a class="lijst-kaart" href="#/lijst/${l.id}">${lijstHoes(l)}<strong>${esc(l.naam)}</strong><span class="uitleg">${esc(l.uitleg)}</span></a>`).join('')}</div>
+            </section>
+            ${n ? `<section class="plank">
+                <div class="kop"><h2>Artiesten</h2><p>Mensen, modellen en alles ertussenin.</p></div>
+                ${artiestKaarten(artiesten().slice(0, 12))}
+            </section>` : ''}
+            <div data-plek="kelder"></div>
             <footer class="voettekst">
-                <p>Sneltoetsen: <kbd>spatie</kbd> afspelen, <kbd>←</kbd> <kbd>→</kbd> 5 seconden, <kbd>N</kbd> volgende, <kbd>P</kbd> vorige, <kbd>L</kbd> hartje, <kbd>T</kbd> karaoke, <kbd>M</kbd> dempen. Komt er iemand aan? <kbd>Esc</kbd> of <button class="stille-link" data-actie="werk">hier</button>.</p>
+                <p>Sneltoetsen: <kbd>spatie</kbd> afspelen, <kbd>←</kbd> <kbd>→</kbd> 5 seconden, <kbd>N</kbd> volgende, <kbd>P</kbd> vorige, <kbd>L</kbd> hartje, <kbd>T</kbd> karaoke, <kbd>M</kbd> dempen, <kbd>Q</kbd> wachtrij, <kbd>/</kbd> zoeken. Komt er iemand aan? <kbd>Esc</kbd> of <button class="stille-link" data-actie="werk">hier</button>.</p>
                 <p style="margin-top:8px">⚠️ Deze website is absoluut niet bedoeld om iets of iemand belachelijk te maken of slecht te zetten. Voelt iemand zich er niet prettig bij, dan gaat een nummer direct offline. Slopify is een grap en heeft niks met Spotify te maken.</p>
             </footer>`;
     }
@@ -625,37 +681,46 @@
         return oordeel[hash(n.titel) % oordeel.length];
     }
 
-    function tekstLijst(n) {
+    // Lang niks te zingen? Dan tellen er drie stippen af naar de volgende regel.
+    const zingtTot = r => r.t + klem(r.tekst.length * 0.09, 1.5, 7);
+    function stilte(regels, i) {
+        if (!regels[i].tekst) return '';
+        const vorige = regels.slice(0, i).filter(r => r.tekst).pop(), van = vorige ? zingtTot(vorige) : 0, tot = regels[i].t;
+        return tot - van > 5 ? `<li class="stilte" data-van="${van}" data-tot="${tot}" aria-hidden="true"><i></i><i></i><i></i></li>` : '';
+    }
+
+    function tekstLijst(n, groot) {
         const t = leesTekst(n.tekst);
         return `<ol class="tekst-lijst ${t.metTijd ? '' : 'zonder-tijd'}" data-tekst="${esc(n.id)}">${t.regels.map((r, i) =>
             !r.tekst ? '<li class="witregel"></li>'
-                : `<li data-regel="${i}" class="${isHard(r.tekst) ? 'hard' : ''}"><button ${t.metTijd ? `data-naar="${r.t}"` : 'tabindex="-1"'}>${esc(r.tekst)}</button></li>`).join('')}</ol>`;
+                : `${groot && t.metTijd ? stilte(t.regels, i) : ''}<li data-regel="${i}" class="${isHard(r.tekst) ? 'hard' : ''}"><button ${t.metTijd ? `data-naar="${r.t}"` : 'tabindex="-1"'}>${esc(r.tekst)}</button></li>`).join('')}</ol>`;
     }
 
     // Online en nog niet beluisterd door de AI? Dan komt de tekst er vanzelf aan.
     const geenTekst = n => n.eigen || n.tekstBron ? 'Geen tekst bekend. Neuriën mag.'
         : 'Een AI luistert nu mee en schrijft de tekst op.<br>Tot die tijd mag je neuriën.';
 
-    function tekenNummer(n) {
+    function tekenNummer(n, vanaf) {
         const plays = stat(n.id, 'plays'), rij = rijen.find(r => r.id === n.id);
+        const anderen = vanArtiest(n.artiest).filter(x => x.id !== n.id).slice(0, 4);
         $('inhoud').innerHTML = `
             <div class="detail-kop">
-                <img src="${esc(hoes(n))}" alt="Hoes van ${esc(n.titel)}">
+                ${plaat(hoes(n), 480, `alt="Hoes van ${esc(n.titel)}"`)}
                 <div>
                     <h1>${esc(n.titel)}</h1>
                     <p class="regel"><a href="${esc(artiestUrl(n.artiest))}">${esc(n.artiest)}</a></p>
                     <div class="chips">
                         <span class="chip">${esc(n.genre)}</span><span class="chip">${tijd(n.duur)}</span>
-                        ${n.eigen ? `<span class="chip">${esc(STATUS[n.status] || '')}</span>` : stats ? `<span class="chip">${meervoud(plays, 'keer', 'keer')} beluisterd</span>` : ''}
+                        ${n.eigen ? `<span class="chip">${esc(STATUS[n.status] || '')}</span>` : stats ? `<span class="chip" id="plays">${meervoud(plays, 'keer', 'keer')} beluisterd</span>` : ''}
                         ${n.toegevoegd ? `<span class="chip">${new Date(n.toegevoegd).toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })}</span>` : ''}
                     </div>
                     <div class="knoppenrij">
-                        <button class="btn-rainbow-border rainbow-border" data-speel="${esc(n.id)}" data-play-tekst="${esc(n.id)}">${huidig === n && speelt() ? 'Pauzeren' : 'Afspelen'}</button>
+                        <button class="btn-rainbow-border rainbow-border" data-speel="${esc(n.id)}" data-play-tekst="${esc(n.id)}" ${vanaf ? `data-vanaf="${vanaf}"` : ''}>${huidig && huidig.id === n.id && speelt() ? 'Pauzeren' : vanaf ? `Afspelen vanaf ${tijd(vanaf)}` : 'Afspelen'}</button>
                         ${n.tekst ? `<button class="site-btn" data-actie="karaoke" data-id="${esc(n.id)}">🎤 Karaoke</button>` : ''}
                         ${n.eigen ? '' : `<button class="site-btn" data-actie="deel" data-id="${esc(n.id)}">🔗 Delen</button>`}
                         ${rij && rij.status === 'lokaal' ? `<button class="site-btn" data-actie="insturen" data-id="${esc(n.id)}">🚀 Alsnog insturen</button>` : ''}
                         ${n.eigen ? `<button class="site-btn" data-actie="wis" data-id="${esc(n.id)}">🗑️ Verwijderen</button>` : ''}
-                        ${hartKnop(n)}
+                        <span class="bij">${hartKnop(n)}${meerKnop(n)}</span>
                     </div>
                 </div>
             </div>
@@ -668,8 +733,14 @@
                     <div class="kader"><h3>🫠 Slopgehalte</h3><div class="meter"><i style="width:${n.slop}%"></i></div>${n.slop}%. ${slopUitleg(n.slop)}</div>
                     <div class="kader"><h3>🤖 Recensie van DJ Slop</h3>"${esc(recensie(n))}"</div>
                 </div>
-            </div>`;
+            </div>
+            ${anderen.length ? `<section class="plank meer-van"><div class="kop"><h2>Meer van ${esc(n.artiest.trim())}</h2></div>${nummerLijst(anderen, '')}</section>` : ''}`;
         volgTekst(true);
+        if (vanaf && n.tekst) {                // gedeeld moment: laat alvast zien welke regel het is
+            const t = leesTekst(n.tekst), i = t.metTijd ? t.regels.filter(r => r.t <= vanaf + 0.9).length - 1 : -1;
+            const li = i >= 0 && document.querySelector(`#inhoud [data-regel="${i}"]`);
+            if (li) li.classList.add('gedeeld');
+        }
     }
 
     function slopUitleg(p) {
@@ -681,7 +752,7 @@
         const r = route();
         tekenZijbalk(r);
         if (r.soort === 'lijst') tekenLijst(vindLijst(r.id));
-        else if (r.soort === 'nummer') tekenNummer(vind(r.id));
+        else if (r.soort === 'nummer') tekenNummer(vind(r.id), r.vanaf);
         else if (r.soort === 'artiest') tekenArtiest(r.id);
         else if (PAGINAS[r.soort]) PAGINAS[r.soort](r.id);
         else {
@@ -690,6 +761,9 @@
             if (zoek) { const z = $('zoek'); z.focus(); z.setSelectionRange(z.value.length, z.value.length); }
         }
         meld('getekend', r);
+        toonTitel();
+        const hier = document.querySelector('.zij-link[aria-current="page"]'), balk = $('zijbalk');
+        if (hier && balk.scrollWidth > balk.clientWidth) balk.scrollLeft = hier.offsetLeft - balk.clientWidth / 2 + hier.offsetWidth / 2;
     }
 
     // ── Songtekst: gewone regels of LRC ([mm:ss.xx] regel) ───────────────────
@@ -725,7 +799,12 @@
     let shuffle  = lees('shuffle', false);
     let herhaal  = lees('herhaal', 'uit');     // uit | alles | een
 
+    let wil      = false;                      // hoort er nu muziek te klinken?
+    let hervat   = null;                       // hier verder zodra het nummer geladen is
+    let herladen = 0, vervolg = null;          // pogingen na een haperende verbinding
+
     const speelt = () => !audio.paused && !audio.ended;
+    const nuOp = () => (hervat === null ? audio.currentTime || 0 : hervat);
     const duur = () => (isFinite(audio.duration) && audio.duration) || (huidig && huidig.duur) || 0;
 
     function hussel(lijst) {
@@ -736,9 +815,12 @@
 
     // crossOrigin is nodig om effecten op bestanden van Cloudinary te mogen toepassen
     function laad(speler, n) {
-        if (n.audio.startsWith('https:')) speler.crossOrigin = 'anonymous'; else speler.removeAttribute('crossorigin');
-        speler.src = zonderLicht.has(n.audio) ? n.audio : licht(n.audio);
+        const url = bron(n);
+        if (url.startsWith('https:')) speler.crossOrigin = 'anonymous'; else speler.removeAttribute('crossorigin');
+        speler.src = url;
     }
+    const bewaard = new Map();                 // id -> blob, nummers die offline klaarstaan
+    const bron = n => bewaard.get(n.id) || (zonderLicht.has(n.audio) ? n.audio : licht(n.audio));
 
     // Uploaden kan alleen als mp3, maar er staat nog een video van daarvoor. Cloudinary maakt
     // daar los geluid van, dat scheelt de helft. Lukt dat niet, dan spelen we het origineel.
@@ -751,8 +833,7 @@
     function zetKlaar() {
         const rest = duur() - audio.currentTime;
         if (klaargezet || !huidig || herhaal === 'een' || !(rest < 30)) return;
-        const i = wachtrij.indexOf(huidig.id) + 1;
-        const n = vind(wachtrij[i < wachtrij.length ? i : herhaal === 'alles' && !shuffle ? 0 : -1]);
+        const n = vind(hierna()[0] || (herhaal === 'alles' && !shuffle ? wachtrij[0] : ''));
         klaargezet = n ? n.id : '-';
         if (n && n !== huidig) { straks.preload = 'auto'; laad(straks, n); }
     }
@@ -760,11 +841,15 @@
     function speel(id, ids) {
         const n = vind(id);
         if (!n) return;
-        if (ids) wachtrij = shuffle ? [id].concat(hussel(ids.filter(x => x !== id))) : ids.slice();
+        if (ids) {
+            volgorde = ids.slice();
+            wachtrij = shuffle ? [id].concat(hussel(ids.filter(x => x !== id))) : ids.slice();
+        }
         if (!wachtrij.includes(id)) wachtrij = [id];
 
+        clearTimeout(vervolg); vervolg = null; herladen = 0; hersteld = false;
         huidig = n;
-        geteld = false; beluisterd = 0; vorigeTijd = 0;
+        geteld = false; beluisterd = 0; vorigeTijd = 0; hervat = null;
         laad(audio, n);
         audio.preload = 'auto';
         klaargezet = null;
@@ -773,11 +858,16 @@
         start();
         if (dj) kondigAan(n);
         toonNummer();
-        teken();
+        markeer();
         meld('nummer', n);
+        meld('rij');
+        bewaarPlek();
     }
 
     function start() {
+        wil = true;
+        if (hersteld) { hersteld = false; meld('nummer', huidig); }
+        if (audio.error && huidig) { hervat = nuOp(); laad(audio, huidig); pasEffectToe(); }
         startGeluid();
         const p = audio.play();
         if (p) p.catch(e => { if (!['AbortError', 'NotAllowedError', 'NotSupportedError'].includes(e.name)) toast('Dit nummer weigert dienst. Begrijpelijk.'); });
@@ -785,7 +875,9 @@
 
     function wissel() {
         if (!huidig) { const l = alle().sort(nieuwsteEerst); if (l.length) speel(l[0].id, l.map(n => n.id)); return; }
-        if (speelt()) audio.pause(); else start();
+        if (speelt()) audio.pause();
+        else if (wil && audio.error) { wil = false; clearTimeout(vervolg); vervolg = null; toonWacht(false); }
+        else start();
     }
 
     function verder(richting, vanzelf) {
@@ -800,13 +892,106 @@
         speel(wachtrij[richting > 0 ? 0 : wachtrij.length - 1]);
     }
 
-    function spoel(t) { if (huidig && duur()) audio.currentTime = klem(t, 0, duur() - 0.1); }
+    function spoel(t) {
+        if (!huidig || !duur()) return;
+        t = klem(t, 0, duur() - 0.1);
+        if (audio.readyState) audio.currentTime = t;
+        else { hervat = t; toonTijd(); }       // nog niet geladen, dan zo meteen
+    }
+    audio.addEventListener('loadedmetadata', () => {
+        if (hervat === null) return;
+        const t = hervat;
+        hervat = null;
+        if (t > 0) audio.currentTime = Math.min(t, duur() - 0.1);
+    });
+
+    // ── De wachtrij ──────────────────────────────────────────────────────────
+    let volgorde = [];                         // de lijst zoals hij was, voor als husselen weer uitgaat
+    const hierna = () => (huidig ? wachtrij.slice(wachtrij.indexOf(huidig.id) + 1).filter(vind) : []);
+    function zetHierna(ids) {
+        if (!huidig) return;
+        ids = ids.filter(x => x !== huidig.id);
+        const geweest = wachtrij.slice(0, wachtrij.indexOf(huidig.id) + 1).filter(x => !ids.includes(x));
+        wachtrij = geweest.concat(ids);
+        klaargezet = null;
+        meld('rij');
+        bewaarPlek();
+    }
+    // Speel hierna of achteraan. Staat het nummer al in de rij, dan verhuist het.
+    function inRij(ids, achteraan) {
+        ids = ids.filter(vind);
+        if (!ids.length) return;
+        if (!huidig) return speel(ids[0], ids);
+        const rest = hierna().filter(x => !ids.includes(x));
+        zetHierna(achteraan ? rest.concat(ids) : ids.concat(rest));
+    }
+
+    // Morgen verder waar je was. Het nummer staat dan klaar, maar begint niet uit zichzelf.
+    function bewaarPlek() {
+        if (huidig) bewaar('verder', { id: huidig.id, t: Math.floor(nuOp()), rij: wachtrij.slice(0, 300) });
+    }
+    let hersteld = false;
+    function hervatPlek() {
+        const v = lees('verder', null), n = v && vind(v.id);
+        if (!n || huidig) return;
+        huidig = n;
+        wachtrij = (Array.isArray(v.rij) ? v.rij : []).filter(vind);
+        if (!wachtrij.includes(n.id)) wachtrij = [n.id];
+        volgorde = wachtrij.slice();
+        audio.preload = 'none';                // kost niks zolang je niet op play drukt
+        laad(audio, n);
+        pasEffectToe();
+        hersteld = true;
+        hervat = v.t > 5 && v.t < (n.duur || Infinity) - 5 ? v.t : 0;
+        toonNummer();
+        markeer();
+        meld('rij');
+    }
+
+    // ── Haperende verbinding ─────────────────────────────────────────────────
+    // Eerst een paar keer opnieuw vanaf dezelfde plek, daarna door naar het volgende.
+    let wachtTimer, kapot = 0;
+    function herlaad() {
+        clearTimeout(vervolg); vervolg = null;
+        if (!huidig || !wil) return;
+        hervat = nuOp();
+        laad(audio, huidig);
+        pasEffectToe();
+        start();
+    }
+    function haper() {
+        toonWacht(true);
+        if (!navigator.onLine) {
+            const kan = hierna().find(id => bewaard.has(id) || vind(id).eigen);
+            if (kan) { toast('Geen internet. We spelen wat je hebt bewaard.'); return speel(kan); }
+            return toast('Geen internet. We gaan verder zodra het terug is.');
+        }
+        if (herladen < 3) { clearTimeout(vervolg); vervolg = setTimeout(herlaad, [800, 2500, 6000][herladen++]); return; }
+        toonWacht(false);
+        if (hierna().length && ++kapot < 3) { toast(`${huidig.titel} doet het niet. Door naar de volgende.`); return verder(1, true); }
+        wil = false; kapot = 0;
+        toast('Kan dit nummer niet laden. Misschien beter zo.');
+        toonSpeelstand();
+    }
+    function toonWacht(aan) {
+        clearTimeout(wachtTimer);
+        if (!aan) return document.body.classList.remove('laadt');
+        wachtTimer = setTimeout(() => {
+            document.body.classList.add('laadt');
+            wachtTimer = setTimeout(() => { if (wil && !vervolg && navigator.onLine) haper(); }, 15000);
+        }, 300);
+    }
+    audio.addEventListener('waiting', () => { if (wil) toonWacht(true); });
+    // Na een laadfout meldt de browser ook 'pause', maar dan heeft niemand op pauze gedrukt
+    ['playing', 'pause', 'ended'].forEach(e => audio.addEventListener(e, () => { if (!audio.error) toonWacht(false); }));
+    audio.addEventListener('pause', () => { if (!audio.error) { wil = false; bewaarPlek(); } });
+    window.addEventListener('online', () => { if (wil && (audio.error || document.body.classList.contains('laadt'))) { herladen = 0; herlaad(); } });
 
     // Staat het nummer in de lijst die je nu ziet, dan speelt die lijst daarna door
     function zichtbareIds(id) {
         const r = route();
-        const lijst = r.soort === 'lijst' ? vindLijst(r.id).haal() : r.soort === 'artiest' ? vanArtiest(r.id) : r.soort === 'home' ? gefilterd() : alle().sort(nieuwsteEerst);
-        const ids = lijst.map(n => n.id);
+        const getoond = r.soort === 'home' ? gefilterd().map(n => n.id) : $$('#inhoud [data-rij]').map(x => x.dataset.rij);
+        const ids = getoond.includes(id) ? getoond : alle().sort(nieuwsteEerst).map(n => n.id);
         return ids.includes(id) ? ids : [id].concat(ids);
     }
 
@@ -818,7 +1003,7 @@
             pasEffectToe();
             return start();
         }
-        if (huidig && audio.error) { toast('Kan dit nummer niet laden. Misschien beter zo.'); toonSpeelstand(); }
+        if (huidig && audio.error && wil) haper();
     });
     ['play', 'pause'].forEach(e => audio.addEventListener(e, toonSpeelstand));
     ['timeupdate', 'loadedmetadata', 'seeked'].forEach(e => audio.addEventListener(e, toonTijd));
@@ -826,6 +1011,7 @@
     audio.addEventListener('timeupdate', () => {
         const stap = audio.currentTime - vorigeTijd;
         vorigeTijd = audio.currentTime;
+        if (stap > 0 && stap < 1.5 && beluisterd > 3) { herladen = 0; kapot = 0; }
         zetKlaar();
         if (!huidig || stap <= 0 || stap > 1.5) return;     // doorgespoeld telt niet mee
         beluisterd += stap;
@@ -841,9 +1027,9 @@
         }
     });
     const bewaarGehoord = () => bewaar('gehoord', gehoord);
-    setInterval(() => { if (speelt()) bewaarGehoord(); }, 10000);
+    setInterval(() => { if (speelt()) { bewaarGehoord(); bewaarPlek(); } }, 10000);
     audio.addEventListener('pause', bewaarGehoord);
-    window.addEventListener('pagehide', bewaarGehoord);
+    window.addEventListener('pagehide', () => { bewaarGehoord(); bewaarPlek(); });
 
     // ── Speler tekenen ───────────────────────────────────────────────────────
     $$('[data-bediening]').forEach(el => {
@@ -868,33 +1054,53 @@
 
     function toonNummer() {
         const n = huidig;
-        $('sp-hoes').innerHTML = `<img src="${esc(hoes(n))}" alt="">`;
+        $('sp-hoes').innerHTML = plaat(hoes(n), 120, 'alt=""');
         $('sp-naam').innerHTML = `<strong>${esc(n.titel)}</strong><span>${esc(n.artiest)}</span>`;
         $('sp-hart').innerHTML = $('pod-hart').innerHTML = hartKnop(n);
-        $('pod-hoes').src = hoes(n);
-        $('pod-achtergrond').style.backgroundImage = `url("${hoes(n).replace(/"/g, '%22')}")`;
+        const klein = maat(hoes(n), 600), groot = $('pod-hoes');
+        if (klein !== hoes(n)) groot.dataset.vol = hoes(n); else delete groot.dataset.vol;
+        groot.src = klein;
+        $('pod-achtergrond').style.backgroundImage = `url("${maat(hoes(n), 120).replace(/"/g, '%22')}")`;
         $('pod-titel').textContent = n.titel;
         $('pod-artiest').textContent = n.artiest;
-        $('karaoke').innerHTML = n.tekst ? tekstLijst(n) : `<p class="leeg" style="padding-top:20vh">${geenTekst(n)}</p>`;
+        $('pod-artiest').href = artiestUrl(n.artiest);
+        $('karaoke').innerHTML = n.tekst ? tekstLijst(n, true) : `<p class="leeg" style="padding-top:20vh">${geenTekst(n)}</p>`;
         $('karaoke').scrollTop = 0;
         const v = $('pod-video');
         v.hidden = !n.canvas || rustig;
         if (!v.hidden) v.src = n.canvas; else v.removeAttribute('src');
-        document.title = `${n.titel} - Slopify`;
         volgTekst(true);
         toonTijd();
         mediaSessie(n);
     }
 
+    // Een ander nummer? Dan alleen de rijen bijwerken, niet de hele pagina. Zo blijf je
+    // staan waar je was en knippert er niks.
+    function markeer() {
+        $$('#inhoud [data-rij]').forEach(rij => {
+            const nu = !!huidig && huidig.id === rij.dataset.rij, rang = rij.querySelector('.nummer-rang');
+            if (rij.classList.contains('speelt') === nu) return;
+            rij.classList.toggle('speelt', nu);
+            if (rang) rang.innerHTML = nu ? IC.eq : rang.dataset.nr;
+        });
+        toonSpeelstand();
+    }
+
     function toonSpeelstand() {
         const aan = speelt();
         document.body.classList.toggle('aan', aan);
+        if (aan && huidig && !$('werk').open) document.title = `${huidig.titel} - Slopify`;
         $$('[data-actie="wissel"]').forEach(b => { b.innerHTML = aan ? IC.pauze : IC.play; b.setAttribute('aria-label', aan ? 'Pauzeren' : 'Afspelen'); });
         $$('[data-play-icoon]').forEach(b => { b.innerHTML = aan && huidig && huidig.id === b.dataset.playIcoon ? IC.pauze : IC.play; });
-        $$('[data-play-tekst]').forEach(b => { b.firstChild.nodeValue = aan && huidig && huidig.id === b.dataset.playTekst ? 'Pauzeren' : 'Afspelen'; });
+        $$('[data-play-tekst]').forEach(b => { 
+            const dit = huidig && huidig.id === b.dataset.playTekst;
+            if (dit && aan) delete b.dataset.vanaf;            // het gedeelde moment is geweest
+            b.firstChild.nodeValue = dit && aan ? 'Pauzeren' : b.dataset.vanaf ? `Afspelen vanaf ${tijd(b.dataset.vanaf)}` : 'Afspelen';
+        });
         $$('.nummer-hoes').forEach(b => {
             const dit = aan && huidig && huidig.id === b.dataset.speel;
             b.querySelector('svg').outerHTML = dit ? IC.pauze : IC.play;
+            b.setAttribute('aria-label', b.getAttribute('aria-label').replace(/^\S+/, dit ? 'Pauzeer' : 'Speel'));
         });
         const v = $('pod-video');
         if (!v.hidden) { if (aan && $('podium').open) v.play().catch(() => {}); else v.pause(); }
@@ -902,16 +1108,21 @@
         if ('mediaSession' in navigator) navigator.mediaSession.playbackState = aan ? 'playing' : 'paused';
     }
 
-    let sleept = false;
+    let sleept = false, seconde = '';
+    const klokken = $$('[data-tijd="nu"]'), totalen = $$('[data-tijd="totaal"]'), balken = $$('[data-tijdbalk]');
     function toonTijd() {
-        const t = audio.currentTime || 0, d = duur(), p = d ? t / d : 0;
-        $$('[data-tijd="nu"]').forEach(e => { e.textContent = tijd(t); });
-        $$('[data-tijd="totaal"]').forEach(e => { e.textContent = tijd(d); });
-        if (!sleept) $$('[data-tijdbalk]').forEach(b => {
+        const t = nuOp(), d = duur(), p = d ? t / d : 0;
+        if (!sleept) balken.forEach(b => {
             b.value = Math.round(p * 1000);
             b.style.setProperty('--p', p * 100 + '%');
-            b.setAttribute('aria-valuetext', `${tijd(t)} van ${tijd(d)}`);
         });
+        const nu = `${tijd(t)} van ${tijd(d)}`;
+        if (nu !== seconde && !sleept) {
+            seconde = nu;
+            klokken.forEach(e => { e.textContent = tijd(t); });
+            totalen.forEach(e => { e.textContent = tijd(d); });
+            balken.forEach(b => b.setAttribute('aria-valuetext', nu));
+        }
         volgTekst(false);
     }
 
@@ -921,11 +1132,11 @@
             b.style.setProperty('--p', b.value / 10 + '%');
             $$('[data-tijd="nu"]').forEach(e => { e.textContent = tijd(b.value / 1000 * duur()); });
         });
-        b.addEventListener('change', () => { sleept = false; spoel(b.value / 1000 * duur()); });
+        b.addEventListener('change', () => { sleept = false; seconde = ''; spoel(b.value / 1000 * duur()); toonTijd(); });
     });
 
     // ── Meelopende tekst ─────────────────────────────────────────────────────
-    let regelNu = -1;
+    let regelNu = '';
     let zelfGescrold = 0;
     $('karaoke').addEventListener('wheel', () => { zelfGescrold = Date.now(); }, { passive: true });
     $('karaoke').addEventListener('touchmove', () => { zelfGescrold = Date.now(); }, { passive: true });
@@ -935,14 +1146,18 @@
         const { metTijd, regels } = leesTekst(huidig.tekst);
         if (!metTijd) return;
         let i = -1;
-        while (i + 1 < regels.length && regels[i + 1].t <= audio.currentTime + 0.15) i++;
-        if (i === regelNu && !altijd) return;
-        const nieuw = i !== regelNu;
-        regelNu = i;
+        while (i + 1 < regels.length && regels[i + 1].t <= nuOp() + 0.15) i++;
+        const nu = nuOp(), pauze = !$('podium').open ? null : [...$('karaoke').querySelectorAll('.stilte')].find(l => nu >= +l.dataset.van && nu < +l.dataset.tot);
+        if (pauze) pauze.style.setProperty('--vol', (nu - pauze.dataset.van) / (pauze.dataset.tot - pauze.dataset.van));
+        const stand = i + (pauze ? 'p' : '');
+        if (stand === regelNu && !altijd) return;
+        const nieuw = stand !== regelNu;
+        regelNu = stand;
         $$('.tekst-lijst').filter(l => l.dataset.tekst === huidig.id).forEach(l => l.querySelectorAll('[data-regel]').forEach(li => {
-            li.classList.toggle('nu', +li.dataset.regel === i);
+            li.classList.toggle('nu', +li.dataset.regel === i && !(pauze && $('karaoke').contains(li)));
             li.classList.toggle('geweest', +li.dataset.regel < i);
         }));
+        $('karaoke').querySelectorAll('.stilte').forEach(l => l.classList.toggle('nu', l === pauze));
         if (!$('podium').open) return;
         const el = $('karaoke').querySelector('.nu');
         if (el && Date.now() - zelfGescrold > 3000) {
@@ -974,13 +1189,19 @@
         if (!('mediaSession' in navigator)) return;
         navigator.mediaSession.metadata = new MediaMetadata({
             title: n.titel, artist: n.artiest, album: 'Slopify',
-            artwork: [{ src: new URL(hoes(n), location.href).href, sizes: '500x500' }],
+            artwork: [{ src: new URL(maat(hoes(n), 512), location.href).href, sizes: '512x512' }],
         });
         const zet = (wat, fn) => { try { navigator.mediaSession.setActionHandler(wat, fn); } catch (e) {} };
         zet('play', start); zet('pause', () => audio.pause());
         zet('nexttrack', () => verder(1)); zet('previoustrack', () => verder(-1));
         zet('seekto', d => spoel(d.seekTime));
+        zet('stop', () => audio.pause());
     }
+    // Zo klopt het balkje op je vergrendelscherm ook na doorspoelen of met een effect
+    ['loadedmetadata', 'seeked', 'ratechange', 'playing'].forEach(e => audio.addEventListener(e, () => {
+        if (!('mediaSession' in navigator) || !navigator.mediaSession.setPositionState || !isFinite(audio.duration)) return;
+        try { navigator.mediaSession.setPositionState({ duration: audio.duration, playbackRate: audio.playbackRate, position: Math.min(audio.currentTime, audio.duration) }); } catch (x) {}
+    }));
 
     // ── Slopknoppen (Web Audio) ──────────────────────────────────────────────
     const EFFECTEN = [
@@ -1039,9 +1260,10 @@
     }
 
     function pasEffectToe() {
-        const e = EFFECTEN.find(x => x.id === effect);
+        const e = EFFECTEN.find(x => x.id === effect) || EFFECTEN[0];
         audio.preservesPitch = audio.webkitPreservesPitch = audio.mozPreservesPitch = false;
         audio.defaultPlaybackRate = audio.playbackRate = (e.tempo || 1) * extraTempo;
+        zetBeweging(e);
         if (!gx) return;
         // Alleen aansluiten wat dit effect nodig heeft. Galm is veruit het zwaarst.
         gx.bron.disconnect(); gx.poort.disconnect();
@@ -1061,15 +1283,21 @@
     }
 
     // Effecten die steeds veranderen: een zwalkend bandje, golven, een box die uitvalt
-    setInterval(() => {
+    let beweegt = null;
+    function zetBeweging(e) {
+        const nodig = e.zwalk || e.golf || e.poort;
+        if (nodig && !beweegt) beweegt = setInterval(beweeg, 80);
+        if (!nodig) { clearInterval(beweegt); beweegt = null; }
+    }
+    function beweeg() {
         const e = EFFECTEN.find(x => x.id === effect);
-        if (!(e.zwalk || e.golf || e.poort) || !speelt()) return;
+        if (!speelt()) return;
         const t = performance.now() / 1000;
         if (e.zwalk) audio.playbackRate = (e.tempo || 1) * extraTempo * (1 + e.zwalk * (Math.sin(t * 2.1) + 0.5 * Math.sin(t * 5.7)));
         if (!gx) return;
         if (e.golf) gx.filter.frequency.setTargetAtTime(480 + 220 * Math.sin(t * 1.4), gx.ctx.currentTime, 0.1);
         if (e.poort) gx.poort.gain.setTargetAtTime(e.poort(t) ? 1 : 0, gx.ctx.currentTime, 0.015);
-    }, 80);
+    }
 
     function tekenEffecten() {
         $('fx-lijst').innerHTML = EFFECTEN.map(e => `<button class="effect" data-effect="${e.id}" aria-pressed="${e.id === effect}">
@@ -1156,7 +1384,15 @@
 
     function toonHartjes() {
         if (route().id === 'geliked') teken(); else tekenZijbalk(route());
-        $$('[data-hart]').forEach(b => { const n = vind(b.dataset.hart); if (n) b.outerHTML = hartKnop(n); });
+        $$('[data-hart]').forEach(b => {
+            const n = vind(b.dataset.hart);
+            if (!n) return;
+            const focus = document.activeElement === b, nieuw = hartKnop(n);
+            if (b.outerHTML === nieuw) return;
+            const plek = b.parentNode;
+            b.outerHTML = nieuw;
+            if (focus) plek.querySelector('[data-hart]').focus();
+        });
     }
 
     function volgStats() {
@@ -1165,8 +1401,12 @@
             const eerste = stats === null;
             stats = s.val() || {};
             meld('stats');
-            // Niet midden in het typen of scrollen alles opnieuw tekenen
-            if (eerste || route().soort === 'lijst') teken(); else toonHartjes();
+            // Alleen opnieuw tekenen als er echt iets anders komt te staan
+            const r = route(), rijen = $$('#inhoud [data-rij]').map(x => x.dataset.rij).join();
+            const anders = r.id === 'top' && vindLijst('top').haal().map(n => n.id).join() !== rijen;
+            if (anders || (eerste && r.soort !== 'home')) teken(); else toonHartjes();
+            if (r.soort === 'nummer' && $('plays')) $('plays').textContent = `${meervoud(stat(r.id, 'plays'), 'keer', 'keer')} beluisterd`;
+            if (r.soort === 'home' && sortering === 'plays' && gefilterd().map(n => n.id).join() !== rijen) toonUitslag();
         }, e => console.warn('Slopify: tellers niet beschikbaar', e.message));
     }
 
@@ -1298,11 +1538,11 @@
         catch (e) { prompt('Kopieer dit even zelf:', tekst); }
     }
 
-    async function deel(id) {
+    async function deel(id, vanaf) {
         meld('deel', id);
-        const n = vind(id), url = `${location.origin}/muziek/#/nummer/${encodeURIComponent(id)}`;
+        const n = vind(id), url = `${location.origin}/muziek/#/nummer/${encodeURIComponent(id)}${vanaf ? '?t=' + Math.floor(vanaf) : ''}`;
         if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: `${n.titel} op Slopify`, url }); } catch (e) {} }
-        else kopieer(url, 'Link gekopieerd. Stuur hem naar iemand die het verdient.');
+        else kopieer(url, vanaf ? `Link gekopieerd, vanaf ${tijd(vanaf)}. Dat is het stuk dat ze moeten horen.` : 'Link gekopieerd. Stuur hem naar iemand die het verdient.');
     }
 
     // ── Premium ──────────────────────────────────────────────────────────────
@@ -1612,6 +1852,7 @@
         await idb.weg(id).catch(() => {});
         wachtrij = wachtrij.filter(x => x !== id);
         await laadLokaal();
+        meld('rij');
         location.hash = '#/lijst/uploads';
         teken();
     }
@@ -1673,9 +1914,18 @@
         shuffle() {
             shuffle = !shuffle; bewaar('shuffle', shuffle);
             if (huidig && shuffle) wachtrij = [huidig.id].concat(hussel(wachtrij.filter(x => x !== huidig.id)));
+            else if (huidig) {
+                // Terug naar de gewone volgorde. Wat je zelf hebt toegevoegd blijft vooraan staan.
+                const extra = hierna().filter(x => !volgorde.includes(x));
+                wachtrij = volgorde.includes(huidig.id) ? volgorde.slice() : [huidig.id].concat(volgorde);
+                wachtrij = wachtrij.filter(vind);
+                wachtrij.splice(wachtrij.indexOf(huidig.id) + 1, 0, ...extra);
+            }
+            klaargezet = null;
             toonStanden();
+            meld('rij'); bewaarPlek();
         },
-        herhaal() { herhaal = { uit: 'alles', alles: 'een', een: 'uit' }[herhaal]; bewaar('herhaal', herhaal); toonStanden(); },
+        herhaal() { herhaal = { uit: 'alles', alles: 'een', een: 'uit' }[herhaal]; bewaar('herhaal', herhaal); klaargezet = null; toonStanden(); meld('rij'); },
         effecten() { tekenEffecten(); open('effecten'); },
         demp() { audio.muted = !audio.muted; zetVolume($('volume').value); },
         prompt() { if (!worp.Genre) draaiPrompt(); open('promptmachine'); },
@@ -1690,6 +1940,14 @@
         'artiest-speel'(b) { const ids = vanArtiest(b.dataset.naam).map(n => n.id); speel(shuffle ? kies(ids) : ids[0], ids); },
         karaoke(b) { if (!huidig || huidig.id !== b.dataset.id) speel(b.dataset.id, zichtbareIds(b.dataset.id)); else if (!speelt()) start(); openPodium(); },
         deel: b => deel(b.dataset.id),
+        'toon-alles'() { toonAlles = true; toonUitslag(); },
+        zoek() {
+            if ($('podium').open) $('podium').close();
+            const naar = () => { const z = $('zoek'); z.focus({ preventScroll: true }); z.select(); z.closest('section').scrollIntoView({ behavior: rustig ? 'auto' : 'smooth', block: 'start' }); };
+            if (route().soort === 'home') return naar();
+            location.hash = '#/';
+            window.addEventListener('hashchange', naar, { once: true });
+        },
         insturen: b => alsnogInsturen(b.dataset.id, b),
         wis: b => wis(b.dataset.id),
     };
@@ -1701,7 +1959,12 @@
         const d = b.dataset;
         if (d.actie) { if (ACTIES[d.actie]) ACTIES[d.actie](b); }
         else if (d.hart) hart(d.hart);
-        else if (d.speel) { if (huidig && huidig.id === d.speel) wissel(); else speel(d.speel, zichtbareIds(d.speel)); }
+        else if (d.speel) {
+            if (!huidig || huidig.id !== d.speel) speel(d.speel, zichtbareIds(d.speel));
+            else if (!d.vanaf) wissel();
+            else if (!speelt()) start();
+            if (d.vanaf) { spoel(+d.vanaf); delete d.vanaf; }
+        }
         else if (d.effect) {
             zetEffect(d.effect); tekenEffecten();
             const gekozen = document.querySelector(`[data-effect="${effect}"]`);
@@ -1711,7 +1974,7 @@
             const id = b.closest('[data-tekst]').dataset.tekst;
             if (!huidig || huidig.id !== id) speel(id, zichtbareIds(id));
             zelfGescrold = 0;
-            if (audio.readyState) spoel(+d.naar); else audio.addEventListener('loadedmetadata', () => spoel(+d.naar), { once: true });
+            spoel(+d.naar);
             if (!speelt()) start();
         }
         else if (b.id === 'logo') {
@@ -1722,9 +1985,10 @@
         }
     });
 
+    const toonUitslag = () => { if ($('uitslag')) $('uitslag').innerHTML = zoekUitslag(); };
     document.addEventListener('input', e => {
-        if (e.target.id === 'zoek') { zoekterm = e.target.value; $('uitslag').innerHTML = zoekUitslag(); }
-        if (e.target.id === 'sorteer') { sortering = e.target.value; $('uitslag').innerHTML = zoekUitslag(); }
+        if (e.target.id === 'zoek') { zoekterm = e.target.value; toonUitslag(); }
+        if (e.target.id === 'sorteer') { sortering = e.target.value; toonUitslag(); }
     });
 
     // Op een telefoon opent de titel in de speler het grote scherm
@@ -1749,18 +2013,45 @@
         else if (toets === 'p') verder(-1);
         else if (toets === 'l' && huidig) hart(huidig.id);
         else if (toets === 'm') ACTIES.demp();
+        else if (toets === 'q' && ACTIES.rij) ACTIES.rij();
+        else if (toets === '/') { e.preventDefault(); ACTIES.zoek(); }
         else if (toets === 't') { if ($('podium').open) $('podium').close(); else openPodium(); }
     });
 
-    window.addEventListener('hashchange', () => { if (route().soort === 'home') nieuweGroet(); teken(); window.scrollTo(0, 0); });
+    // Terug in je browser? Dan sta je weer precies waar je was. Een nieuwe pagina begint bovenaan.
+    const plekken = {};
+    let bezoek = (history.state && history.state.slop) || 1, laatste = bezoek;
+    try { history.scrollRestoration = 'manual'; } catch (e) {}
+    history.replaceState({ slop: bezoek }, '');
+    window.addEventListener('scroll', () => { plekken[bezoek] = window.scrollY; }, { passive: true });
+    window.addEventListener('hashchange', () => {
+        const terug = history.state && history.state.slop;
+        bezoek = terug || ++laatste;
+        if (!terug) history.replaceState({ slop: bezoek }, '');
+        laatste = Math.max(laatste, bezoek);
+        const naar = terug ? plekken[bezoek] || 0 : 0;
+        $$('dialog[open]').forEach(d => { if (d.id !== 'werk') d.close(); });
+        if (route().soort === 'home') nieuweGroet();
+        teken();
+        window.scrollTo(0, naar);
+        const kop = document.querySelector('#inhoud h1');      // voor wie met toetsen of een schermlezer werkt
+        if (kop) { kop.tabIndex = -1; kop.focus({ preventScroll: true }); }
+    });
+    function toonTitel() {
+        if ($('werk').open || (huidig && speelt())) return;
+        const kop = route().soort !== 'home' && document.querySelector('#inhoud h1');
+        document.title = kop ? `${kop.textContent} - Slopify` : 'Slopify - DNSSEC';
+    }
 
     // Nieuw nummer goedgekeurd terwijl het tabblad openstond? Dan verschijnt het vanzelf.
     document.addEventListener('visibilitychange', async () => {
         if (document.hidden) return;
-        const voor = JSON.stringify(online);
+        const stand = () => JSON.stringify([online, [...fotos]]), voor = stand();
         try { await laadOnline(); } catch (e) { return; }
-        if (JSON.stringify(online) === voor) return;
+        if (stand() === voor) return;
         await laadLokaal();
+        const n = huidig && vind(huidig.id);
+        if (n && JSON.stringify(n) !== JSON.stringify(huidig)) { huidig = n; toonNummer(); } else if (n) huidig = n;
         teken();
     });
 
@@ -1787,9 +2078,14 @@
         get lokaal()  { return lokaal; },
         get dias()    { return { alles: dias, nu: dia }; },
         get effect()  { return effect; },
+        get herhaal() { return herhaal; },
+        klaar: new Promise(ok => { luisteraars.klaar = [ok]; }),
         get dj()      { return dj; },
         get aanHetWerk() { return $('werk').open; },
         zetTussenstuk(fn) { tussenstuk = fn; },
+        zetEigenLinks(fn) { eigenLinks = fn; },
+        deel, zichtbareIds, vanArtiest, openPodium, licht, geenTekst,
+        bron, plaat, maat, bewaard, nummerLijst, nuOp, hierna, zetHierna, inRij,
         zetDemping(f)     { demping = klem(f, 0, 1); zetVolume($('volume').value); },
         zetTempo(f)       { extraTempo = f; pasEffectToe(); },
         op(wat, fn)       { (luisteraars[wat] = luisteraars[wat] || []).push(fn); },
@@ -1812,6 +2108,8 @@
         await laadLokaal();
         gestart = true;
         teken();
+        hervatPlek();
+        meld('klaar');
         if (fout) toast('Kon de nummers niet laden. Ververs de pagina even.');
         volgStats();
         checkIngestuurd();

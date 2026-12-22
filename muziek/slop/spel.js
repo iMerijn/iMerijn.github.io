@@ -85,7 +85,7 @@ Slopify.module('raad', S => {
             maak(i) {
                 const n = vragen[i], opties = hussel([n, ...hussel(lijst.filter(x => x !== n)).slice(0, 3)]);
                 poging = 0; van = (n.duur || 60) * (0.2 + Math.random() * 0.5);
-                el.src = n.audio;
+                el.src = S.bron(n);
                 return { opties: opties.map(x => x.titel), goed: opties.indexOf(n), na: `Dit was ${n.titel} van ${n.artiest}.`,
                     vraag: '<div class="voet k-boven"><button class="btn-stil" data-k="weer">🔊 Speel fragment</button><button class="btn-stil" data-k="meer" id="k-meer"></button></div>',
                     start() { knop(); laat(); },
@@ -180,7 +180,7 @@ Slopify.module('koebelheld', S => {
         S.venster({ titel: '🐄 Koebelheld', onder: 'Even de maat zoeken. Die was zoek.', html: '<p class="k-midden">Nummer wordt nageteld…</p>', sluit });
         let stuk = null, van = 0, maat = { bpm: 120, eerste: 0 };
         try {
-            const r = await fetch(n.audio);
+            const r = await fetch(S.bron(n));
             if (!r.ok) throw new Error(r.status);
             stuk = await new OfflineAudioContext(1, 1, HZ).decodeAudioData(await r.arrayBuffer());
             van = Math.max(0, Math.min(stuk.duration * 0.35, stuk.duration - LENGTE - 1));
