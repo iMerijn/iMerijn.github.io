@@ -138,3 +138,14 @@ button.k-boek:hover { text-decoration: underline; }
 .k-snel button { border: none; font-family: inherit; cursor: pointer; }
 .k-form { display: flex; gap: 8px; }
 .k-form input { flex: 1; min-width: 0; }
+
+/* ══ ultra ══ */
+.k-plannen { display: grid; gap: 10px; }
+.k-plannen section { padding: 16px; border: var(--border-width) solid var(--border); border-radius: var(--radius-box); }
+.k-plannen .nu { border-color: var(--green); }
+.k-plannen b { float: right; font-size: 2rem; line-height: 1; }
+.k-plannen h3 { font-size: 1.05rem; }
+.k-prijs { font-size: 1.4rem; font-weight: 700; margin: 4px 0; }
+.k-prijs small { font-size: 0.8rem; font-weight: 400; color: var(--text-muted); }
+.k-plannen ul { margin: 8px 0 12px; padding-left: 20px; font-size: 0.9rem; line-height: 1.5; }
+.k-plannen button:disabled { opacity: 0.5; cursor: default; }

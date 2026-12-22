@@ -200,3 +200,32 @@ Slopify.module('service', S => {
     }
     S.functie({ id: 'service', groep: 'nep', emoji: '☎️', naam: 'Klantenservice', uitleg: 'Een bot die altijd antwoordt en nooit helpt', open });
 });
+
+// ══ ultra ══
+Slopify.module('ultra', S => {
+    const SOORT = [
+        { naam: 'Premium Plus', emoji: '🥉', punten: ['Alles wat je al had', 'Een plusje achter je naam, als je dat zelf typt', 'Reclame, maar met respect'] },
+        { naam: 'Premium Plus Ultra', emoji: '🥈', punten: ['Alles uit Premium Plus, nog een keer', 'Voorrang in een rij die niet bestaat', 'Slop in 8K. Het is audio'] },
+        { naam: 'Premium Plus Ultra Max Pro', emoji: '🥇', punten: ['Dezelfde muziek, langere naam', 'Persoonlijke accountmanager (een koebel)', 'Recht om "eigenlijk" te zeggen in discussies'] },
+    ];
+    const ZEKER = ['Weet je het zeker?', 'Echt heel zeker? De koebel huilt.', 'Laatste kans. We halen de helft van de prijs af. Dat is € 0,00.', 'Opzeggen moet per fax. Heb je een fax?'];
+    function toon() {
+        const nu = S.staat.ultra;
+        S.venster({ titel: '👑 Premium Plus Ultra', onder: 'Drie abonnementen. Alle drie gratis, alle drie overbodig.',
+            html: `<div class="k-plannen">${SOORT.map((p, i) => `<section class="${nu === i ? 'nu' : ''}"><b aria-hidden="true">${p.emoji}</b><h3>${p.naam}</h3><p class="k-prijs">€ 0,00<small> per maand, levenslang</small></p>
+                <ul>${p.punten.map(x => `<li>${x}</li>`).join('')}</ul><button class="site-btn" data-k="${i}" ${nu === i ? 'disabled' : ''}>${nu === i ? 'Dit heb je al' : 'Kies dit'}</button></section>`).join('')}</div>
+                ${nu == null ? '' : '<p class="k-midden"><button class="k-tekstknop" data-k="weg">Opzeggen</button></p>'}`,
+            klik(k) {
+                if (k === 'weg') return zegOp(0);
+                S.staat.ultra = +k; S.opslaan(); S.ververs(); S.confetti(); toon();
+                S.toast(`${SOORT[k].emoji} Welkom bij ${SOORT[k].naam}. Er verandert niks.`);
+            } });
+    }
+    function zegOp(i) {
+        if (i === ZEKER.length) { S.staat.ultra = null; S.opslaan(); S.ververs(); S.sluitVenster(); return S.toast('Opgezegd. Je merkt er niks van.'); }
+        S.venster({ titel: '👑 Opzeggen', onder: `Stap ${i + 1} van ${ZEKER.length}`, html: `<p class="k-midden">${ZEKER[i]}</p><div class="voet"><button class="btn-rainbow-border rainbow-border" data-k="blijf">Toch maar blijven</button><button class="btn-stil" data-k="door">Ja, opzeggen</button></div>`,
+            klik: k => (k === 'door' ? zegOp(i + 1) : toon()) });
+    }
+    S.blokken.push(() => (S.staat.ultra == null ? '' : `<button class="k-blok" data-actie="k-ultra"><span>Abonnement</span><strong>${SOORT[S.staat.ultra].emoji} ${SOORT[S.staat.ultra].naam}</strong><small>€ 0,00 per maand. Loopt nooit af</small></button>`));
+    S.functie({ id: 'ultra', groep: 'nep', emoji: '👑', naam: 'Premium Plus Ultra', uitleg: 'Drie abonnementen voor allemaal € 0,00', open: toon });
+});
