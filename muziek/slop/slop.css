@@ -96,3 +96,10 @@ dialog.k-scherm { width: 100%; height: 100vh; height: 100dvh; max-width: none; m
 .k-bingo [aria-pressed="true"] { background: var(--text); color: var(--bg); text-decoration: line-through; }
 .k-bingo .lijn { border-color: var(--green); text-decoration: none; }
 @media (max-width: 640px) { .k-bingo button { font-size: 0.7rem; } }
+
+/* ══ gotchi ══ */
+.k-dier { position: relative; display: block; margin: 12px auto; padding: 24px 32px 8px; background: none; border: none; cursor: pointer; }
+.k-dier b { font-size: 6rem; line-height: 1.1; font-weight: 400; }
+.k-dier i { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); font-size: 3rem; font-style: normal; }
+.k-dier em { position: absolute; top: 24px; right: 6px; font-size: 1.8rem; font-style: normal; }
+.k-klein { font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; }

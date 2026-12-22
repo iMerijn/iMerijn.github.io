@@ -267,3 +267,45 @@ Slopify.module('bingo', S => {
     }
     S.functie({ id: 'bingo', groep: 'spel', emoji: '🔠', naam: 'Slopbingo', uitleg: 'Streep clichés af terwijl je luistert', open: toon });
 });
+
+// ══ gotchi ══
+Slopify.module('gotchi', S => {
+    const { kies, esc } = S;
+    const NAMEN = ['Dreun', 'Prompt', 'Pixel', 'Bliep', 'Galm', 'Wubwub', 'Refrein', 'Knetter'];
+    const FASE = [[0, '🥚', 'ei'], [3, '🐣', 'kuiken'], [15, '🐥', 'puber'], [40, '🦆', 'volwassen eend'], [100, '🦚', 'diva']];
+    const g = () => (S.staat.gotchi = S.staat.gotchi || { naam: kies(NAMEN), gegeten: 0, laatst: Date.now() });
+    const fase = () => FASE.filter(f => g().gegeten >= f[0]).pop();
+    // Hij gaat niet dood. Hij onthoudt het alleen.
+    function humeur() {
+        const uur = (Date.now() - g().laatst) / 36e5;
+        return uur < 3 ? [100, '🎶', 'straalt'] : uur < 24 ? [70, '🙂', 'heeft het naar zijn zin'] : uur < 72 ? [35, '😒', 'mokt een beetje'] : [8, '🙄', 'doet alsof hij je niet kent'];
+    }
+    S.op('beurt', () => {
+        const oud = fase()[2];
+        g().gegeten++; g().laatst = Date.now(); S.opslaan(); S.ververs();
+        if (fase()[2] !== oud) S.fluister(`${fase()[1]} ${g().naam} is nu een ${fase()[2]}.`);
+    });
+    function toon(zegt) {
+        const [p, gezicht, tekst] = humeur(), [, dier, soort] = fase();
+        const volgend = FASE.find(f => f[0] > g().gegeten);
+        S.venster({ titel: `🐣 ${g().naam}`, onder: `Jouw Slopgotchi is nu een ${soort}. Hij ${tekst}.`,
+            html: `<button class="k-dier" data-k="aai" aria-label="Aai ${esc(g().naam)}">${S.heeft('hoedje') ? '<i>🎩</i>' : ''}<b>${dier}</b><em>${gezicht}</em></button>
+                <p class="k-midden" aria-live="polite">${esc(typeof zegt === 'string' ? zegt : 'Hij leeft van luisterbeurten. Van stilte gaat hij mokken.')}</p>
+                <div class="meter"><i style="width:${p}%"></i></div>
+                <p class="k-midden k-klein">${S.meervoud(g().gegeten, 'nummer', 'nummers')} gegeten${volgend ? `, bij ${volgend[0]} wordt hij een ${volgend[2]}` : ''}.</p>
+                <div class="voet"><button class="btn-rainbow-border rainbow-border" data-k="aai">Aaien</button><button class="btn-stil" data-k="voer">Snack voor 🪙 5</button><button class="btn-stil" data-k="naam">Andere naam</button></div>`,
+            klik(k) {
+                if (k === 'aai') { S.tel('aai'); S.klank('badeend'); toon(kies(['Kwek.', 'Hij doet of hij het niet fijn vindt.', 'Hij zoemt het refrein.', 'Hij wil nu ook een playlist.', 'Aaien gelukt. Hand wassen.'])); }
+                if (k === 'voer') {
+                    if (!S.betaal(5)) return S.toast('Geen munten. Hij kijkt je aan.');
+                    g().laatst = Date.now(); S.opslaan(); toon('Hij at een losse mp3. Hij is weer blij.');
+                }
+                if (k === 'naam') { g().naam = kies(NAMEN.filter(n => n !== g().naam)); S.opslaan(); toon('Prima, dan heet hij zo. Hij luistert toch niet.'); }
+                S.ververs();
+            } });
+        const d = document.querySelector('.k-dier');
+        if (typeof zegt === 'string' && !S.rustig) d.animate([{ transform: 'translateY(0)' }, { transform: 'translateY(-12px)' }, { transform: 'translateY(0)' }], 260);
+    }
+    S.blokken.push(() => `<button class="k-blok" data-actie="k-gotchi"><span>Slopgotchi</span><strong>${fase()[1]} ${esc(g().naam)}</strong><small>${humeur()[1]} Hij ${humeur()[2]}</small></button>`);
+    S.functie({ id: 'gotchi', groep: 'spel', emoji: '🐣', naam: 'Slopgotchi', uitleg: 'Een huisdier dat leeft van slechte muziek', open: () => toon() });
+});
