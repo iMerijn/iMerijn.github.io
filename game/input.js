@@ -1,0 +1,150 @@
+import { idle } from './motion.js';
+
+const keys = {
+  ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
+  KeyW: 'jump', ArrowUp: 'jump', Space: 'jump', KeyZ: 'jump',
+  KeyX: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
+};
+
+export class Input {
+  constructor(command, getMode) {
+    this.command = command;
+    this.mode = getMode;
+    this.held = new Map();
+    this.touch = matchMedia('(pointer:coarse)').matches || navigator.maxTouchPoints > 0;
+    this.pad = {};
+    this.buttons = [...document.querySelectorAll('[data-hold]')];
+    this.reset();
+    this.toggleTouch(this.touch);
+    window.addEventListener('keydown', e => this.keydown(e));
+    window.addEventListener('keyup', e => this.release(e.code));
+    window.addEventListener('blur', () => this.blur());
+    document.addEventListener('visibilitychange', () => { if (document.hidden) this.blur(); });
+    window.addEventListener('pagehide', () => this.blur());
+    document.addEventListener('pointerdown', e => {
+      if (e.pointerType === 'touch') this.toggleTouch(true);
+    },true);
+    for(const button of this.buttons) {
+      button.addEventListener('pointerdown', e => {
+        if (this.mode() !== 'playing') return;
+        e.preventDefault();
+        button.setPointerCapture(e.pointerId);
+        this.press(e.pointerId, button.dataset.hold);
+      });
+      // Sleep van links naar rechts zonder eerst je duim los te laten.
+      button.addEventListener('pointermove', e => {
+        if (!button.hasPointerCapture(e.pointerId)) return;
+        const to = document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-hold]');
+        if (to && to.dataset.hold !== this.held.get(e.pointerId)) {
+          this.press(e.pointerId, to.dataset.hold);
+        } else if (!to) this.release(e.pointerId);
+      });
+      for(const type of ['pointerup','pointercancel','lostpointercapture']) {
+        button.addEventListener(type, e => this.release(e.pointerId));
+      }
+      button.addEventListener('contextmenu', e => e.preventDefault());
+    }
+  }
+
+  toggleTouch(on) {
+    this.touch = on;
+    document.body.classList.toggle('touch-mode', on);
+  }
+
+  blur() {
+    this.reset();
+    if (['playing','demo'].includes(this.mode())) this.command('blur');
+  }
+
+  keydown(e) {
+    if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
+    const mode = this.mode();
+    const key = e.code;
+    const action = keys[key];
+    if (mode === 'playing' && action) {
+      e.preventDefault();
+      if (!e.repeat) this.press(key,action);
+      return;
+    }
+    if (e.repeat) return;
+    if (key === 'Escape') {
+      e.preventDefault();
+      this.command('back');
+    } else if (key === 'KeyM') this.command('sound');
+    else if (key === 'KeyF') this.command('full');
+    else if (key === 'KeyP' && (mode==='playing'||mode==='pause')) this.command('pause');
+    else if (key === 'KeyR' && mode==='pause') this.command('retry');
+    else if (mode==='quiz' && /^(Digit|Numpad)[1-3]$/.test(key)) this.command('answer',Number(key.at(-1))-1);
+    else if (mode==='home' && (key==='Space'||key==='Enter') && !e.target.closest('button,a')) {
+      e.preventDefault();
+      this.command('play');
+    }
+  }
+
+  press(id, action) {
+    if (this.held.get(id)===action) return;
+    this.held.set(id,action);
+    if (action==='jump') this.jump=true;
+    if (action==='dash') this.dash=true;
+    this.sync();
+  }
+
+  release(id) {
+    if (this.held.delete(id)) this.sync();
+  }
+
+  sync() {
+    const held = new Set(this.held.values());
+    this.axis = Number(held.has('right')) - Number(held.has('left'));
+    this.hold = held.has('jump');
+    for (const button of this.buttons) button.classList.toggle('held', held.has(button.dataset.hold));
+  }
+
+  reset() {
+    this.held.clear();
+    this.jump = this.dash = false;
+    this.sync();
+  }
+
+  sample() {
+    if (!this.jump && !this.dash && !this.axis && !this.hold) return idle;
+    const input = { axis:this.axis, jump:this.jump, dash:this.dash, hold:this.hold };
+    this.dash = this.jump = false;
+    return input;
+  }
+
+  poll() {
+    // De standaardindeling gebruikt dezelfde knoppen voor Xbox en PlayStation.
+    let pad;
+    try {
+      pad = Array.from(navigator.getGamepads?.() ?? []).find(p => p?.mapping==='standard');
+    } catch { return; }
+    if (!pad) {
+      if (this.pad.connected) {
+        this.pad = {};
+        this.blur();
+      }
+      return;
+    }
+    const button = i => !!pad.buttons[i]?.pressed;
+    const current = {
+      connected:true, left:button(14)||pad.axes[0]<-.38, right:button(15)||pad.axes[0]>.38,
+      up:button(12)||pad.axes[1]<-.6, down:button(13)||pad.axes[1]>.6,
+      jump:button(0), dash:button(2)||button(5), back:button(1), start:button(9),
+    };
+    const tapped = action => current[action] && !this.pad[action];
+    const mode = this.mode();
+    if (tapped('back') || tapped('start') && mode!=='home') this.command('back');
+    else if (mode==='playing') {
+      for (const action of ['left','right','jump','dash']) {
+        if (current[action]) this.press('pad-'+action, action);
+        else this.release('pad-'+action);
+      }
+    } else {
+      if (tapped('jump') || tapped('start')) this.command('confirm');
+      if (tapped('left')||tapped('up')) this.command('focus',-1);
+      if (tapped('right')||tapped('down')) this.command('focus',1);
+    }
+    this.pad=current;
+  }
+}
