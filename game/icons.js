@@ -23,6 +23,7 @@ const paths = {
 
 const star = 'M9 1h2v2h1v2h1v2h6v3h-2v2h-2v3h1v4h-3v-2h-2v-1H9v1H7v2H4v-4h1v-3H3v-2H1V7h6V5h1V3h1z';
 const art = {
+  bolt: ['M10 1h8v2h-2v2h-2v2h-2v1h6v2h-2v2h-2v2h-2v2h-2v2H8v1H5v-2h1v-3h2v-2H2v-2h2V8h2V6h2V3h2z','#35ffd7','M11 2h3v2h-2v2h-2v2H8V6h2V4h1z','#e2ffff'],
   star: [star, '#ffcb28', 'M9 4h2v5H4v1H3V8h5V6h1z', '#fff6ad'],
   empty: [star, '#554882', 'M3 8h5V6h1V4h2v5H3z', '#766599'],
   gem: ['M7 2h6v1h3v2h2v3h1v5h-2v2h-2v2h-2v1H7v-1H5v-2H3v-2H1V8h1V5h2V3h3z','#169de9','M6 4h7v1h3v5h-3v3H4V7h2z','#52f5ff','M7 5h4v2H8v2H5V7h2z','#fff'],

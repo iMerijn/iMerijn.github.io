@@ -15,6 +15,7 @@
   <link rel="stylesheet" href="./ui.css?v=dev">
   <link rel="stylesheet" href="./stage.css?v=dev">
   <link rel="stylesheet" href="./panels.css?v=dev">
+  <link rel="stylesheet" href="./ring.css?v=dev">
   <script type="importmap">
     {
       "imports": {
@@ -35,6 +36,8 @@
         "./storage.js": "./storage.js?v=dev",
         "./sound.js": "./sound.js?v=dev",
         "./input.js": "./input.js?v=dev",
+        "./match.js": "./match.js?v=dev",
+        "./ring.js": "./ring.js?v=dev",
         "./hud.js": "./hud.js?v=dev",
         "./panels.js": "./panels.js?v=dev"
       }
@@ -59,7 +62,10 @@
             <button class="pixel-btn" data-action="levels"><i data-icon="map"></i>Levels</button>
             <button class="pixel-btn" data-action="collection"><i data-icon="book"></i>Collectie</button>
           </div>
-          <button class="pixel-btn special" data-action="daily"><i data-icon="time"></i><span>Dagrun</span></button>
+          <div class="extra-actions">
+            <button class="pixel-btn special" data-action="daily"><i data-icon="time"></i>Dagrun</button>
+            <button class="pixel-btn special" data-action="arena"><i data-icon="bolt"></i>Arena</button>
+          </div>
         </div>
       </div>
       <div class="home-utils">
@@ -113,6 +119,37 @@
         </div>
       </div>
       <button id="end-demo" class="pixel-btn" data-action="demo-end" hidden>Voorbeeld sluiten</button>
+    </section>
+    <section id="ring" hidden aria-label="Quote-arena">
+      <div class="ring-top">
+        <div id="ring-score"></div>
+        <div id="round-no"></div>
+        <div class="ring-buttons">
+          <button class="pixel-btn soft square" data-action="sound" aria-label="Geluid uit"><i data-icon="sound"></i></button>
+          <button class="pixel-btn soft square" data-action="pause" aria-label="Pauze"><i data-icon="pause"></i></button>
+        </div>
+      </div>
+      <div class="riddle">
+        <div id="ring-quote" aria-live="polite"></div>
+        <div class="timer"><div id="remaining"></div></div>
+      </div>
+      <div class="arena-track">
+        <div id="pads"><div></div><div></div><div></div></div>
+        <canvas id="fighters" width="504" height="400"></canvas>
+      </div>
+      <div id="ring-feedback" aria-live="polite"></div>
+      <div class="touch-controls">
+        <div>
+          <button class="touch" data-hold="left" aria-label="Speler 1 links"><i data-icon="leftKey"></i></button>
+          <button class="touch" data-hold="right" aria-label="Speler 1 rechts"><i data-icon="leftKey"></i></button>
+          <button class="touch" data-hold="jump" aria-label="Speler 1 springen"><i data-icon="jump"></i></button>
+        </div>
+        <div>
+          <button class="touch" data-hold="twoLeft" aria-label="Speler 2 links"><i data-icon="leftKey"></i></button>
+          <button class="touch" data-hold="twoRight" aria-label="Speler 2 rechts"><i data-icon="leftKey"></i></button>
+          <button class="touch" data-hold="twoJump" aria-label="Speler 2 springen"><i data-icon="jump"></i></button>
+        </div>
+      </div>
     </section>
     <dialog id="panel" aria-labelledby="dialog-title"></dialog>
     <div id="toast" role="status" hidden></div>

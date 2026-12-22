@@ -1,0 +1,110 @@
+import { cat } from './cat.js';
+import { worlds } from './data.js';
+import { icon } from './icons.js';
+import { paintTile } from './scenery.js';
+import { block, box, ink, line, sparkle } from './pixel.js';
+import { fieldWidth, floorY, padAt } from './match.js';
+
+const $ = id=>document.getElementById(id);
+const colors=['#4affca','#ff9ddd'];
+export class Ring {
+  constructor() {
+    this.el=$('ring');
+    this.c=$('fighters').getContext('2d');
+    this.c.imageSmoothingEnabled=false;
+    this.pads=Array.from($('pads').children);
+    this.feedback=$('ring-feedback');
+    this.bar=$('remaining');
+  }
+
+  load(match,options) {
+    this.m=match;
+    this.options=options;
+    const world=worlds[match.duo?3:2];
+    this.el.style.backgroundImage='linear-gradient(#130b3490,#130b3424 60%,#130b34), url(./art/'+world.id+'.webp)';
+    this.el.classList.toggle('duo',match.duo);
+    this.floor=paintTile({ x:0,ox:0,w:fieldWidth,kind:'ground' },world);
+    this.round=0;
+    this.lastState='';
+    this.draw();
+  }
+
+  updateQuestion() {
+    const m=this.m;
+    const q=m.question;
+    $('round-no').textContent='Ronde '+m.round+(m.duo?' / 12':'');
+    $('ring-quote').innerHTML='“'+q.lead+'<span>…</span>'+q.tail+'”';
+    this.pads.forEach((pad,i)=>{
+      pad.textContent=m.answers[i];
+      pad.style.setProperty('--chars',Math.max(7,m.answers[i].length));
+      pad.className='';
+    });
+    this.round=m.round;
+    this.answered=false;
+    this.score();
+  }
+
+  score() {
+    const m=this.m;
+    $('ring-score').innerHTML=m.duo ?
+      '<span>1P · '+m.scores[0]+'</span><span>2P · '+m.scores[1]+'</span>' :
+      '<span>'+icon('heart').repeat(m.lives)+'</span><span>'+m.scores[0]+' pt</span>';
+  }
+
+  draw() {
+    const {m,c}=this;
+    if (this.round!==m.round) this.updateQuestion();
+    if (m.verdict && !this.answered) {
+      this.answered=true;
+      this.pads.forEach((pad,i)=>{
+        if(i===m.correct) pad.className='correct';
+        else if(m.verdict.hits.includes(i)) pad.className='incorrect';
+      });
+      $('ring-quote').textContent='“'+m.question.quote+'”';
+      this.score();
+    }
+    const ratio=m.remaining/m.duration;
+    this.bar.style.transform='scaleX('+ratio.toFixed(3)+')';
+    this.bar.style.background=ratio<.28 ? '#ff4872' : '#4affcb';
+    let lineText;
+    if(m.verdict) lineText=m.verdict.feedback;
+    else if(m.wait>0 && m.round===1) lineText='Klaar? '+Math.ceil(m.wait/.8);
+    else if(m.duo) lineText=document.body.classList.contains('touch-mode') ? 'Spring tegen het juiste woord!' : '1P · A D W     /     2P · ← → ↑';
+    else lineText='Loop onder je antwoord en spring!';
+    if(lineText!==this.lastState) {
+      this.feedback.textContent=lineText;
+      this.lastState=lineText;
+    }
+    c.clearRect(0,0,c.canvas.width,c.canvas.height);
+    c.drawImage(this.floor,0,floorY-62);
+    m.fighters.forEach((p,i)=>{
+      const x=Math.round(p.x), y=Math.round(p.y);
+      const color=colors[i];
+      box(c,'#190e4275',x-15,floorY-2,32,5);
+      const pad=padAt(x);
+      if(!m.verdict && pad!==-1) {
+        const yy=floorY-72;
+        line(c,ink,x-5,yy+5,x,yy,4);
+        line(c,ink,x+5,yy+5,x,yy,4);
+        line(c,color,x-5,yy+5,x,yy,2);
+        line(c,color,x+5,yy+5,x,yy,2);
+      }
+      const skin=m.duo?(i===0?0:3):this.options.skin;
+      cat(c,p,skin,m.t);
+      if(m.duo){
+        box(c,ink,x-12,y+5,24,14);
+        block(c,color,x-10,y+7,20,10);
+        c.textAlign='center';
+        c.font='bold 10px Pixel,monospace';
+        c.fillStyle=ink;
+        c.fillText((i+1)+'P',x,y+15);
+      }
+      if(m.verdict?.hits[i]===m.correct && !this.options.reduced) {
+        for(let j=0;j<14;j++) {
+          const phase=(j*31+m.t*74)%85;
+          sparkle(c,x+Math.cos(j*2.7)*phase,y-28-phase,color,2);
+        }
+      }
+    });
+  }
+}

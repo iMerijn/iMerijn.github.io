@@ -1,0 +1,115 @@
+.extra-actions { display:flex; justify-content:center; gap:calc(var(--unit)*.8) }
+.actions .extra-actions button { padding-inline:.98em }
+.actions [data-action=arena] { color:#74ffdf }
+#ring {
+  --field:min(100vw,160dvh);
+  --line:74%;
+  position:absolute; inset:0; overflow:hidden;
+  background-size:cover;
+  background-position:center;
+  touch-action:none;
+}
+.ring-top {
+  position:absolute; left:var(--sx); top:var(--sy); right:var(--ex);
+  display:grid; grid-template-columns:1fr auto 1fr;
+  align-items:center;
+}
+.ring-buttons { display:flex; gap:10px; justify-content:flex-end }
+#ring-score,#round-no,#ring-feedback,.riddle {
+  background:#1b123fee; border:3px solid var(--ink); border-radius:8px;
+  box-shadow:inset 0 2px #684a99,0 3px #10092c91;
+  padding:12px 18px;
+  color:#fff9ed;
+  font:700 clamp(16px,1.56vw,29px)/1.15 Pixel,monospace;
+  text-shadow:0 2px var(--ink);
+  text-align:center;
+}
+#ring-score,#ring-score span { display:flex; align-items:center; gap:.2em }
+#ring-score { justify-self:start; gap:1em }
+.duo #ring-score span:first-child { color:#4affca }
+.duo #ring-score span:last-child { color:#ff9ddd }
+#round-no { color:var(--gold) }
+.riddle {
+  position:absolute;
+  top:28%; left:50%; transform:translate(-50%,-50%);
+  width:min(80vw,112dvh); padding:1em;
+  font:700 clamp(18px,3.8dvh,44px)/1.28 Outfit,sans-serif;
+  text-wrap:balance;
+}
+#ring-quote span { color:var(--gold); border-bottom:3px solid; padding:0 .4em }
+.timer { margin-top:.85em; height:8px; background:#0f0b2f; overflow:hidden }
+#remaining { height:100%; transform-origin:0 50%; background:var(--mint) }
+.arena-track {
+  position:absolute; left:50%; width:var(--field);
+  top:calc(var(--line) - var(--field) * .22619);
+  transform:translateX(-50%); pointer-events:none;
+}
+#fighters { width:100%; height:auto; image-rendering:pixelated; display:block }
+#pads {
+  position:absolute; top:calc(var(--field) * .07341); transform:translateY(-100%);
+  display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); width:100%;
+  color:#201439;
+}
+#pads div {
+  display:flex; align-items:center; justify-content:center;
+  width:86%; margin:auto; height:clamp(43px,8.35vh,95px); min-width:0;
+  background:#ffdf53; border:3px solid var(--ink); border-radius:7px;
+  box-shadow:inset 0 3px #ffffffb3,inset 0 -5px #9c3e245e,0 2px var(--ink);
+  padding:0 .25em .08em;
+  font:800 clamp(10px,min(3.55dvh,calc(var(--field) * .443 / var(--chars))),46px)/1.04 Outfit,sans-serif;
+}
+#pads .correct { background:var(--mint); animation:bump .28s ease-out }
+#pads .incorrect { background:#ff7085; text-decoration:line-through }
+@keyframes bump { 50% { transform:translateY(-12px) } }
+#ring-feedback {
+  position:absolute; top:calc(var(--line) + 10%); left:50%; transform:translateX(-50%);
+  width:max-content; max-width:90vw;
+}
+.touch-mode #ring .touch-controls { display:flex }
+#ring:not(.duo) .touch-controls>div:first-child { width:100% }
+#ring:not(.duo) .touch-controls [data-hold=jump] { margin-left:auto }
+#ring:not(.duo) .touch-controls>div:last-child { display:none }
+#ring.duo [data-hold=twoJump] { background:#ff98cc; color:var(--ink); box-shadow:inset 0 4px #ffcee6,inset 0 -4px #ae4076,0 3px #130a2aab }
+#ring.duo .touch { width:clamp(39px,12.85vw,74px) }
+.touch-mode #ring-feedback { top:calc(var(--line) + 6%); max-width:40vw }
+.match-options { display:flex; flex-direction:column; gap:15px; margin-top:17px }
+.match-options button {
+  text-align:left; display:flex; flex-direction:column; align-items:stretch; gap:9px;
+  padding:19px; border:3px solid #6b50a9; border-radius:10px;
+  background:linear-gradient(90deg,#18113e 23%,#190e3aa6),url('./art/tombola.webp') center / cover;
+}
+.match-options button:first-child { background-image:linear-gradient(90deg,#18113e 23%,#190e3aad),url('./art/api.webp'); border-color:#4bcfab }
+.match-options b { font:700 26px/1.1 Pixel,monospace; color:var(--mint); display:flex; align-items:center; gap:10px }
+.match-options button:nth-child(2) b { color:#ffadd8 }
+.match-options small { font-size:15px; font-weight:700; color:#ffe895 }
+@media(max-aspect-ratio:1/1) {
+  #ring { --field:100vw; --line:63% }
+  .riddle { width:93vw; top:29%; font-size:clamp(17px,4.7vw,32px); padding:1em .7em }
+  .ring-top { top:max(12px,env(safe-area-inset-top)); left:10px; right:10px }
+  .ring-buttons { gap:4px }
+  .ring-buttons .square { min-width:38px; width:38px; min-height:40px; height:40px }
+  #ring-score,#round-no { font-size:15px; padding:9px 10px; line-height:1 }
+  #ring-score { flex-direction:column; gap:7px }
+  #ring-feedback,.touch-mode #ring-feedback { top:calc(var(--line) + 6%); max-width:90vw; padding:8px 11px }
+  .extra-actions { gap:2.2vw }
+  #pads div { width:95%; padding-inline:1px; min-height:40px; height:6.4vh }
+  .match-options button { padding:14px }
+  .match-options b { font-size:22px }
+}
+@media(min-aspect-ratio:1/1) and (max-height:600px) {
+  #ring { --line:76%; --field:min(100vw,148dvh) }
+  .ring-top { top:max(6px,env(safe-area-inset-top)) }
+  #ring-score,#round-no { font-size:15px; padding:8px }
+  .riddle { font-size:clamp(13px,3.65dvh,20px); padding:.6em; width:80%; top:26% }
+  .timer { margin-top:.52em; height:5px }
+  #pads div { height:10vh; border-width:2px }
+  #ring-feedback,.touch-mode #ring-feedback { font-size:14px; padding:7px; top:84% }
+  .touch-mode #ring-feedback { max-width:33vw }
+  #ring.duo .touch { width:clamp(39px,10.6vh,64px) }
+  #ring.duo .touch-controls>div { gap:4px }
+  .match-options { flex-direction:row }
+  .match-options button { flex:1; padding:11px; font-size:14px }
+  .match-options b { font-size:20px }
+  .match-options small { font-size:13px }
+  .actions .extra-actions button { padding-inline:.73em }
+}
