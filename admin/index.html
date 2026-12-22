@@ -799,6 +799,12 @@
         let currentApp   = 'quotes';
 
         // ── Auth ──────────────────────────────────────────────────────────────
+        function resetLoginBtn() {
+            const btn = document.getElementById('login-btn');
+            btn.disabled = false;
+            btn.textContent = 'Inloggen';
+        }
+
         async function login() {
             const token = document.getElementById('pat-input').value.trim();
             if (!token) return;
@@ -811,16 +817,23 @@
             try {
                 const resp = await fetch(
                     `https://api.github.com/repos/${GITHUB_REPO}/contents/${QUOTES_PATH}`,
-                    { headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' } }
+                    {
+                        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
+                        cache: 'no-store',
+                        signal: AbortSignal.timeout(15000),   // niet eindeloos op "Controleren..." blijven staan
+                    }
                 );
-                if (!resp.ok) throw new Error();
+                if (resp.status === 401) throw new Error('GitHub herkent dit token niet. Is het volledig gekopieerd en niet verlopen of ingetrokken?');
+                if (!resp.ok) throw new Error(`Token werkt niet (GitHub-fout ${resp.status}). Controleer of je de juiste scope hebt.`);
                 githubToken = token;
                 localStorage.setItem('admin_pat', token);
                 showAdmin();
-            } catch {
-                document.getElementById('login-error').style.display = 'block';
-                btn.disabled = false;
-                btn.textContent = 'Inloggen';
+            } catch (e) {
+                const geenVerbinding = e.name === 'TimeoutError' || e.name === 'TypeError';
+                const errorEl = document.getElementById('login-error');
+                errorEl.textContent = geenVerbinding ? 'Geen verbinding met GitHub. Probeer het opnieuw.' : e.message;
+                errorEl.style.display = 'block';
+                resetLoginBtn();
             }
         }
 
@@ -835,6 +848,7 @@
             document.getElementById('admin-section').style.display = 'none';
             document.getElementById('login-section').style.display = 'block';
             document.getElementById('pat-input').value = '';
+            resetLoginBtn();   // anders blijft de knop na uitloggen op "Controleren..." staan
         }
 
         function showAdmin() {
