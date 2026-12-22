@@ -102,7 +102,7 @@
   font-size:clamp(24px,6.6vw,36px);
 }
 .touch .icon { pointer-events:none }
-[data-hold=right] .icon { transform:scaleX(-1) }
+[data-hold=right] .icon,[data-hold=twoRight] .icon { transform:scaleX(-1) }
 [data-hold=dash] { color:#ffdf72 }
 [data-hold=jump] { color:#17213c; background:#4af3c1ed; box-shadow:inset 0 4px #a0ffdd,inset 0 -4px #129d8c,0 3px #130a2aab }
 .touch.held { transform:translateY(3px); filter:brightness(1.5); box-shadow:inset 0 3px #130a2a40 }

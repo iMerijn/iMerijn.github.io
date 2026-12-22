@@ -32,8 +32,8 @@
 .riddle {
   position:absolute;
   top:28%; left:50%; transform:translate(-50%,-50%);
-  width:min(80vw,112dvh); padding:1em;
-  font:700 clamp(18px,3.8dvh,44px)/1.28 Outfit,sans-serif;
+  width:min(84vw,116dvh); padding:.84em;
+  font:700 clamp(18px,3.55dvh,44px)/1.28 Outfit,sans-serif;
   text-wrap:balance;
 }
 #ring-quote span { color:var(--gold); border-bottom:3px solid; padding:0 .4em }
@@ -84,7 +84,7 @@
 .match-options small { font-size:15px; font-weight:700; color:#ffe895 }
 @media(max-aspect-ratio:1/1) {
   #ring { --field:100vw; --line:63% }
-  .riddle { width:93vw; top:29%; font-size:clamp(17px,4.7vw,32px); padding:1em .7em }
+  .riddle { width:93vw; top:29%; font-size:clamp(16px,min(4.7vw,3.6dvh),32px); padding:.75em .65em }
   .ring-top { top:max(12px,env(safe-area-inset-top)); left:10px; right:10px }
   .ring-buttons { gap:4px }
   .ring-buttons .square { min-width:38px; width:38px; min-height:40px; height:40px }
@@ -96,15 +96,22 @@
   .match-options button { padding:14px }
   .match-options b { font-size:22px }
 }
-@media(min-aspect-ratio:1/1) and (max-height:600px) {
+@media(max-aspect-ratio:1/1) and (max-height:630px) {
+  #ring { --line:66% }
+  #ring .touch-controls { bottom:max(10px,env(safe-area-inset-bottom)) }
+  #ring-feedback,.touch-mode #ring-feedback { font-size:14px; padding:6px; top:72% }
+  .riddle { top:30%; padding:.45em }
+  .timer { height:5px; margin-top:.5em }
+}
+@media(min-aspect-ratio:1001/1000) and (max-height:600px) {
   #ring { --line:76%; --field:min(100vw,148dvh) }
   .ring-top { top:max(6px,env(safe-area-inset-top)) }
   #ring-score,#round-no { font-size:15px; padding:8px }
   .riddle { font-size:clamp(13px,3.65dvh,20px); padding:.6em; width:80%; top:26% }
   .timer { margin-top:.52em; height:5px }
   #pads div { height:10vh; border-width:2px }
-  #ring-feedback,.touch-mode #ring-feedback { font-size:14px; padding:7px; top:84% }
-  .touch-mode #ring-feedback { max-width:33vw }
+  #ring-feedback,.touch-mode #ring-feedback { font-size:clamp(12px,3.9dvh,14px); padding:5px; top:84% }
+  .touch-mode #ring-feedback { max-width:min(42vw,calc(100vw - 32px - max(260px,69dvh))) }
   #ring.duo .touch { width:clamp(39px,10.6vh,64px) }
   #ring.duo .touch-controls>div { gap:4px }
   .match-options { flex-direction:row }
