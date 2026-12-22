@@ -1,0 +1,31 @@
+name: Meting audiobestanden
+on:
+  push:
+    branches: [claude/sleepy-turing-j2v4v5]
+    paths: [.github/workflows/meting.yml]
+permissions:
+  contents: read
+jobs:
+  meting:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get install -y -qq ffmpeg >/dev/null 2>&1 || true
+      - run: |
+          python3 - <<'P' > urls.txt
+          import json,re
+          for n in json.load(open('muziek/nummers.json')):
+              u=n['audio']
+              if u.startswith('http'):
+                  print('origineel',u)
+                  for naam,ext,t in [('m4a','m4a','br_192k'),('mp3','mp3','br_192k')]:
+                      if u.endswith('.mp4') or naam=='m4a' and 'b1abmwsh' in u:
+                          print(naam,re.sub(r'\.\w+$','.'+ext,u.replace('/upload/','/upload/'+t+'/',1)))
+          P
+          while read naam u; do
+            for keer in 1 2; do curl -s -o f.bin -D h.txt -w "$naam keer$keer http %{http_code} bytes %{size_download} eerste byte %{time_starttransfer}s totaal %{time_total}s\n" "$u"; done
+            echo "   ${u##*/} $(grep -iE '^(content-type|cache-control|accept-ranges|access-control-allow-origin|x-cld-error)' h.txt | tr -d '\r' | tr '\n' ';')"
+            ffprobe -v error -show_entries format=duration,bit_rate:stream=codec_name,bit_rate -of csv f.bin | tr '\n' ' '; echo
+            python3 -c "d=open('f.bin','rb').read();print('   moov',d.find(b'moov'),'mdat',d.find(b'mdat'),'Xing/Info',d[:4000].find(b'Xing'),d[:4000].find(b'Info'))"
+          done < urls.txt
