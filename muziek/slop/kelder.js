@@ -127,3 +127,20 @@ Slopify.module('munten', S => {
     S.op('beurt', n => S.verdien(5, `je hield ${n.titel} vol`));
     S.blokken.push(() => `<div class="k-blok"><span>Slopmunten</span><strong>🪙 ${S.staat.munten.toLocaleString('nl-NL')}</strong><small>Koers vandaag: € 0,00</small></div>`);
 });
+
+// ══ levels ══
+Slopify.module('levels', S => {
+    const LEVELS = [[0, 'Stagiair Slop'], [25, 'Junior Promptplakker'], [75, 'Medior Meezinger'], [150, 'Senior Smartlapper'], [300, 'Teamlead Toeter'],
+        [500, 'Hoofd Hersenpap'], [800, 'Directeur Dreun'], [1200, 'VP of Vibes'], [1800, 'Chief Slop Officer'], [2600, 'Slopmagnaat']];
+    const nr = xp => LEVELS.filter(l => xp >= l[0]).length - 1;
+    S.level = () => ({ nr: nr(S.staat.xp) + 1, naam: LEVELS[nr(S.staat.xp)][1] });
+    S.op('munten', n => {
+        if (n > 0 && nr(S.staat.xp) > nr(S.staat.xp - n)) { S.confetti(); S.fluister(`🎉 Promotie: je bent nu ${S.level().naam}. Je salaris blijft gelijk.`); }
+    });
+    S.blokken.push(() => {
+        const i = nr(S.staat.xp), van = LEVELS[i][0], tot = LEVELS[i + 1] && LEVELS[i + 1][0];
+        const p = tot ? Math.round((S.staat.xp - van) / (tot - van) * 100) : 100;
+        return `<div class="k-blok"><span>Level ${i + 1}</span><strong>${LEVELS[i][1]}</strong><div class="meter"><i style="width:${p}%"></i></div>
+            <small>${tot ? `Nog ${tot - S.staat.xp} munten verdienen tot ${LEVELS[i + 1][1]}` : 'Hoger bestaat niet. Ga naar buiten.'}</small></div>`;
+    });
+});
