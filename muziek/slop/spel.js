@@ -95,3 +95,27 @@ Slopify.module('raad', S => {
     }
     S.functie({ id: 'raad', groep: 'spel', emoji: '🕵️', naam: 'Raad de slop', uitleg: 'Herken een nummer aan één seconde ellende', open });
 });
+
+// ══ zin ══
+Slopify.module('zin', S => {
+    const { esc, kies, hussel } = S;
+    const schoon = w => w.replace(/[^\p{L}\p{N}'’-]/gu, '');
+    function open() {
+        const regels = [];
+        S.online.forEach(n => new Set(S.regelsVan(n)).forEach(t => {
+            const w = t.split(/\s+/), eind = schoon(w[w.length - 1]);
+            if (w.length >= 5 && eind.length > 2) regels.push({ n, begin: w.slice(0, -1).join(' '), eind: eind.toLowerCase() });
+        }));
+        const einden = [...new Set(regels.map(r => r.eind))];
+        if (regels.length < 6 || einden.length < 4) return S.toast('Er is nog te weinig songtekst. Dichters gezocht.');
+        const vragen = hussel(regels).slice(0, 6);
+        S.stilte();
+        S.quiz({ id: 'zin', titel: '✍️ Maak de zin af', onder: 'De dichter was een taalmodel, dus alles kan.', rondes: 6,
+            oordeel: p => (p > 0.8 ? 'Je kent de teksten uit je hoofd. Dat gaat er nooit meer uit.' : p > 0.4 ? 'Half goed, net als de teksten.' : 'Jouw versies waren waarschijnlijk beter.'),
+            maak(i) {
+                const r = vragen[i], opties = hussel([r.eind, ...hussel(einden.filter(e => e !== r.eind)).slice(0, 3)]);
+                return { vraag: `<blockquote class="k-citaat">${esc(r.begin)} <span aria-label="puntje puntje puntje">…</span></blockquote>`, opties, goed: opties.indexOf(r.eind), na: `Uit ${r.n.titel}.` };
+            } });
+    }
+    S.functie({ id: 'zin', groep: 'spel', emoji: '✍️', naam: 'Maak de zin af', uitleg: 'Vul het laatste woord van een songtekst in', open });
+});
