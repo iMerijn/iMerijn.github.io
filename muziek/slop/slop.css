@@ -103,3 +103,10 @@ dialog.k-scherm { width: 100%; height: 100vh; height: 100dvh; max-width: none; m
 .k-dier i { position: absolute; top: -6px; left: 50%; transform: translateX(-50%); font-size: 3rem; font-style: normal; }
 .k-dier em { position: absolute; top: 24px; right: 6px; font-size: 1.8rem; font-style: normal; }
 .k-klein { font-size: 0.85rem; color: var(--text-muted); margin-top: 8px; }
+
+/* ══ horoscoop ══ */
+.k-tekens { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; margin-bottom: 16px; }
+.k-tekens button { padding: 10px 4px; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-control); font-size: 0.8rem; cursor: pointer; }
+.k-tekens b { display: block; font-size: 1.5rem; font-weight: 400; }
+.k-tekens [aria-pressed="true"] { border-color: var(--text); }
+.k-tekstknop { padding: 0; background: none; border: none; font: inherit; color: inherit; text-decoration: underline; cursor: pointer; }

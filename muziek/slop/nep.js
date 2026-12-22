@@ -74,3 +74,22 @@ Slopify.module('scanner', S => {
     }
     S.functie({ id: 'scanner', groep: 'nep', emoji: '🩻', naam: 'Slopscanner', uitleg: 'Een keiharde diagnose van je muzieksmaak', open });
 });
+
+// ══ horoscoop ══
+Slopify.module('horoscoop', S => {
+    const { esc, hash } = S;
+    const TEKENS = [['♈', 'Ram'], ['♉', 'Stier'], ['♊', 'Tweelingen'], ['♋', 'Kreeft'], ['♌', 'Leeuw'], ['♍', 'Maagd'], ['♎', 'Weegschaal'], ['♏', 'Schorpioen'], ['♐', 'Boogschutter'], ['♑', 'Steenbok'], ['♒', 'Waterman'], ['♓', 'Vissen']];
+    const BEGIN = ['Mercurius staat in de wachtrij.', 'De maan staat op repeat.', 'Saturnus heeft je playlist gezien.', 'De sterren bufferen nog.', 'Venus staat in het huis van de lift-jazz.', 'Je ascendant is een accordeon.', 'Jupiter vraagt of het zachter kan.'];
+    const WERK = ['Op het werk zegt iemand "even kort". Dat is een leugen.', 'Een collega neuriet jouw nummer. Ontken alles.', 'Je krijgt een mail met "zie bijlage" zonder bijlage.', 'Vandaag lukt alles, behalve wat op de lijst staat.', 'Een overleg wordt verplaatst naar een ander overleg.', 'Je hebt gelijk, maar in de verkeerde chat.'];
+    const LIEFDE = ['In de liefde: niet meezingen.', 'In de liefde: deel vandaag geen links.', 'In de liefde helpt een koebel zelden.', 'In de liefde: iemand vindt je smaak "interessant".', 'In de liefde: zet eerst de hardstyle uit.'];
+    const RAAD = ['Vermijd refreinen na drieën.', 'Drink water en sla het tweede couplet over.', 'Zeg vandaag nee tegen de extended version.', 'Draag iets waar de bas niet doorheen komt.', 'Koop niks met een autotune erin.'];
+    function toon(i) {
+        S.bewaar('sterrenbeeld', i);
+        const d = 'horoscoop' + S.vandaag() + i, pak = (r, z) => r[hash(d + z) % r.length], n = S.online[hash(d + 'n') % (S.online.length || 1)];
+        const html = i == null ? '' : `<div class="kader"><h3>${TEKENS[i][0]} ${TEKENS[i][1]}</h3><p>${esc([pak(BEGIN, 'a'), pak(WERK, 'b'), pak(LIEFDE, 'c'), pak(RAAD, 'd')].join(' '))}</p>
+            ${n ? `<p class="k-klein">Geluksnummer: <button class="k-tekstknop" data-k="speel">${esc(n.titel)}</button>. Geluksgetal: ${hash(d + 'g') % 98 + 1}% slop.</p>` : ''}</div>`;
+        S.venster({ titel: '🔮 Slophoroscoop', onder: 'Elke dag nieuw. Berekend met sterren en een rekenfout.', html: `<div class="k-tekens">${TEKENS.map((t, j) => `<button data-k="${j}" aria-pressed="${j === i}"><b aria-hidden="true">${t[0]}</b>${t[1]}</button>`).join('')}</div>${html}`,
+            klik(k) { if (k === 'speel') { S.sluitVenster(); S.speel(n.id, S.online.map(x => x.id)); } else { toon(+k); document.querySelector(`.k-tekens [data-k="${k}"]`).focus(); } } });
+    }
+    S.functie({ id: 'horoscoop', groep: 'nep', emoji: '🔮', naam: 'Slophoroscoop', uitleg: 'Wat de sterren van je playlist vinden', open: () => toon(S.lees('sterrenbeeld', null)) });
+});
