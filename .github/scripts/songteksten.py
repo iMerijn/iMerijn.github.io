@@ -225,8 +225,9 @@ _whisper = None
 VERZINSELS = re.compile(r'amara\.org|ondertitel|subtitle|tv gelderland|bedankt voor het kijken|thank(s| you) for watching|\bwww\.|abonneer|beeld en geluid|^\W*(ze zingen|hij zingt|zij zingt)\W*$|^\W*((zang|gezang|muziek|applaus|gelach|music|singing|applause)( en | and |\W)*)+$', re.I)
 
 
-def schrijf_uit(stem, n):
-    """[(begintijd, regel)] zoals Whisper het hoort."""
+def schrijf_uit(stem):
+    """[(begintijd, regel)] zoals Whisper het hoort. Bewust zonder titel of artiest als
+    hint: die typt hij dan over op plekken waar ze niet gezongen worden."""
     global _whisper
     import numpy as np
     from faster_whisper import WhisperModel
@@ -266,7 +267,7 @@ def schrijf_uit(stem, n):
         return uit
 
     einde = len(stem) / 16000
-    regels = luister(0, einde, hallucination_silence_threshold=2, hotwords=n['titel'])
+    regels = luister(0, einde, hallucination_silence_threshold=2)
     print(f'  eerste keer: {len(regels)} regels in het {taal}', flush=True)
     # Whisper slaat soms een heel couplet over. Is er in een gat wel gezongen, dan nog
     # een keer, in korte stukjes die beginnen en eindigen waar het even stil is.
@@ -325,7 +326,7 @@ def verwerk(n):
                 uit.append(met_tijd(straks if straks is not None else len(stem) / 16000, r))
         return '\n'.join(reversed(uit)), 'ai-tijden'
 
-    gehoord, taal = schrijf_uit(stem, n)
+    gehoord, taal = schrijf_uit(stem)
     print(f'  {len(gehoord)} regels gehoord in het {taal} ({time.time() - t0:.0f} s)', flush=True)
     if not gehoord:
         return '', 'ai'
