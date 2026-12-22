@@ -200,3 +200,19 @@ Slopify.module('sleutelwissel', S => {
         S.toast(aan ? 'Sleutelwissel staat aan. Elk nummer wordt nu Eurovisie.' : 'Sleutelwissel staat uit. Alles blijft op de begane grond.');
     } });
 });
+
+// ══ kantoorruis ══
+Slopify.module('kantoorruis', S => {
+    // Blijft bewust doorlopen als je Esc drukt: een spreadsheet hoort zo te klinken
+    let klok = null;
+    function tik() {
+        for (let i = 0, n = Math.floor(Math.random() * 9); i < n; i++) S.klank('toets', Math.random() * 0.9);
+        const r = Math.random();
+        if (r < 0.03) S.klank('printer'); else if (r < 0.05) S.klank('koffie'); else if (r < 0.065) S.klank('telefoon'); else if (r < 0.1) S.klank('zucht');
+    }
+    S.functie({ id: 'kantoorruis', groep: 'chaos', emoji: '⌨️', naam: 'Kantoorruis', uitleg: 'Getyp, printers en diepe zuchten. Blijft aan als je op Esc drukt', open() {
+        if (klok) { clearInterval(klok); klok = null; return S.toast('Kantoorruis uit. Iedereen is naar huis.'); }
+        klok = setInterval(tik, 1000); tik(); S.klank('zucht');
+        S.toast('Kantoorruis aan. Je klinkt nu ontzettend druk.');
+    } });
+});
