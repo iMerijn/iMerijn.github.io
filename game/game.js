@@ -1,0 +1,398 @@
+import { levels, skins, preciseTime } from './data.js';
+import { STEP } from './motion.js';
+import { Run } from './run.js';
+import { playback } from './guides.js';
+import { View } from './view.js';
+import { Hud } from './hud.js';
+import { Input } from './input.js';
+import { Sound } from './sound.js';
+import { Profile, dayKey, dailyLevels } from './storage.js';
+import { icon, supplyIcons } from './icons.js';
+import { portrait } from './cat.js';
+import * as panels from './panels.js';
+
+const $ = id => document.getElementById(id);
+const home=$('home'), stage=$('stage'), panel=$('panel'), screen=$('screen');
+let storage;
+try { storage=window.localStorage; } catch { /* Alleen de huidige sessie. */ }
+const profile = new Profile(storage,matchMedia('(prefers-reduced-motion: reduce)').matches);
+const options = profile.options;
+const sound = new Sound(options);
+let mode='home', previous='home', page=0, day=null, currentDay=null;
+let run, pausedRun, demoInput, choices, result, transition=0;
+let stored=!!storage, activeFrame=0, lastTime=0, elapsed=0, sceneTime=0;
+let toastTimer;
+const input = new Input(command,()=>mode);
+const hud = new Hud(input);
+const view = new View(screen,$('backdrop'));
+const active = () => mode==='playing'||mode==='demo';
+
+function setup() {
+  supplyIcons();
+  for(let i=0;i<34;i++) {
+    const s = document.createElement('b');
+    s.style.cssText='left:'+(i*109.3%99)+'%;top:'+(i*23.4%71)+'%;--size:'+(2+i%4)+'px;--speed:'+(2+i%5)+'s;--delay:-'+(i*.47)+'s';
+    $('twinkles').append(s);
+  }
+  document.addEventListener('click',e=>{
+    const button=e.target.closest('button[data-action]');
+    if (!button || button.disabled) return;
+    command(button.dataset.action,button.dataset.value);
+  });
+  document.addEventListener('fullscreenchange',syncFull);
+  document.addEventListener('webkitfullscreenchange',syncFull);
+  panel.addEventListener('cancel',e=>{ e.preventDefault(); back(); });
+  panel.addEventListener('click',e=>{
+    if (e.target!==panel) return;
+    const rect=panel.getBoundingClientRect();
+    if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom) back();
+  });
+  window.addEventListener('resize',resize);
+  window.visualViewport?.addEventListener('resize',resize);
+  window.addEventListener('gamepadconnected',wake);
+  syncFull();
+  syncOptions();
+  mainMenu();
+  wake();
+}
+
+function syncOptions() {
+  document.body.classList.toggle('reduced',options.reduced);
+  document.querySelectorAll('[data-action="sound"]').forEach(el=>{
+    el.setAttribute('aria-label',options.sound?'Geluid uit':'Geluid aan');
+    el.innerHTML=icon(options.sound?'sound':'mute');
+  });
+  sound.volume();
+}
+
+function syncFull() {
+  const b=document.querySelector('[data-action="full"]');
+  b.hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+  const on=!!(document.fullscreenElement||document.webkitFullscreenElement);
+  b.innerHTML=icon(on?'small':'full');
+  b.setAttribute('aria-label',on?'Volledig scherm verlaten':'Volledig scherm');
+}
+
+async function fullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else if (document.webkitFullscreenElement) document.webkitExitFullscreen();
+    else if (document.fullscreenEnabled) await document.documentElement.requestFullscreen();
+    else if (document.webkitFullscreenEnabled) document.documentElement.webkitRequestFullscreen();
+    else toast('Je browser ondersteunt geen volledig scherm.');
+  } catch { toast('Volledig scherm is niet beschikbaar.'); }
+}
+
+function toast(msg) {
+  clearTimeout(toastTimer);
+  const el=$('toast');
+  el.textContent=msg;
+  el.hidden=false;
+  toastTimer=setTimeout(()=>{el.hidden=true;},2400);
+}
+
+function save() { stored=profile.save(); }
+
+function resize() {
+  if(stage.hidden || !run) return;
+  view.resize();
+  view.draw(0,sceneTime);
+}
+
+function hidePanel() {
+  if(panel.open) panel.close();
+  panel.replaceChildren();
+}
+
+function show(name,content,selector) {
+  input.reset();
+  mode=name;
+  panel.dataset.mode=mode;
+  panel.innerHTML=content;
+  for(const canvas of panel.querySelectorAll('[data-skin]')) portrait(canvas,Number(canvas.dataset.skin));
+  if(!panel.open) panel.showModal();
+  const focus=selector ? panel.querySelector(selector) : panel.querySelector('.default,.current');
+  (focus || panel.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
+  if (!selector) panel.scrollTop=0;
+}
+
+function mainMenu() {
+  hidePanel();
+  mode='home';
+  input.reset();
+  run=pausedRun=day=null;
+  sound.stop();
+  stage.hidden=true;
+  home.hidden=false;
+  $('play-label').textContent=profile.completed && profile.completed<levels.length ? 'Verder' : 'Spelen';
+  $('twinkles').style.display=options.reduced?'none':'';
+}
+
+function showLevels(index) {
+  mainMenu();
+  page=Math.floor(index/4);
+  show('levels',panels.levelPanel(profile,page));
+}
+
+function showCollection(tab,focus) {
+  show('collection',panels.collectionPanel(profile,tab),focus);
+}
+
+function showDaily() {
+  const date=dayKey();
+  currentDay={date,levels:dailyLevels(date)};
+  show('daily',panels.dailyPanel(profile,currentDay));
+}
+
+function showPause() {
+  sound.stop();
+  show('pause',panels.pausePanel(run,day));
+}
+
+function resume() {
+  hidePanel();
+  input.reset();
+  mode='playing';
+  sound.track(run.level.world,run.boss?.active && run.boss.hp);
+  screen.focus({preventScroll:true});
+  wake();
+}
+
+function start(i,demo=false) {
+  hidePanel();
+  mode=demo?'demo':'playing';
+  if(demo) {
+    pausedRun=run;
+    demoInput=playback(i);
+  }
+  home.hidden=true;
+  stage.hidden=false;
+  stage.classList.toggle('demo',demo);
+  input.reset();
+  transition=sceneTime=elapsed=0;
+  const level=levels[i];
+  run=new Run(level,onEvent);
+  view.load(run,options,demo || day ? null : profile.ghost(i));
+  hud.load(run,demo,day);
+  view.draw(0,0);
+  screen.focus({preventScroll:true});
+  sound.track(level.world,false,true);
+  sound.play('start');
+  wake();
+}
+
+function stopDemo() {
+  if(!pausedRun) return;
+  run=pausedRun;
+  pausedRun=null;
+  transition=elapsed=0;
+  sceneTime=run.t;
+  stage.classList.remove('demo');
+  view.load(run,options,day ? null : profile.ghost(run.level.index));
+  hud.load(run,false,day);
+  view.draw(1,sceneTime);
+  showPause();
+}
+
+function onEvent(type,x,y,value) {
+  view.event(type,x,y,value);
+  hud.event(run,type,value);
+  sound.play(type,value);
+  if(type==='arena') sound.track(run.level.world,true);
+  if(type==='defeat') sound.track(run.level.world,false);
+  if(type==='finish') transition=.39;
+}
+
+function quiz() {
+  sound.stop();
+  const {answer,decoys} = run.level;
+  choices=[...decoys];
+  choices.splice(Math.floor(Math.random()*3),0,answer);
+  show('quiz',panels.quizPanel(run.level,choices));
+}
+
+function answer(index) {
+  if(mode!=='quiz' || !choices[index]) return;
+  const button=panel.querySelector('[data-value="'+index+'"]');
+  if(button.disabled) return;
+  if(choices[index]!==run.level.answer) {
+    run.wrong++;
+    sound.play('wrong');
+    button.classList.add('wrong');
+    button.disabled=true;
+    $('feedback').textContent=run.wrong===1?'Bijna! Kies een ander woord.':'Nog één mogelijkheid. Maak ’m af!';
+    $('feedback').classList.add('error');
+    panel.querySelector('button:enabled')?.focus({preventScroll:true});
+    return;
+  }
+
+  if(day) {
+    day.time+=run.time;
+    day.score+=run.score;
+    day.gems+=run.gems;
+    result=day.position===2 ? profile.finishDay(day.date,day.score,day.time) : {saved:true};
+  } else {
+    const before=profile.stars;
+    const badges=profile.badges();
+    result=profile.finish(run);
+    result.unlock=skins.find(s=>s.cost>before && s.cost<=profile.stars)?.name;
+    result.badge=profile.badges().find((b,i)=>b[2] && !badges[i][2])?.[0];
+  }
+  stored=result.saved;
+  sound.play('win');
+  show('won',panels.wonPanel(run,result,day));
+}
+
+function next() {
+  if(mode!=='won') return;
+  if(day ? day.position===2 : run.level.index===levels.length-1) {
+    sound.play('final');
+    show('victory',panels.victoryPanel(profile,day));
+    return;
+  }
+  if(day) day.position++;
+  start(day ? day.levels[day.position] : run.level.index+1);
+}
+
+function retry() {
+  if(mode!=='won' && mode!=='pause') return;
+  if(day && mode==='won') {
+    // De zojuist voltooide ronde vervangen, nooit twee keer optellen.
+    day.time-=run.time;
+    day.score-=run.score;
+    day.gems-=run.gems;
+  }
+  start(run.level.index);
+}
+
+function back() {
+  if (mode==='demo') return stopDemo();
+  if (mode==='playing') return showPause();
+  if (mode==='pause') return resume();
+  if (mode==='quiz' || mode==='home') return;
+  if (['settings','help'].includes(mode) && previous==='pause') return showPause();
+  mainMenu();
+}
+
+function focusNext(direction) {
+  const root=panel.open ? panel : home;
+  const items=Array.from(root.querySelectorAll('button:enabled:not([hidden]),a')).filter(el=>el.offsetWidth>0);
+  const i=items.indexOf(document.activeElement);
+  items[(i+direction+items.length)%items.length]?.focus();
+}
+
+async function copyResult() {
+  const total=mode==='victory';
+  const score=total ? day ? day.score : profile.records.reduce((s,r)=>s+(r?.score||0),0) : run.score;
+  const text='Quote Rush · '+(total ? day?'Dagrun '+day.date:'24 quotes gered' :
+    'Level '+run.level.number+' in '+preciseTime(run.time)+' · '+run.stars+'/3 sterren')+
+    ' · '+panels.points(score)+' punten\nhttps://doetdednssechetnogwel.nl/game/';
+  const b=panel.querySelector('[data-action="copy"]');
+  try {
+    await navigator.clipboard.writeText(text);
+    b.textContent='Gekopieerd!';
+  } catch {
+    const field=document.createElement('textarea');
+    field.value=text;
+    field.readOnly=true;
+    field.ariaLabel='Kopieer je score';
+    b.replaceWith(field);
+    field.select();
+  }
+}
+
+function command(action,value) {
+  if (action!=='blur' && action!=='focus') sound.unlock();
+  if (['levels','page','world','collection','settings','tab','help','daily','option','skin'].includes(action)) sound.play('click');
+  switch(action) {
+    case 'play': day=null; start(profile.next); break;
+    case 'levels': showLevels(run?.level.index ?? profile.next); break;
+    case 'start':
+      if (mode==='levels' && profile.unlocked(Number(value))) start(Number(value));
+      break;
+    case 'page':
+    case 'world':
+      page=action==='page' ? (page+Number(value)+6)%6 : Number(value);
+      show('levels',panels.levelPanel(profile,page),'[data-action="'+action+'"][data-value="'+value+'"]');
+      break;
+    case 'collection': mainMenu(); showCollection(0); break;
+    case 'tab': showCollection(Number(value),'[data-action="tab"][data-value="'+value+'"]'); break;
+    case 'skin':
+      if(skins[value]?.cost<=profile.stars) {
+        options.skin=Number(value);
+        save();
+        showCollection(1,'[data-action="skin"][data-value="'+value+'"]');
+      }
+      break;
+    case 'daily': mainMenu(); showDaily(); break;
+    case 'daily-start':
+      day={...currentDay,position:0,time:0,score:0,gems:0};
+      start(day.levels[0]);
+      break;
+    case 'option':
+      if (typeof options[value]==='boolean') {
+        options[value]=!options[value];
+        syncOptions();
+        save();
+        show('settings',panels.settingsPanel(profile,stored),'[data-value="'+value+'"]');
+      }
+      break;
+    case 'sound':
+      options.sound=!options.sound;
+      sound.unlock();
+      syncOptions();
+      sound.play('click');
+      save();
+      if(mode==='settings') show('settings',panels.settingsPanel(profile,stored));
+      break;
+    case 'full': fullscreen(); break;
+    case 'settings':
+    case 'help':
+      previous=mode;
+      show(action,action==='help'?panels.helpPanel(input.touch):panels.settingsPanel(profile,stored));
+      break;
+    case 'back': case 'pause': case 'blur': back(); break;
+    case 'home': mainMenu(); break;
+    case 'resume': resume(); break;
+    case 'retry': retry(); break;
+    case 'demo': if(mode==='pause') start(run.level.index,true); break;
+    case 'demo-end': stopDemo(); break;
+    case 'answer': answer(Number(value)); break;
+    case 'next': next(); break;
+    case 'copy': copyResult(); break;
+    case 'focus': focusNext(value); break;
+    case 'confirm':
+      if (mode==='demo') stopDemo();
+      else if (document.activeElement?.matches('button,a')) document.activeElement.click();
+      else if (mode==='home') command('play');
+  }
+}
+
+function wake() {
+  lastTime=performance.now();
+  if (!activeFrame) activeFrame=requestAnimationFrame(frame);
+}
+
+function frame(now) {
+  const dt=Math.max(0,Math.min((now-lastTime)/1000,.08));
+  lastTime=now;
+  input.poll();
+  if (active()) {
+    sceneTime+=dt;
+    elapsed+=dt*(options.slow?.75:1);
+    while(elapsed>=STEP && !run.finished) {
+      run.step(mode==='demo'?demoInput():input.sample());
+      elapsed-=STEP;
+    }
+    hud.draw(run);
+    view.draw(dt,sceneTime);
+    sound.tick();
+    if(run.finished && (transition-=dt)<=0) {
+      if(mode==='demo') stopDemo();
+      else quiz();
+    }
+  }
+  activeFrame=active() || input.pad.connected ? requestAnimationFrame(frame) : 0;
+}
+
+setup();
