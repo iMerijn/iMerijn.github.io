@@ -148,6 +148,13 @@
 .stats span { display:inline-flex; gap:5px; align-items:center }
 .stats .icon { width:21px; height:21px }
 .final-score { color:var(--gold); margin-top:24px }
+.ending,.reward,[data-celebrate] { position:relative; isolation:isolate }
+.ending canvas,.reward canvas,[data-celebrate] canvas {
+  position:absolute; inset:0; width:100%; height:100%;
+  z-index:-1; pointer-events:none; image-rendering:pixelated;
+}
+.ending { overflow:hidden }
+.reward canvas,[data-celebrate] canvas { top:-10px; height:calc(100% + 20px) }
 @media(max-width:600px) {
   #panel { padding:17px 14px 21px; border-width:3px; width:94vw }
   #panel header { gap:8px; margin-bottom:16px }

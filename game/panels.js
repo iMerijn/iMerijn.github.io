@@ -191,7 +191,7 @@ export function matchEndPanel(match,record,saved) {
   const outcome=a===b?'Gelijkspel!':'Speler '+(a>b?'1':'2')+' wint!';
   return label(match.duo?'Kantoorduel':'Quote-arena · Solo')+
     '<h2 id="dialog-title">'+(match.duo?outcome:record?'Nieuw record!':'Shift voorbij!')+'</h2>'+
-    '<div class="final-score">'+(match.duo?a+' – '+b:points(a)+' punten')+'</div>'+
+    '<div class="final-score"'+(match.duo || record?' data-celebrate':'')+'>'+(match.duo?a+' – '+b:points(a)+' punten')+'</div>'+
     tagline(match.duo?'Gespeelde rondes · '+match.round:match.right+' van de '+match.round+' quotes goed.'+
       (saved?'':' De score blijft alleen deze sessie bewaard.'))+
     actions(button('ring-retry','Nog een keer','reset',focus))+

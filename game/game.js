@@ -11,6 +11,7 @@ import { Sound } from './sound.js';
 import { Profile, dayKey, dailyLevels } from './storage.js';
 import { icon, supplyIcons } from './icons.js';
 import { portrait } from './cat.js';
+import { celebrate } from './celebration.js';
 import * as panels from './panels.js';
 
 const $ = id => document.getElementById(id);
@@ -116,6 +117,10 @@ function show(name,content,selector) {
   panel.innerHTML=content;
   for(const canvas of panel.querySelectorAll('[data-skin]')) portrait(canvas,Number(canvas.dataset.skin));
   if(!panel.open) panel.showModal();
+  if(!options.reduced) {
+    const target=panel.querySelector('.ending,.reward,[data-celebrate]');
+    if(target) celebrate(target,mode==='victory');
+  }
   const focus=selector ? panel.querySelector(selector) : panel.querySelector('.default,.current');
   (focus || panel.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
   if (!selector) panel.scrollTop=0;
