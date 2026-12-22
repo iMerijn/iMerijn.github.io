@@ -6,6 +6,7 @@ import { cat } from './cat.js';
 import { flag, glow, hazard, mailbox, pickup } from './objects.js';
 import { monster } from './monsters.js';
 import { atmosphere, paintTile, skyline, tileLayer } from './scenery.js';
+import { distant } from './ambient.js';
 
 const bursts = {
   land: ['#eadbfd',4], jump: ['#ffeab7',6], double: ['#b2ffff',14], dash: ['#76ffff',13],
@@ -152,6 +153,7 @@ export class View {
     c.clearRect(0,0,w,h);
     c.save();
     if (this.shake) c.translate(Math.round((Math.random()-.5)*this.shake*27),Math.round((Math.random()-.5)*this.shake*22));
+    if (!reduced) distant(c,level,w,this.raised+this.lift*.36,cam,t);
     c.globalAlpha = this.theme.floor==='rock' ? .61 : .71;
     for(let i=-(Math.floor(cam*.28)%this.mid.width);i<w;i+=this.mid.width) c.drawImage(this.mid,i,top+172);
     c.globalAlpha=1;
