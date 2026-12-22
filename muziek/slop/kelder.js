@@ -227,3 +227,21 @@ Slopify.module('opdracht', S => {
             <div class="meter"><i style="width:${o.klaar ? 100 : Math.round(o.nu / o.doel * 100)}%"></i></div><small>${o.klaar ? 'Klaar. Morgen weer een nieuwe.' : `${o.nu} van ${o.doel}, goed voor 20 munten`}</small></div>`;
     });
 });
+
+// ══ reeks ══
+Slopify.module('reeks', S => {
+    const dag = n => { const d = new Date(); d.setDate(d.getDate() - n); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+    S.op('beurt', () => {
+        const r = S.staat.reeks || { dagen: 0, laatst: '' };
+        if (r.laatst === dag(0)) return;
+        S.staat.reeks = { dagen: r.laatst === dag(1) ? r.dagen + 1 : 1, laatst: dag(0) };
+        S.opslaan();
+        if (S.staat.reeks.dagen > 1) S.verdien(Math.min(S.staat.reeks.dagen, 10), `${S.staat.reeks.dagen} dagen op rij geluisterd`);
+        S.ververs();
+    });
+    S.blokken.push(() => {
+        const r = S.staat.reeks || { dagen: 0, laatst: '' }, telt = r.laatst === dag(0) || r.laatst === dag(1);
+        return `<div class="k-blok"><span>Reeks</span><strong>🔥 ${S.meervoud(telt ? r.dagen : 0, 'dag', 'dagen')}</strong><small>${
+            r.laatst === dag(0) ? 'Vandaag is al geregeld' : telt ? 'Luister vandaag, anders is hij weg' : 'Luister een nummer om te beginnen'}</small></div>`;
+    });
+});
