@@ -65,6 +65,41 @@
       }
     },
 
+    "muziek_reacties": {
+      ".read": true,
+      ".write": true,
+      "$id": {
+        "$blok": {
+          ".validate": "$blok.matches(/^[0-9]+$/) && $blok.length <= 4",
+          "vuur": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() + 1 : newData.val() === 1)" },
+          "huil": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() + 1 : newData.val() === 1)" },
+          "schedel": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() + 1 : newData.val() === 1)" },
+          "smelt": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() + 1 : newData.val() === 1)" },
+          "koebel": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() + 1 : newData.val() === 1)" },
+          "klap": { ".validate": "newData.isNumber() && (data.exists() ? newData.val() === data.val() + 1 : newData.val() === 1)" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "muziek_scores": {
+      ".read": true,
+      ".write": true,
+      "raad": {
+        "$naam": { ".validate": "$naam.matches(/^[a-z0-9-]+$/) && $naam.length <= 40 && newData.isNumber() && newData.val() > 0 && newData.val() <= 15 && (!data.exists() || newData.val() > data.val())" }
+      },
+      "zin": {
+        "$naam": { ".validate": "$naam.matches(/^[a-z0-9-]+$/) && $naam.length <= 40 && newData.isNumber() && newData.val() > 0 && newData.val() <= 6 && (!data.exists() || newData.val() > data.val())" }
+      },
+      "echt": {
+        "$naam": { ".validate": "$naam.matches(/^[a-z0-9-]+$/) && $naam.length <= 40 && newData.isNumber() && newData.val() > 0 && newData.val() <= 8 && (!data.exists() || newData.val() > data.val())" }
+      },
+      "koebel": {
+        "$naam": { ".validate": "$naam.matches(/^[a-z0-9-]+$/) && $naam.length <= 40 && newData.isNumber() && newData.val() > 0 && newData.val() <= 100 && (!data.exists() || newData.val() > data.val())" }
+      },
+      "$other": { ".validate": false }
+    },
+
     "metadata": {
       ".read": true,
       ".write": true,

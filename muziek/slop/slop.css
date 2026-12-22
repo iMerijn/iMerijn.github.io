@@ -158,3 +158,10 @@ button.k-boek:hover { text-decoration: underline; }
 /* ══ platen ══ */
 .nummer-hoes.plaat-goud, .detail-kop > img.plaat-goud { box-shadow: 0 0 0 3px #d4a017; }
 .nummer-hoes.plaat-platina, .detail-kop > img.plaat-platina { box-shadow: 0 0 0 3px #a9b8c6; }
+
+/* ══ reacties ══ */
+.k-reageer { display: flex; justify-content: center; gap: 4px; margin-top: 12px; }
+.k-reageer[hidden] { display: none; }
+.k-reageer button { width: 44px; height: 44px; background: none; border: none; border-radius: 50%; font-size: 1.4rem; cursor: pointer; touch-action: manipulation; }
+.k-reageer button:hover { background: rgba(128,128,128,0.25); }
+.k-zweef { position: fixed; bottom: 100px; z-index: 150; pointer-events: none; font-size: 2.2rem; }
