@@ -133,7 +133,7 @@ button.k-boek:hover { text-decoration: underline; }
 /* ══ service ══ */
 .k-chat { height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; }
 .k-chat p { max-width: 82%; padding: 10px 14px; align-self: flex-start; background: var(--surface); border-radius: var(--radius-box); font-size: 0.93rem; line-height: 1.4; overflow-wrap: anywhere; }
-.k-chat .ik { align-self: flex-end; background: var(--text); color: var(--bg); }
+.k-chat .k-van-mij { align-self: flex-end; background: var(--text); color: var(--bg); }
 .k-snel { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
 .k-snel button { border: none; font-family: inherit; cursor: pointer; }
 .k-form { display: flex; gap: 8px; }
