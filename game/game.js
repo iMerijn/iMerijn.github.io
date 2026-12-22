@@ -3,6 +3,7 @@ import { STEP } from './motion.js';
 import { Run } from './run.js';
 import { playback } from './guides.js';
 import { Match } from './match.js';
+import { Rush } from './rush.js';
 import { Ring } from './ring.js';
 import { View } from './view.js';
 import { Hud } from './hud.js';
@@ -29,7 +30,7 @@ const input = new Input(command,()=>mode);
 const hud = new Hud(input);
 const view = new View(screen,$('backdrop'));
 const ring = new Ring();
-let match;
+let match, rush;
 const inMatch = () => mode==='solo'||mode==='duel';
 const active = () => mode==='playing'||mode==='demo';
 
@@ -119,7 +120,7 @@ function show(name,content,selector) {
   if(!panel.open) panel.showModal();
   if(!options.reduced) {
     const target=panel.querySelector('.ending,.reward,[data-celebrate]');
-    if(target) celebrate(target,mode==='victory');
+    if(target) celebrate(target,target.classList.contains('ending'));
   }
   const focus=selector ? panel.querySelector(selector) : panel.querySelector('.default,.current');
   (focus || panel.querySelector('button:not(:disabled)'))?.focus({preventScroll:true});
@@ -130,7 +131,7 @@ function mainMenu() {
   hidePanel();
   mode='home';
   input.reset();
-  run=pausedRun=day=match=null;
+  run=pausedRun=day=match=rush=null;
   ring.el.hidden=true;
   sound.stop();
   stage.hidden=true;
@@ -198,6 +199,18 @@ function showPause() {
   show('pause',panels.pausePanel(run,day));
 }
 
+function startRush() {
+  mainMenu();
+  rush=new Rush();
+  start(rush.level.index);
+}
+
+function endRush() {
+  sound.stop();
+  sound.play(rush.done?'final':'wrong');
+  show('rush-end',panels.rushEndPanel(rush,profile.rushBest));
+}
+
 function resume() {
   hidePanel();
   input.reset();
@@ -212,16 +225,16 @@ function start(i,demo=false) {
   mode=demo?'demo':'playing';
   if(demo) {
     pausedRun=run;
-    demoInput=playback(i);
+    demoInput=playback(i,!!rush);
   }
   home.hidden=true;
   stage.hidden=false;
   stage.classList.toggle('demo',demo);
   input.reset();
   transition=sceneTime=elapsed=0;
-  const level=levels[i];
-  run=new Run(level,onEvent);
-  view.load(run,options,demo || day ? null : profile.ghost(i));
+  const level=rush ? rush.level : levels[i];
+  run=new Run(level,onEvent,rush);
+  view.load(run,options,demo || day || rush ? null : profile.ghost(i));
   hud.load(run,demo,day);
   view.draw(0,0);
   screen.focus({preventScroll:true});
@@ -237,7 +250,7 @@ function stopDemo() {
   transition=elapsed=0;
   sceneTime=run.t;
   stage.classList.remove('demo');
-  view.load(run,options,day ? null : profile.ghost(run.level.index));
+  view.load(run,options,day || rush ? null : profile.ghost(run.level.index));
   hud.load(run,false,day);
   view.draw(1,sceneTime);
   showPause();
@@ -250,6 +263,7 @@ function onEvent(type,x,y,value) {
   if(type==='arena') sound.track(run.level.world,true);
   if(type==='defeat') sound.track(run.level.world,false);
   if(type==='finish') transition=.39;
+  if(type==='out') transition=.56;
 }
 
 function quiz() {
@@ -257,7 +271,7 @@ function quiz() {
   const {answer,decoys} = run.level;
   choices=[...decoys];
   choices.splice(Math.floor(Math.random()*3),0,answer);
-  show('quiz',panels.quizPanel(run.level,choices));
+  show('quiz',panels.quizPanel(run.level,choices,rush));
 }
 
 function answer(index) {
@@ -275,6 +289,13 @@ function answer(index) {
     return;
   }
 
+  if(rush) {
+    rush.complete(run);
+    result=profile.finishFight(rush);
+    stored=result.saved;
+    sound.play('win');
+    return show('won',panels.fightPanel(run,rush,result));
+  }
   if(day) {
     day.time+=run.time;
     day.score+=run.score;
@@ -294,6 +315,7 @@ function answer(index) {
 
 function next() {
   if(mode!=='won') return;
+  if(rush) return rush.done ? endRush() : start(rush.level.index);
   if(day ? day.position===2 : run.level.index===levels.length-1) {
     sound.play('final');
     show('victory',panels.victoryPanel(profile,day));
@@ -305,6 +327,7 @@ function next() {
 
 function retry() {
   if(mode!=='won' && mode!=='pause') return;
+  if(rush) return startRush();
   if(day && mode==='won') {
     // De zojuist voltooide ronde vervangen, nooit twee keer optellen.
     day.time-=run.time;
@@ -380,6 +403,7 @@ function command(action,value) {
       break;
     case 'arena': mainMenu(); show('arena',panels.arenaPanel(profile,input.touch)); break;
     case 'solo': case 'duel': startMatch(action==='duel'); break;
+    case 'rush': startRush(); break;
     case 'ring-resume': resumeMatch(); break;
     case 'ring-retry': startMatch(match.duo); break;
     case 'daily': mainMenu(); showDaily(); break;
@@ -451,6 +475,7 @@ function frame(now) {
     sound.tick();
     if(run.finished && (transition-=dt)<=0) {
       if(mode==='demo') stopDemo();
+      else if(rush && !run.hearts) endRush();
       else quiz();
     }
   }
