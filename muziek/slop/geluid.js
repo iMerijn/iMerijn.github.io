@@ -153,3 +153,33 @@ Slopify.module('roulette', S => {
     }
     S.functie({ id: 'roulette', groep: 'chaos', emoji: '🎡', naam: 'Sloproulette', uitleg: 'Willekeurig nummer, effect en startpunt', open: draai });
 });
+
+// ══ slaaptimer ══
+Slopify.module('slaaptimer', S => {
+    let eind = 0, klok = null, toeter = null;
+    const stop = () => { clearInterval(klok); clearTimeout(toeter); klok = toeter = null; eind = 0; S.zetDemping(1); };
+    function tik() {
+        const rest = eind - Date.now();
+        if (rest > 0) return S.zetDemping(Math.min(1, rest / 60000));      // laatste minuut steeds zachter
+        clearInterval(klok); klok = null;
+        const speelde = S.speelt();
+        S.audio.pause(); S.zetDemping(1);
+        if (!speelde || S.aanHetWerk) return stop();
+        toeter = setTimeout(() => { stop(); if (S.aanHetWerk) return; S.klank('luchthoorn'); S.toast('📯 GOEDEMORGEN. Je was bijna weg.'); S.tel('gewekt'); }, 8000);
+    }
+    function toon() {
+        const loopt = !!(klok || toeter);
+        S.venster({ titel: '😴 Averechtse slaaptimer', onder: 'Laat je zachtjes in slaap vallen. Acht seconden na het laatste geluid volgt de luchthoorn.',
+            html: loopt ? `<p class="k-midden">Hij loopt. Nog ${S.meervoud(Math.max(1, Math.ceil((eind - Date.now()) / 60000)), 'minuut', 'minuten')} rust.</p>
+                    <div class="voet"><button class="btn-rainbow-border rainbow-border" data-k="stop">Stop, ik wil echt slapen</button></div>`
+                : `<div class="k-keuzes">${[1, 5, 15, 30].map(m => `<button data-k="${m}">${S.meervoud(m, 'minuut', 'minuten')}</button>`).join('')}</div>
+                    <p class="tip k-midden">De luchthoorn is nooit harder dan je volumeknop. Koptelefoon op? Zet hem dan zachter.</p>`,
+            klik(k) {
+                stop();
+                if (k !== 'stop') { S.klankKlok(); eind = Date.now() + k * 60000; klok = setInterval(tik, 1000); }
+                S.sluitVenster();
+                S.toast(k === 'stop' ? 'Timer uit. Welterusten.' : 'Timer loopt. Slaap lekker, voor zolang het duurt.');
+            } });
+    }
+    S.functie({ id: 'slaaptimer', groep: 'chaos', emoji: '😴', naam: 'Averechtse slaaptimer', uitleg: 'Sust je in slaap en maakt je dan wakker', open: toon });
+});
