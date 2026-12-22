@@ -83,3 +83,40 @@ Slopify.module('klavier', S => {
     } });
     S.$('podium').querySelector('.podium-kop [data-actie="effecten"]').insertAdjacentHTML('beforebegin', '<button class="site-btn" data-actie="k-klavier">🎹 Klavier</button>');
 });
+
+// ══ drop ══
+Slopify.module('drop', S => {
+    let bezig = false;
+    const groot = tekst => {
+        const e = document.createElement('div');
+        e.className = 'k-groot'; e.textContent = tekst; e.setAttribute('role', 'status');
+        (S.$$('dialog[open]').pop() || document.body).appendChild(e);
+        setTimeout(() => e.remove(), 900);
+    };
+    async function drop() {
+        if (bezig) return;
+        if (!S.speelt()) return S.toast('Zet eerst iets op. Een drop zonder muziek is gewoon vallen.');
+        bezig = true;
+        if ($open()) S.sluitVenster();
+        const wacht = ms => new Promise(ok => setTimeout(ok, ms));
+        const nummer = S.huidig, tempo = S.audio.playbackRate, voor = S.effect;
+        const door = () => S.huidig === nummer && S.speelt() && !S.aanHetWerk;
+        for (let i = 0; i < 12 && door(); i++) {           // drie seconden spanning
+            if (i % 4 === 0) { groot(3 - i / 4); S.klank('tik'); }
+            S.zetDemping(1 - i * 0.075);
+            S.audio.playbackRate = tempo * (1 + i * 0.012);
+            await wacht(250);
+        }
+        S.zetDemping(1);
+        if (S.huidig === nummer) S.audio.playbackRate = tempo;
+        if (door()) {
+            S.klank('boem'); groot('BOEM'); S.confetti(); S.tel('drop');
+            S.zetEffect('bas');
+            await wacht(9000);
+            if (S.effect === 'bas') S.zetEffect(voor);
+        }
+        bezig = false;
+    }
+    const $open = () => S.$('slopvenster').open;
+    S.functie({ id: 'drop', groep: 'chaos', emoji: '💣', naam: 'De drop', uitleg: 'Drie, twee, één, BOEM. Ook bij smartlappen', open: drop });
+});
