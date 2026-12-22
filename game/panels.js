@@ -197,13 +197,19 @@ export function victoryPanel(profile,day) {
 }
 
 export function arenaPanel(profile,touch) {
-  return title('Quote-arena')+
-    tagline('Ren onder het ontbrekende woord en spring ertegenaan. Je hebt 36 echte quotes om uit te kiezen.')+
-    '<div class="match-options">'+
-    '<button data-action="solo"><b>'+icon('bolt')+'Solo</b><span>Drie hartjes. Na elke drie goede antwoorden krijg je minder tijd. Hoe lang houd je het vol?</span>'+
-    '<small>'+(profile.soloBest?'Record · '+points(profile.soloBest)+' punten':touch?'Loop en spring met de knoppen.':'← → en spatie of A D en W')+'</small></button>'+
-    '<button data-action="duel"><b>'+icon('play')+'Kantoorduel</b><span>Speel samen op dit scherm. Mis? Dan scoort de ander. Wie het eerst vijf punten heeft, wint. Maximaal twaalf rondes.</span>'+
-    '<small>'+(touch?'Speler 1 links · Speler 2 rechts':'Speler 1 · A D W &nbsp; / &nbsp; Speler 2 · ← → ↑')+'</small></button></div>';
+  const card=(action,world,name,description,hint)=>
+    '<button data-action="'+action+'" '+banner(worlds[world])+'>'+
+    '<span class="preview"><canvas width="114" height="74" data-preview="'+action+'" aria-hidden="true"></canvas></span>'+
+    '<b>'+name+icon('right')+'</b><span>'+description+'</span><small>'+hint+'</small></button>';
+  const best=profile.rushBest;
+  return title('Arena')+'<div class="match-options">'+
+    card('solo',2,'Solo','Spring tegen het juiste woord. Na drie goede antwoorden gaat het tempo omhoog. Je hebt drie hartjes.',
+      profile.soloBest?'Record · '+points(profile.soloBest)+' punten':touch?'Lopen en springen':'← → en spatie of A D en W')+
+    card('duel',3,'Kantoorduel','Spring als eerste tegen het juiste woord. Mis? De ander scoort. Tot vijf punten of twaalf rondes.',
+      touch?'Speler 1 links · Speler 2 rechts':'1P · A D W &nbsp; / &nbsp; 2P · ← → ↑')+
+    card('rush',5,'Bazenstrijd','Versla zes bazen met drie hartjes. Maak een quote meteen goed af om een hartje terug te krijgen.',
+      best?'Record · '+best.cleared+'/6 · '+points(best.score)+' pt':'Spring of dash tegen de baas')+
+    '</div>'+tagline('36 EXIT Toys-quotes. Je scores staan los van je avontuur.');
 }
 
 export function matchPausePanel(match) {

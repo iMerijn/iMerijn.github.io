@@ -4,7 +4,7 @@ import { Run } from './run.js';
 import { playback } from './guides.js';
 import { Match } from './match.js';
 import { Rush } from './rush.js';
-import { Ring } from './ring.js';
+import { Ring, preview } from './ring.js';
 import { View } from './view.js';
 import { Hud } from './hud.js';
 import { Input } from './input.js';
@@ -117,6 +117,7 @@ function show(name,content,selector) {
   panel.dataset.mode=mode;
   panel.innerHTML=content;
   for(const canvas of panel.querySelectorAll('[data-skin]')) portrait(canvas,Number(canvas.dataset.skin));
+  for(const canvas of panel.querySelectorAll('[data-preview]')) preview(canvas,options.skin);
   if(!panel.open) panel.showModal();
   if(!options.reduced) {
     const target=panel.querySelector('.ending,.reward,[data-celebrate]');

@@ -4,9 +4,26 @@ import { icon } from './icons.js';
 import { paintTile } from './scenery.js';
 import { block, box, ink, line, sparkle } from './pixel.js';
 import { fieldWidth, floorY, padAt } from './match.js';
+import { monster } from './monsters.js';
 
 const $ = id=>document.getElementById(id);
 const colors=['#4affca','#ff9ddd'];
+
+export function preview(canvas,skin) {
+  const mode=canvas.dataset.preview;
+  const c=canvas.getContext('2d');
+  if(mode==='rush') {
+    monster(c,{id:5,hp:4,x:57,y:32,next:2,shots:[]},.3);
+  } else if(mode==='duel') {
+    cat(c,{dir:1,x:32,y:62,ground:true,vx:150,gait:1},0,0);
+    cat(c,{dir:-1,x:82,y:62,ground:true,vx:150,gait:1},3,0);
+    sparkle(c,57,25,'#ffec5d',4);
+  } else {
+    cat(c,{dir:1,x:59,y:62,vy:-30},skin,0);
+    for (const [x,y] of [[19,38],[92,22],[78,7]]) sparkle(c,x,y,'#ffea55',3);
+  }
+}
+
 export class Ring {
   constructor() {
     this.el=$('ring');
