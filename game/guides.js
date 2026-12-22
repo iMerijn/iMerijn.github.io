@@ -27,9 +27,19 @@ export const guides = [
   [[120,231,327,451,557,681,821,960,1118,1228,1360,1490,1643,1773,1869,1993,2148,2196,2358,2513,2677,2776,2904,3074,3204,3313,3520,3780],[811,1338,3531,3659,3895],[206,0,217,1,348,0,420,1,584,0,668,1,906,0,914,1,1209,0,1220,1,1727,0,1760,1,1895,0,1962,1,2789,0,2855,1,3437,-1,3496,1,3772,-1,3905,1]], // 6-4
 ];
 
+// De Bazenstrijd begint direct in de arena, met stilstaande voeten.
+export const fights = [
+  [[145,238],[155,289,415],[0,-1,42,1,212,-1,292,1,347,-1,389,1]],
+  [[91,236],[136,271,398],[0,-1,26,1,191,-1,266,1,276,-1,335,1]],
+  [[225],[138,273,400],[0,-1,42,1,193,-1,258,1]],
+  [[130,488],[146,274,401,529],[0,-1,40,1,192,-1,245,1]],
+  [[115,207,383,475],[126,396,523],[0,-1,42,1,193,-1,251,1,494,-1,525,1]],
+  [[127,394],[141,269,587],[0,-1,51,1,190,-1,233,1,506,-1,600,1]],
+];
+
 // Speel altijd af in een eigen simulatie. Dit verandert geen score of spelstand.
-export function playback(index) {
-  const [jumps, dashes, turns] = guides[index];
+export function playback(index,battleOnly=false) {
+  const [jumps, dashes, turns] = battleOnly ? fights[Math.floor(index/4)] : guides[index];
   let axis = 1, cursor = 0, frame = 0;
   return () => {
     if (frame === turns[cursor]) {
