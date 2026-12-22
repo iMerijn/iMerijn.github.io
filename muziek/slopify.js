@@ -980,6 +980,12 @@
         { id: 'telefoon',  emoji: '☎️', naam: 'In de wacht',        uitleg: 'Er zijn nog 14 wachtenden voor u', filter: ['bandpass', 1500, 1.8] },
         { id: 'zwerf',     emoji: '🪰', naam: 'Mug om je hoofd',    uitleg: 'Koptelefoon op, ogen dicht', pan: true },
         { id: 'kerk',      emoji: '⛪', naam: 'Kathedraal',         uitleg: 'Eindelijk de eer die het verdient', galm: 0.9 },
+        { id: 'water',     emoji: '🤿', naam: 'Onder water',        uitleg: 'Blub. Blub blub. Refrein. Blub', filter: ['lowpass', 480, 4], galm: 0.25, golf: true },
+        { id: 'bits',      emoji: '👾', naam: '8-bit',              uitleg: 'De AI had nog maar acht bitjes over', filter: ['highpass', 180, 0.7], trap: 5 },
+        { id: 'dronken',   emoji: '📼', naam: 'Dronken bandje',     uitleg: 'Lag een zomer op het dashboard', filter: ['lowpass', 3800, 0.7], zwalk: 0.05 },
+        { id: 'wc',        emoji: '🚽', naam: 'Achter de wc-deur',  uitleg: 'Bezet. Maar wel met akoestiek', filter: ['bandpass', 620, 0.8], galm: 0.6 },
+        { id: 'bluetooth', emoji: '🪫', naam: 'Lege bluetoothbox',  uitleg: 'Batterij 1%. Valt steeds we', bas: -8, poort: t => Math.sin(t * 1.9) + Math.sin(t * 5.3) + Math.sin(t * 11.7) < 1.35 },
+        { id: 'mute',      emoji: '🙊', naam: 'Je staat op mute',   uitleg: 'We horen je niet. Nee. Nog steeds niet', poort: t => t % 9 < 6 },
     ];
     let effect = 'normaal';
     let gx = null;                             // het geluidsnetwerk, pas gemaakt als het nodig is
@@ -995,6 +1001,8 @@
             const ctx = new Ctx({ latencyHint: 'playback' }), bron = ctx.createMediaElementSource(audio);
             const bas = ctx.createBiquadFilter(); bas.type = 'lowshelf'; bas.frequency.value = 110; bas.gain.value = 0;
             const filter = ctx.createBiquadFilter(); filter.type = 'allpass';
+            const vorm = ctx.createWaveShaper();             // trappetjes in het geluid (8-bit)
+            const poort = ctx.createGain();                  // kan dicht, voor als de box uitvalt
             const pan = ctx.createStereoPanner ? ctx.createStereoPanner() : ctx.createGain();
             const droog = ctx.createGain(), nat = ctx.createGain(); nat.gain.value = 0;
             const galm = ctx.createConvolver();
@@ -1006,9 +1014,9 @@
             const lfo = ctx.createOscillator(), lfoSterkte = ctx.createGain();
             lfo.frequency.value = 0.18; lfoSterkte.gain.value = 0;
             lfo.connect(lfoSterkte); if (pan.pan) lfoSterkte.connect(pan.pan); lfo.start();
-            bas.connect(filter); filter.connect(pan); pan.connect(droog);
+            bas.connect(vorm); vorm.connect(filter); filter.connect(pan); pan.connect(droog); rem.connect(poort);
             galm.connect(nat); droog.connect(rem); nat.connect(rem); meter.connect(ctx.destination);
-            gx = { ctx, bron, bas, filter, pan, galm, droog, nat, rem, meter, lfoSterkte, data: new Uint8Array(meter.frequencyBinCount) };
+            gx = { ctx, bron, bas, vorm, filter, poort, pan, galm, droog, nat, rem, meter, lfoSterkte, data: new Uint8Array(meter.frequencyBinCount) };
         } catch (e) { console.warn('Slopify: geen effecten mogelijk', e); }
         return gx;
     }
@@ -1024,9 +1032,9 @@
         audio.defaultPlaybackRate = audio.playbackRate = (e.tempo || 1) * extraTempo;
         if (!gx) return;
         // Alleen aansluiten wat dit effect nodig heeft. Galm is veruit het zwaarst.
-        gx.bron.disconnect(); gx.rem.disconnect();
+        gx.bron.disconnect(); gx.poort.disconnect();
         if (e.id === 'normaal') gx.bron.connect(gx.meter);
-        else { gx.bron.connect(gx.bas); gx.rem.connect(gx.meter); }
+        else { gx.bron.connect(gx.bas); gx.poort.connect(gx.meter); }
         gx.pan.disconnect(); gx.pan.connect(gx.droog);
         if (e.galm) gx.pan.connect(gx.galm);
         const t = gx.ctx.currentTime, zet = (p, v) => p.setTargetAtTime(v, t, 0.05);
@@ -1036,7 +1044,20 @@
         zet(gx.nat.gain, (e.galm || 0) * 0.6);
         zet(gx.droog.gain, 1 - (e.galm || 0) * 0.4);
         zet(gx.lfoSterkte.gain, e.pan ? 0.95 : 0);
+        zet(gx.poort.gain, 1);
+        gx.vorm.curve = e.trap ? Float32Array.from({ length: 2048 }, (_, i) => Math.round((i / 1023.5 - 1) * e.trap) / e.trap) : null;
     }
+
+    // Effecten die steeds veranderen: een zwalkend bandje, golven, een box die uitvalt
+    setInterval(() => {
+        const e = EFFECTEN.find(x => x.id === effect);
+        if (!(e.zwalk || e.golf || e.poort) || !speelt()) return;
+        const t = performance.now() / 1000;
+        if (e.zwalk) audio.playbackRate = (e.tempo || 1) * extraTempo * (1 + e.zwalk * (Math.sin(t * 2.1) + 0.5 * Math.sin(t * 5.7)));
+        if (!gx) return;
+        if (e.golf) gx.filter.frequency.setTargetAtTime(480 + 220 * Math.sin(t * 1.4), gx.ctx.currentTime, 0.1);
+        if (e.poort) gx.poort.gain.setTargetAtTime(e.poort(t) ? 1 : 0, gx.ctx.currentTime, 0.015);
+    }, 80);
 
     function tekenEffecten() {
         $('fx-lijst').innerHTML = EFFECTEN.map(e => `<button class="effect" data-effect="${e.id}" aria-pressed="${e.id === effect}">
