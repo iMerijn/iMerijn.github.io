@@ -70,6 +70,20 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
   - *Verzamelen:* slopmunten, levels, badges, een winkel waar je een steen koopt, deelplaatjes en certificaten. Main character energy.
   - *Samen:* emoji's op een moment in het nummer, topscores (alleen met bijnamen van de Quotes-pagina) en een kantoordoel.
 
+## 🎮 Quote Rush
+### [We gaan als een Jekko!](https://doetdednssechetnogwel.nl/game/)
+
+De inbox is ontploft. Rennen dus. Verzamel de gouden aanhalingstekens, ren naar de brievenbus en maak de EXIT Toys-quote af. “Grote banaan? Dat ligt aan je …”
+
+- **Avontuur** voert je door 24 levels in zes werelden. Ontwijk retourdozen, lift mee op een luchtstroom en versla Error 500. Vastgelopen? Kies **Pauze → Voorbeeld** en kijk de sprong af.
+- **Collectie** bewaart je geredde quotes, acht outfits en elf badges. Haal de drie blauwe parels en speel foutloos voor alle 72 sterren.
+- **Dagrun** geeft iedereen dezelfde drie levels, inclusief een eindbaas. Om middernacht in Nederland wisselt de route.
+- **Arena** heeft 36 echte quotes. Vestig je eigen record in Solo of spring in Kantoorduel eerder tegen het juiste woord dan je collega. In Bazenstrijd heb je drie hartjes voor alle zes bazen. Een quote meteen goed? Dan verdien je een verloren hartje terug.
+
+Loop met **← →** of **A D**, spring met **spatie** of **W** en dash met **Shift** of **X**. Je kunt in de lucht nog een keer springen. In Kantoorduel gebruikt speler 1 **A D W** en speler 2 **← → ↑**. Op je telefoon verschijnen aanraakknoppen.
+
+Het spel heeft een eigen schermvullend ontwerp en linksboven een knop terug naar het overzicht. Scores en voortgang blijven in je browser. [Lees hoe je het spel lokaal draait en test](game/README.md).
+
 ## Vrijdagmiddag
 ### vrijdag.doetdednssechetnogwel.nl: waar de werkweek eindigt en de wereldreis begint
 Laptop dicht, wereldbol open. 🌍🥪
@@ -116,6 +130,8 @@ Nerd alert, maar we respect it. 🤓
 | `quotes/index.html` | Quotes-pagina |
 | `quotes/quotes.md` | Alle quotes (de bron), gescheiden door `---` |
 | `klantparels/index.html` | Klantparels-pagina |
+| `game/` | Quote Rush, een platformspel met Canvas, Web Audio en een lokale spelstand |
+| `.github/tests/` | Speltests met Node.js. Draai `npm --prefix game test` vanaf de hoofdmap |
 | `muziek/index.html` + `slopify.js` | Slopify: de pagina en de code erachter |
 | `muziek/songtekst.js` | Leest songteksten uit bestanden, gedeeld door Slopify en Beheer |
 | `muziek/slop/` | De Slopkelder: `kelder` (basis, munten, badges), `geluid`, `spel`, `nep`, `plaatjes`, `samen` en de opmaak. Elke functie is een eigen blok met `Slopify.module()`. Gaat er één stuk, dan blijft de rest gewoon draaien |
