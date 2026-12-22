@@ -6,6 +6,12 @@ const keys = {
   KeyX: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
 };
 
+const duelKeys = {
+  KeyA:'left',KeyD:'right',KeyW:'jump',Space:'jump',
+  ArrowLeft:'twoLeft',ArrowRight:'twoRight',ArrowUp:'twoJump',
+};
+const moving = mode => ['playing','solo','duel'].includes(mode);
+
 export class Input {
   constructor(command, getMode) {
     this.command = command;
@@ -26,7 +32,7 @@ export class Input {
     },true);
     for(const button of this.buttons) {
       button.addEventListener('pointerdown', e => {
-        if (this.mode() !== 'playing') return;
+        if (!moving(this.mode())) return;
         e.preventDefault();
         button.setPointerCapture(e.pointerId);
         this.press(e.pointerId, button.dataset.hold);
@@ -53,15 +59,15 @@ export class Input {
 
   blur() {
     this.reset();
-    if (['playing','demo'].includes(this.mode())) this.command('blur');
+    if (moving(this.mode()) || this.mode()==='demo') this.command('blur');
   }
 
   keydown(e) {
     if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
     const mode = this.mode();
     const key = e.code;
-    const action = keys[key];
-    if (mode === 'playing' && action) {
+    const action = (mode==='duel'?duelKeys:keys)[key];
+    if (moving(mode) && action) {
       e.preventDefault();
       if (!e.repeat) this.press(key,action);
       return;
@@ -72,7 +78,7 @@ export class Input {
       this.command('back');
     } else if (key === 'KeyM') this.command('sound');
     else if (key === 'KeyF') this.command('full');
-    else if (key === 'KeyP' && (mode==='playing'||mode==='pause')) this.command('pause');
+    else if (key === 'KeyP' && (moving(mode)||mode==='pause'||mode==='ring-pause')) this.command('pause');
     else if (key === 'KeyR' && mode==='pause') this.command('retry');
     else if (mode==='quiz' && /^(Digit|Numpad)[1-3]$/.test(key)) this.command('answer',Number(key.at(-1))-1);
     else if (mode==='home' && (key==='Space'||key==='Enter') && !e.target.closest('button,a')) {
@@ -85,6 +91,7 @@ export class Input {
     if (this.held.get(id)===action) return;
     this.held.set(id,action);
     if (action==='jump') this.jump=true;
+    if (action==='twoJump') this.twoJump=true;
     if (action==='dash') this.dash=true;
     this.sync();
   }
@@ -97,12 +104,14 @@ export class Input {
     const held = new Set(this.held.values());
     this.axis = Number(held.has('right')) - Number(held.has('left'));
     this.hold = held.has('jump');
+    this.secondAxis = Number(held.has('twoRight'))-Number(held.has('twoLeft'));
+    this.secondHold = held.has('twoJump');
     for (const button of this.buttons) button.classList.toggle('held', held.has(button.dataset.hold));
   }
 
   reset() {
     this.held.clear();
-    this.jump = this.dash = false;
+    this.jump = this.dash = this.twoJump = false;
     this.sync();
   }
 
@@ -110,6 +119,12 @@ export class Input {
     if (!this.jump && !this.dash && !this.axis && !this.hold) return idle;
     const input = { axis:this.axis, jump:this.jump, dash:this.dash, hold:this.hold };
     this.dash = this.jump = false;
+    return input;
+  }
+
+  sampleSecond() {
+    const input={axis:this.secondAxis, hold:this.secondHold, jump:this.twoJump, dash:false};
+    this.twoJump=false;
     return input;
   }
 
@@ -135,7 +150,7 @@ export class Input {
     const tapped = action => current[action] && !this.pad[action];
     const mode = this.mode();
     if (tapped('back') || tapped('start') && mode!=='home') this.command('back');
-    else if (mode==='playing') {
+    else if (moving(mode)) {
       for (const action of ['left','right','jump','dash']) {
         if (current[action]) this.press('pad-'+action, action);
         else this.release('pad-'+action);
