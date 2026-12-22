@@ -120,3 +120,36 @@ Slopify.module('drop', S => {
     const $open = () => S.$('slopvenster').open;
     S.functie({ id: 'drop', groep: 'chaos', emoji: '💣', naam: 'De drop', uitleg: 'Drie, twee, één, BOEM. Ook bij smartlappen', open: drop });
 });
+
+// ══ roulette ══
+Slopify.module('roulette', S => {
+    function draai() {
+        const n = S.kies(S.alle());
+        if (!n) return S.toast('Er valt nog niks te gokken.');
+        const e = S.kies(S.EFFECTEN), start = Math.round((n.duur || 60) * (0.1 + Math.random() * 0.6));
+        const rol = (kop, w, i) => `<div class="rol" data-rol="${i}"><span>${kop}</span><strong>${S.esc(w)}</strong></div>`;
+        const el = S.venster({ titel: '🎡 Sloproulette', onder: 'Het lot kiest. Ruilen kan niet.',
+            html: `<div class="rollen" aria-live="polite">${rol('Nummer', '...', 0)}${rol('Effect', '...', 1)}${rol('Vanaf', '...', 2)}</div>
+                <div class="voet"><button class="btn-rainbow-border rainbow-border" data-k="nog" disabled>Nog een keer</button><button class="btn-stil" data-k="normaal">Doe maar normaal</button></div>`,
+            klik(k) { if (k === 'nog') draai(); else { S.zetEffect('normaal'); S.sluitVenster(); } },
+            sluit() { clearInterval(t); } });
+        const vak = i => el.querySelector(`[data-rol="${i}"] strong`);
+        let stap = 0;
+        const eind = [n.titel, `${e.emoji} ${e.naam}`, S.tijd(start)];
+        const rad = () => [S.kies(S.alle()).titel, S.kies(S.EFFECTEN).naam, S.tijd(Math.random() * 180)];
+        const t = setInterval(() => {
+            stap++;
+            const r = rad();
+            [0, 1, 2].forEach(i => { vak(i).textContent = S.rustig || stap >= 6 + i * 5 ? eind[i] : r[i]; });
+            if (stap < 17 && !S.rustig) { if (stap % 2) S.klank('tik'); return; }
+            clearInterval(t);
+            el.querySelector('[data-k="nog"]').disabled = false;
+            S.tel('roulette');
+            S.speel(n.id, S.hussel(S.alle()).map(x => x.id));
+            S.zetEffect(e.id);
+            const naar = () => { if (S.huidig === n) S.spoel(start); };
+            if (S.audio.readyState) naar(); else S.audio.addEventListener('loadedmetadata', naar, { once: true });
+        }, 75);
+    }
+    S.functie({ id: 'roulette', groep: 'chaos', emoji: '🎡', naam: 'Sloproulette', uitleg: 'Willekeurig nummer, effect en startpunt', open: draai });
+});
