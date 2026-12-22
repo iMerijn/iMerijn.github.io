@@ -76,7 +76,7 @@ Slopify.module('klavier', S => {
         if (b && !S.rustig) b.animate([{ transform: 'scale(0.92)' }, { transform: 'none' }], 160);
     }
     S.functie({ id: 'klavier', groep: 'chaos', emoji: '🎹', naam: 'Slopklavier', uitleg: 'Acht geluiden die elk nummer beter maken', open() {
-        S.venster({ titel: '🎹 Slopklavier', onder: 'Speelt dwars door de muziek heen. Toetsen 1 tot en met 8 werken ook.',
+        S.venster({ titel: '🎹 Slopklavier', onder: 'Speelt dwars door de muziek heen.' + (S.vinger ? '' : ' Toetsen 1 tot en met 8 werken ook.'),
             html: `<div class="k-klavier">${KNOPPEN.map((k, i) => `<button data-k="kl${i}"><b aria-hidden="true">${k[1]}</b>${k[2]}<kbd>${i + 1}</kbd></button>`).join('')}</div>`,
             klik: k => druk(+k.slice(2)),
             toets: e => { if (/^[1-8]$/.test(e.key) && !e.repeat) druk(e.key - 1); } });

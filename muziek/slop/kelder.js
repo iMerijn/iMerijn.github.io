@@ -125,7 +125,7 @@ Slopify.module('munten', S => {
     S.betaal = n => { if (S.staat.munten < n) return false; S.verdien(-n); return true; };
     S.op('zijbalk', toon);
     S.op('beurt', n => S.verdien(5, `je hield ${n.titel} vol`));
-    S.blokken.push(() => `<div class="k-blok"><span>Slopmunten</span><strong>🪙 ${S.staat.munten.toLocaleString('nl-NL')}</strong><small>Koers vandaag: € 0,00</small></div>`);
+    S.blokken.push(() => `<div class="k-blok"><span>Slopmunten</span><strong>🪙 ${S.staat.munten.toLocaleString('nl-NL')}</strong><small>Koers vandaag: €&nbsp;0,00</small></div>`);
 });
 
 // ══ levels ══

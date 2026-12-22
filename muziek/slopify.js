@@ -43,6 +43,7 @@
     const $  = id => document.getElementById(id);
     const $$ = sel => Array.from(document.querySelectorAll(sel));
     const rustig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const vinger = window.matchMedia('(pointer: coarse)').matches;
     const kies = lijst => lijst[Math.floor(Math.random() * lijst.length)];
     const klem = (n, min, max) => Math.min(max, Math.max(min, n));
 
@@ -1541,7 +1542,7 @@
     async function deel(id, vanaf) {
         meld('deel', id);
         const n = vind(id), url = `${location.origin}/muziek/#/nummer/${encodeURIComponent(id)}${vanaf ? '?t=' + Math.floor(vanaf) : ''}`;
-        if (navigator.share && window.matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: `${n.titel} op Slopify`, url }); } catch (e) {} }
+        if (navigator.share && vinger) { try { await navigator.share({ title: `${n.titel} op Slopify`, url }); } catch (e) {} }
         else kopieer(url, vanaf ? `Link gekopieerd, vanaf ${tijd(vanaf)}. Dat is het stuk dat ze moeten horen.` : 'Link gekopieerd. Stuur hem naar iemand die het verdient.');
     }
 
@@ -1636,7 +1637,7 @@
         $('up-voorbeeld').hidden = true;
         $('up-voorbeeld').removeAttribute('src');
         $('up-icoon').textContent = '🎶';
-        $('up-label').textContent = 'Sleep je mp3 hierheen of klik om te kiezen';
+        $('up-label').textContent = vinger ? 'Tik om je mp3 te kiezen' : 'Sleep je mp3 hierheen of klik om te kiezen';
         $('up-artiest').value = lees('artiest', '');
         $('up-voortgang').hidden = true;
         nieuweHoes();
@@ -2079,6 +2080,7 @@
         get dias()    { return { alles: dias, nu: dia }; },
         get effect()  { return effect; },
         get herhaal() { return herhaal; },
+        vinger,
         klaar: new Promise(ok => { luisteraars.klaar = [ok]; }),
         get dj()      { return dj; },
         get aanHetWerk() { return $('werk').open; },

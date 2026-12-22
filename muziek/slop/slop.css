@@ -62,6 +62,7 @@ button.k-blok:hover, .k-kaart:hover { border-color: var(--text-muted); }
 .k-klavier button { position: relative; padding: 18px 6px 14px; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-control); font-size: 0.88rem; cursor: pointer; touch-action: manipulation; }
 .k-klavier button:hover { border-color: var(--text-muted); }
 .k-klavier b { display: block; font-size: 2rem; line-height: 1.3; }
+@media (pointer: coarse) { .k-klavier kbd { display: none; } }
 .k-klavier kbd { position: absolute; top: 5px; right: 6px; font-size: 0.68rem; color: var(--text-muted); }
 @media (max-width: 640px) { .k-klavier { grid-template-columns: repeat(2, 1fr); } }
 
@@ -136,6 +137,7 @@ button.k-boek:hover { text-decoration: underline; }
 .k-chat p { max-width: 82%; padding: 10px 14px; align-self: flex-start; background: var(--surface); border-radius: var(--radius-box); font-size: 0.93rem; line-height: 1.4; overflow-wrap: anywhere; }
 .k-chat .k-van-mij { align-self: flex-end; background: var(--text); color: var(--bg); }
 .k-snel { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+@media (max-width: 640px) { .k-snel { gap: 8px; } .k-snel button { min-height: 36px; padding: 6px 14px; border-radius: 18px; font-size: 0.85rem; } }
 .k-snel button { border: none; font-family: inherit; cursor: pointer; }
 .k-form { display: flex; gap: 8px; }
 .k-form input { flex: 1; min-width: 0; }

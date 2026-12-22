@@ -99,7 +99,7 @@ Slopify.module('playlists', S => {
         if (!ids.length) return S.toast('Er staan alleen eigen uploads op. Die blijven op dit apparaat.');
         const link = `${location.origin}/muziek/#/mix/${encodeURIComponent(l.naam)}/${ids.join(',')}`;
         S.meld('deel', l.id);
-        if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title: `${l.naam} op Slopify`, url: link }); } catch (e) {} }
+        if (navigator.share && S.vinger) { try { await navigator.share({ title: `${l.naam} op Slopify`, url: link }); } catch (e) {} }
         else S.kopieer(link, ids.length < l.ids.length ? 'Link gekopieerd. Je eigen uploads gaan niet mee.' : 'Link naar je playlist gekopieerd.');
     };
     const leesMix = rest => { const i = rest.lastIndexOf('/'); return { naam: (i > 0 ? rest.slice(0, i) : 'Mysterieuze mix').slice(0, 40), ids: [...new Set(rest.slice(i + 1).split(','))].slice(0, 200) }; };
