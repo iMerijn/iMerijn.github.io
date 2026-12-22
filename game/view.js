@@ -37,22 +37,26 @@ export class View {
     this.raised = Math.round((this.h-360) * .46);
   }
 
-  load(run, options, ghost) {
-    this.run = run;
-    this.theme = worlds[run.level.world];
-    this.options = options;
-    this.ghost = ghost;
+  prepare(theme) {
     // De lucht blijft zichtbaar tijdens de download en bij een netwerkfout.
     // Laat bij een wissel nooit de afbeelding van de vorige wereld staan.
     const image=this.backdrop;
-    const src='./art/'+this.theme.id+'.webp';
-    image.parentElement.dataset.world=this.theme.id;
-    image.parentElement.style.backgroundColor=this.theme.sky;
+    const src='./art/'+theme.id+'.webp';
+    image.parentElement.dataset.world=theme.id;
+    image.parentElement.style.backgroundColor=theme.sky;
     if(image.getAttribute('src')!==src || (image.complete && !image.naturalWidth)) {
       image.classList.remove('ready');
       image.src=src;
       if(image.complete && image.naturalWidth) image.classList.add('ready');
     }
+  }
+
+  load(run, options, ghost) {
+    this.run = run;
+    this.theme = worlds[run.level.world];
+    this.options = options;
+    this.ghost = ghost;
+    this.prepare(this.theme);
     this.blocks = run.map.tiles.map(tile => paintTile(tile,this.theme));
     this.mid = skyline(this.theme,run.level.index);
     this.cam = this.shake = this.lift = 0;

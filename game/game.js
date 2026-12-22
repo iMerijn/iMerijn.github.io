@@ -1,4 +1,4 @@
-import { levels, skins, preciseTime } from './data.js';
+import { levels, skins, worlds, preciseTime } from './data.js';
 import { STEP } from './motion.js';
 import { Run } from './run.js';
 import { playback } from './guides.js';
@@ -36,6 +36,14 @@ const active = () => mode==='playing'||mode==='demo';
 
 function setup() {
   supplyIcons();
+  // Haal alleen de eerstvolgende achtergrond op als de speler werkelijk
+  // naar de startknop gaat. De arena en dagrun hebben een eigen route.
+  const play=home.querySelector('[data-action="play"]');
+  const prepare=()=>{
+    if(!stage.hidden || navigator.connection?.saveData) return;
+    view.prepare(worlds[levels[profile.next].world]);
+  };
+  for(const event of ['pointerenter','focus','pointerdown']) play.addEventListener(event,prepare);
   for(let i=0;i<34;i++) {
     const s = document.createElement('b');
     s.style.cssText='left:'+(i*109.3%99)+'%;top:'+(i*23.4%71)+'%;--size:'+(2+i%4)+'px;--speed:'+(2+i%5)+'s;--delay:-'+(i*.47)+'s';
