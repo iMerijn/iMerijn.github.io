@@ -256,9 +256,45 @@
         return { soort: 'home' };
     }
 
-    function begroeting() {
+    // ── Begroeting: elk bezoek een andere ────────────────────────────────────
+    // Een opening plus een bijnaam. Veel ervan komt van de Quotes-pagina. Iets
+    // toevoegen? Zet het er gewoon bij. {x} is de plek voor de bijnaam.
+    const DAGDEEL = '';                        // leeg = Goedemorgen, Goedemiddag, ...
+    const OPENINGEN = [DAGDEEL, DAGDEEL, DAGDEEL, DAGDEEL, DAGDEEL,
+        'Hi {x},', 'Yusu, {x}', 'Aha oke, {x}', 'Spannend, {x}!', 'Happy larping, {x}!', 'Think before you larp, {x}',
+        'Keep on pushing, {x}! 🚀', 'Thanks for touching base, {x}', 'Met groene groet, {x}', 'Houston, we hebben een {x}',
+        'Even inchecken, {x}', 'Even intunen, {x}', 'Ben je daar weer, {x}?'];
+    const BIJNAMEN = [
+        // van de Quotes-pagina
+        'tech-wizard', 'larper', 'mister GitHub', 'Valentino Rossi', 'marathonloper', 'enthousiaste jonge hond', 'detective',
+        'grote banaan', 'Api-rots', 'D·L·A’er', 'Personal Commercial Advisor', 'Product Data Automation Specialist',
+        'multifunctioneel instrument', 'badslipper met stalen neus', 'wandelende customer journey', 'data driven kanjer',
+        'prime example', 'bijzonder karakter', 'loyale hond', 'key meeting',
+        // huisgemaakt
+        'slopkop', 'slopliefhebber', 'smaakvolle ziel', 'prompt-engineer', 'gebruiker nummer 1',
+    ];
+
+    // Trekt een kaart van een geschudde stapel, zodat alles aan de beurt komt voordat
+    // er iets terugkomt. De stapel blijft bewaard tussen bezoeken.
+    function trek(naam, kaarten) {
+        let stapel = lees(naam, []);
+        stapel = Array.isArray(stapel) ? stapel.filter(k => kaarten.includes(k)) : [];
+        if (!stapel.length) {
+            const vorige = lees(naam + '_vorige', null);
+            stapel = hussel(kaarten);
+            if (stapel[stapel.length - 1] === vorige) stapel.reverse();
+        }
+        const kaart = stapel.pop();
+        bewaar(naam, stapel);
+        bewaar(naam + '_vorige', kaart);
+        return kaart;
+    }
+
+    let groet = '';
+    function nieuweGroet() {
         const u = new Date().getHours();
-        return u < 6 ? 'Ga slapen, slopkop' : u < 12 ? 'Goedemorgen, slopkop' : u < 18 ? 'Goedemiddag, slopkop' : 'Goedenavond, slopkop';
+        const dagdeel = (u < 6 ? 'Ga slapen' : u < 12 ? 'Goedemorgen' : u < 18 ? 'Goedemiddag' : 'Goedenavond') + ', {x}';
+        groet = (trek('openingen', OPENINGEN) || dagdeel).replace('{x}', () => trek('bijnamen', BIJNAMEN));
     }
 
     const lijstHoes = l => `<div class="lijst-hoes" style="background:${verloop(l.id + 'slop')}" aria-hidden="true">${l.emoji}</div>`;
@@ -325,7 +361,7 @@
         $('inhoud').innerHTML = `
             <div class="hero">
                 <div>
-                    <h1>${begroeting()}</h1>
+                    <h1>${esc(groet)}</h1>
                     <p class="hero-sub">Zelfgemaakte AI-muziek. Er kwam geen artiest aan te pas, en dat hoor je.</p>
                     <div class="knoppenrij">
                         <button class="btn-rainbow-border rainbow-border" data-actie="upload">🎤 Upload je slop</button>
@@ -1453,7 +1489,7 @@
         else if (toets === 't') { if ($('podium').open) $('podium').close(); else openPodium(); }
     });
 
-    window.addEventListener('hashchange', () => { teken(); window.scrollTo(0, 0); });
+    window.addEventListener('hashchange', () => { if (route().soort === 'home') nieuweGroet(); teken(); window.scrollTo(0, 0); });
 
     // Nieuw nummer goedgekeurd terwijl het tabblad openstond? Dan verschijnt het vanzelf.
     document.addEventListener('visibilitychange', async () => {
@@ -1471,6 +1507,7 @@
         toonStanden();
         toonSpeelstand();
         pasEffectToe();
+        nieuweGroet();
         let fout = false;
         try { await laadOnline(); } catch (e) { fout = true; console.error(e); }
         await laadLokaal();

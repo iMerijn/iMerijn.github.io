@@ -52,6 +52,7 @@ It's giving onvergetelijk.
 ### doetdednssechetnogwel.nl/muziek: AI-muziek waar niemand om vroeg
 Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood classics.
 - **🎤 Uploaden:** Audio (max 20 MB) of video (max 50 MB, die van Gemini werken ook). Jij hoort hem meteen, de rest na goedkeuring. Liever geheim houden? "Alleen voor mezelf". Your secret is safe.
+- **👋 Begroeting:** Elk bezoek een andere, met bijnamen van de Quotes-pagina. Lowkey vereerd.
 - **🎙️ Karaoke:** De tekst loopt mee. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Of lever hem aan als `.txt`, `.lrc` of `.srt`. Zit er ondertiteling in je video, dan staat de tekst er al.
 - **🎛️ Slopknoppen:** Eekhoorn, slowed + reverb, feest bij de buren, kathedraal en meer. Voor als het origineel nog niet erg genoeg is.
 - **❤️ Hartjes en luisterbeurten:** Een beurt telt na 20 seconden. Daarvoor was het een ongelukje.
