@@ -243,9 +243,10 @@ Slopify.module('wachtrij', S => {
     let open = false;
     function toon() {
         const nu = S.huidig, straks = S.hierna().map(S.vind), max = 60;
-        const einde = { een: 'Dit nummer staat op herhalen, dus de rest wacht nog even. Heel lang even.', alles: 'Daarna begint alles weer opnieuw.', uit: 'Daarna is het stil. Geniet ervan.' }[S.herhaal];
+        const einde = S.stopNa ? 'Na dit nummer stopt de muziek, dus dit komt pas als je zelf verdergaat.' : { een: 'Dit nummer staat op herhalen, dus de rest wacht nog even. Heel lang even.', alles: 'Daarna begint alles weer opnieuw.', uit: 'Daarna is het stil. Geniet ervan.' }[S.herhaal];
         S.venster({ titel: '🗒️ Wachtrij', onder: nu ? '' : 'Er speelt niks, dus er wacht ook niks.',
             html: !nu ? '' : `<div class="b-nu">${naam(nu)}</div>
+                <button class="btn-stil b-stop" data-k="stop" aria-pressed="${S.stopNa}">😴 Stoppen na dit nummer${S.stopNa ? ': aan ✅' : ''}</button>
                 <h3>Hierna</h3>
                 ${straks.length ? `<ol class="b-rij">${straks.slice(0, max).map((n, i) => `<li>
                     <button class="b-speel" data-k="s${i}" aria-label="Nu spelen: ${esc(n.titel)}">${naam(n)}</button>
@@ -257,7 +258,8 @@ Slopify.module('wachtrij', S => {
             klik(k) {
                 const ids = S.hierna(), i = +k.slice(1);
                 if (k === 'bewaar') return S.nieuweLijst([nu.id].concat(ids));
-                if (k === 'leeg') S.zetHierna([]);
+                if (k === 'stop') S.zetStopNa(!S.stopNa);
+                else if (k === 'leeg') S.zetHierna([]);
                 else if (k[0] === 's') S.speel(ids[i]);
                 else if (k[0] === 'w') { ids.splice(i, 1); S.zetHierna(ids); }
                 else if (k[0] === 'o') { ids.splice(i - 1, 0, ids.splice(i, 1)[0]); S.zetHierna(ids); }

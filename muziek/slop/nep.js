@@ -12,6 +12,8 @@ Slopify.module('radio', S => {
     const SOORT = [['jingle', JINGLES], ['nieuws', NIEUWS], ['files', FILES], ['weer', WEER]];
 
     const volgende = () => {
+        const [straks] = S.hierna();           // staat er iets in de wachtrij, dan gaat dat voor
+        if (straks) return S.speel(straks);
         const lijst = S.online.filter(n => !S.huidig || n.id !== S.huidig.id);
         const n = kies(lijst.length ? lijst : S.online);
         if (n) S.speel(n.id, S.hussel(S.online.map(x => x.id)));

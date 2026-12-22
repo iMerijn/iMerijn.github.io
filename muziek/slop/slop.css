@@ -6,7 +6,7 @@
 .k-kop { margin-bottom: 24px; }
 .k-kop h1 { font-size: 2.5rem; line-height: 1.15; margin-bottom: 8px; }
 .k-link { color: inherit; }
-.k-blokken { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 36px; }
+.k-blokken { display: grid; grid-auto-flow: dense; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; margin-bottom: 36px; }
 .k-blokken:empty { display: none; }
 .k-blok { display: flex; flex-direction: column; gap: 4px; padding: 16px; text-align: left; font-size: 1rem; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-box); }
 button.k-blok { cursor: pointer; }

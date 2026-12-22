@@ -38,13 +38,14 @@ self.addEventListener('fetch', e => {
     }
     if (!hoortErbij(u)) return;
     e.respondWith((async () => {
-        const uitCache = () => caches.open(SCHIL).then(c => c.match(v, { ignoreSearch: true }));
+        const uitCache = losjes => caches.open(SCHIL).then(c => c.match(v, { ignoreSearch: losjes }));
         const net = fetch(v).then(r => {
             if (r.ok && r.type === 'basic') { const kopie = r.clone(); e.waitUntil(bewaar(v.mode === 'navigate' ? u.pathname : v, kopie).catch(() => {})); }
             return r;
         });
-        const traag = new Promise(ok => setTimeout(ok, 6000)).then(uitCache).then(x => x || net);
+        // Traag internet: scripts alleen uit de cache als het precies deze versie is, anders past oud niet bij nieuw
+        const traag = new Promise(ok => setTimeout(ok, 6000)).then(() => uitCache(!u.searchParams.has('v'))).then(x => x || net);
         try { return await Promise.race([net, traag]); }
-        catch (fout) { const x = await uitCache(); if (x) return x; throw fout; }
+        catch (fout) { const x = await uitCache(true); if (x) return x; throw fout; }
     })());
 });

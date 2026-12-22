@@ -35,11 +35,11 @@
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎧</text></svg>">
 
     <!-- Firebase (zelfde database als Quotes) -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
 
     <!-- Cloudinary-config (gegenereerd door CI, zelfde als Klantparels) -->
-    <script src="/klantparels/config.js"></script>
+    <script defer src="/klantparels/config.js"></script>
 
     <style>
         /* Kleuren komen uit /assets/base.css */
@@ -726,6 +726,12 @@
         .karaoke .stilte i:nth-child(3) { --i: 2; }
         .karaoke .zonder-tijd button { opacity: 0.85; font-size: 1.2rem; font-weight: 400; }
 
+        /* Volledig scherm: leesbaar vanaf de bank */
+        @media (min-width: 900px) {
+            :fullscreen .podium-binnen { max-width: none; grid-template-columns: minmax(300px, 28vw) minmax(0, 1fr); gap: 0 5vw; padding-left: 3vw; padding-right: 3vw; }
+            :fullscreen .karaoke .tekst-lijst { font-size: clamp(2.2rem, 3.6vw, 6rem); }
+        }
+
         .burst { position: fixed; z-index: 5; font-size: 2rem; pointer-events: none; }
 
         /* ── Wrapped ── */
@@ -753,7 +759,7 @@
         .wrapped .sluit { color: #fff; }
 
         /* ── Er komt iemand aan: bewust saai, en altijd licht ── */
-        html:has(dialog.werk[open]) { overflow: hidden; scrollbar-gutter: auto; }
+        html:has(dialog.werk[open]), html:has(dialog.podium[open]), html:has(dialog.k-scherm[open]) { overflow: hidden; scrollbar-gutter: auto; }
         dialog.werk { width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: none; background: #fff; color: #222; font: 13px/1.3 Calibri, Arial, sans-serif; color-scheme: light; }
         .werk-binnen { height: 100%; display: flex; flex-direction: column; }
         .werk-kop { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 0 14px; background: #3f6b52; color: #fff; }
@@ -791,6 +797,8 @@
         .b-nu strong, .b-speel strong, .b-nu small, .b-speel small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
         .b-speel strong { font-weight: 400; }
         .b-nu small, .b-speel small { color: var(--text-muted); }
+        .b-stop { width: 100%; margin: 10px 0 0; }
+        .b-stop[aria-pressed="true"] { border-color: var(--text); }
         .b-klein { height: 44px; border: none; border-radius: var(--radius-control); background: none; color: var(--text-muted); font-size: 1.05rem; cursor: pointer; }
         .b-klein:hover { color: var(--text); background: var(--surface); }
         .b-klein:disabled { opacity: 0.3; cursor: default; background: none; }
@@ -874,7 +882,8 @@
             .nummer-meer { width: 40px; height: 44px; }
             .nummer .hartje { min-width: 40px; min-height: 44px; justify-content: center; }
             .nummer-titel { padding: 2px 0; }
-            .nummer-artiest a { display: inline-block; padding: 4px 0; }
+            .nummer-artiest a, .detail-kop .regel a, .k-link, .stille-link { display: inline-block; padding: 5px 0; }
+            button.k-boek { min-height: 32px; padding-left: 12px; padding-right: 12px; }
             .filters select { flex: 1 1 100%; }
             .detail-kop { grid-template-columns: minmax(0, 1fr); gap: 18px; }
             .detail-kop > img, .detail-kop > .lijst-hoes { width: 180px; height: 180px; }
@@ -902,7 +911,8 @@
             .venster { overscroll-behavior: contain; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
             .modal-handle { position: relative; }
             .modal-handle::after { content: ''; position: absolute; inset: -20px -80px; }
-            .speler .tijdlijn { position: absolute; top: -10px; left: 0; right: 0; }
+            .speler .tijdlijn { position: absolute; top: -14px; left: 0; right: 0; }
+            .speler input.balk { height: 26px; }
             .speler .tijdlijn span { display: none; }
             .speler input.balk::-webkit-slider-runnable-track { border-radius: 0; height: 3px; }
             .speler input.balk::-webkit-slider-thumb { width: 10px; height: 10px; margin-top: -3px; }
@@ -916,6 +926,7 @@
             .podium-beeld { width: min(62vw, 32vh); }
             .podium-titel { margin: 14px 0 4px; }
             .podium-titel strong { font-size: 1.2rem; }
+            .podium-titel a { display: inline-block; padding: 3px 0; }
             .karaoke { margin-top: 10px; }
             .karaoke .tekst-lijst { font-size: 1.35rem; padding: 12vh 4px; }
         }
@@ -998,6 +1009,7 @@
                 <button class="site-btn" data-sluit aria-label="Verkleinen">←<span class="pod-terug"> Verkleinen</span></button>
                 <button class="site-btn" data-actie="effecten" aria-label="Slopknoppen">🎛️<span class="nav-label"> Slopknoppen</span></button>
                 <button class="site-btn" data-actie="rij" aria-label="Wachtrij">🗒️<span class="nav-label"> Wachtrij</span></button>
+                <button class="site-btn" data-actie="groot" aria-label="Volledig scherm" title="Volledig scherm (F)" hidden>📺<span class="nav-label"> Groot</span></button>
                 <button class="site-btn" data-actie="meer" aria-label="Meer opties">⋯</button>
             </div>
             <div class="podium-links">
@@ -1169,14 +1181,14 @@
             }
         } catch (e) {}
     </script>
-    <script src="/muziek/songtekst.js?v=dev"></script>
-    <script src="/muziek/slopify.js?v=dev"></script>
-    <script src="/muziek/bieb.js?v=dev"></script>
-    <script src="/muziek/slop/kelder.js?v=dev"></script>
-    <script src="/muziek/slop/geluid.js?v=dev"></script>
-    <script src="/muziek/slop/spel.js?v=dev"></script>
-    <script src="/muziek/slop/nep.js?v=dev"></script>
-    <script src="/muziek/slop/plaatjes.js?v=dev"></script>
-    <script src="/muziek/slop/samen.js?v=dev"></script>
+    <script defer src="/muziek/songtekst.js?v=dev"></script>
+    <script defer src="/muziek/slopify.js?v=dev"></script>
+    <script defer src="/muziek/bieb.js?v=dev"></script>
+    <script defer src="/muziek/slop/kelder.js?v=dev"></script>
+    <script defer src="/muziek/slop/geluid.js?v=dev"></script>
+    <script defer src="/muziek/slop/spel.js?v=dev"></script>
+    <script defer src="/muziek/slop/nep.js?v=dev"></script>
+    <script defer src="/muziek/slop/plaatjes.js?v=dev"></script>
+    <script defer src="/muziek/slop/samen.js?v=dev"></script>
 </body>
 </html>

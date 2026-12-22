@@ -264,6 +264,7 @@
         { id: 'alles',    emoji: '🔥', naam: 'Alle bangers',            uitleg: 'Kwaliteit niet gegarandeerd. Kwantiteit ook niet.', haal: () => alle().sort(nieuwsteEerst) },
         { id: 'geliked',  emoji: '❤️', naam: 'Geliefde ellende',        uitleg: 'Alles wat jij een hartje gaf. Dat blijft onder ons.', haal: () => alle().filter(n => hartjes[n.id]) },
         { id: 'uploads',  emoji: '🎤', naam: 'Mijn uploads',            uitleg: 'Jouw bijdrage aan het verval van de muziekindustrie.', haal: () => lokaal.slice().sort(nieuwsteEerst) },
+        { id: 'recent',   emoji: '👣', naam: 'Onlangs geluisterd',      uitleg: 'Het spoor dat je achterliet. Alleen jij ziet het.', haal: () => (gehoord.recent || []).map(vind).filter(Boolean) },
         { id: 'top',      emoji: '🏆', naam: 'Top 50 van kantoor',      uitleg: 'Meest beluisterd, vrijwillig of via de speaker.', haal: () => online.slice().sort((a, b) => stat(b.id, 'plays') - stat(a.id, 'plays')).slice(0, 50) },
         { id: 'vers',     emoji: '♨️', naam: 'Vers uit de magnetron',   uitleg: 'De tien nieuwste. Pas op, heet.', haal: () => alle().sort(nieuwsteEerst).slice(0, 10) },
         { id: 'meezing',  emoji: '🎙️', naam: 'Meeblèren',               uitleg: 'Nummers met songtekst. Doe de deur dicht.', haal: () => alle().filter(n => n.tekst) },
@@ -424,8 +425,11 @@
     const sleutel    = naam => naam.trim().toLowerCase();
     const vanArtiest = naam => alle().filter(n => sleutel(n.artiest) === sleutel(naam)).sort(nieuwsteEerst);
     const artiestUrl = naam => '#/artiest/' + encodeURIComponent(naam.trim());
-    const artiesten  = () => [...new Map(alle().sort(nieuwsteEerst).reverse().map(n => [sleutel(n.artiest), n.artiest.trim()])).values()]
-        .sort((a, b) => vanArtiest(b).length - vanArtiest(a).length || a.localeCompare(b, 'nl'));
+    function artiesten() {
+        const telling = new Map();             // sleutel -> [naam zoals het nieuwste nummer hem schrijft, aantal]
+        alle().sort(nieuwsteEerst).forEach(n => { const k = sleutel(n.artiest), a = telling.get(k); if (a) a[1]++; else telling.set(k, [n.artiest.trim(), 1]); });
+        return [...telling.values()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'nl')).map(a => a[0]);
+    }
     const portret    = naam => { if (fotos.has(sleutel(naam))) return fotos.get(sleutel(naam)); const k = 'artiest:' + sleutel(naam); return hoesCache[k] = hoesCache[k] || maakHoes(k); };
 
     function biografie(naam) {
@@ -645,7 +649,7 @@
             </section>` : ''}
             <div data-plek="kelder"></div>
             <footer class="voettekst">
-                <p>Sneltoetsen: <kbd>spatie</kbd> afspelen, <kbd>←</kbd> <kbd>→</kbd> 5 seconden, <kbd>N</kbd> volgende, <kbd>P</kbd> vorige, <kbd>L</kbd> hartje, <kbd>T</kbd> karaoke, <kbd>M</kbd> dempen, <kbd>Q</kbd> wachtrij, <kbd>/</kbd> zoeken. Komt er iemand aan? <kbd>Esc</kbd> of <button class="stille-link" data-actie="werk">hier</button>.</p>
+                <p>Sneltoetsen: <kbd>spatie</kbd> afspelen, <kbd>←</kbd> <kbd>→</kbd> 5 seconden, <kbd>N</kbd> volgende, <kbd>P</kbd> vorige, <kbd>L</kbd> hartje, <kbd>T</kbd> karaoke, <kbd>M</kbd> dempen, <kbd>Q</kbd> wachtrij, <kbd>F</kbd> volledig scherm, <kbd>/</kbd> zoeken. Komt er iemand aan? <kbd>Esc</kbd> of <button class="stille-link" data-actie="werk">hier</button>.</p>
                 <p style="margin-top:8px">⚠️ Deze website is absoluut niet bedoeld om iets of iemand belachelijk te maken of slecht te zetten. Voelt iemand zich er niet prettig bij, dan gaat een nummer direct offline. Slopify is een grap en heeft niks met Spotify te maken.</p>
             </footer>`;
     }
@@ -654,6 +658,7 @@
         const nummers = l.haal();
         const duur = nummers.reduce((s, n) => s + n.duur, 0);
         const leeg = {
+            recent: 'Je hebt nog niks uitgeluisterd. Een beurt telt na 20 seconden, dus je kunt nog weg.',
             geliked: 'Nog geen hartjes uitgedeeld. Je smaak is in orde, of je hart is koud.',
             uploads: 'Je hebt nog niks geüpload. Dat is netjes, maar daar kom je hier niet ver mee.<br><button class="btn-rainbow-border rainbow-border" data-actie="upload">🎤 Upload je slop</button>',
         }[l.id] || 'Hier is nog niks. Heerlijk rustig.';
@@ -996,7 +1001,12 @@
         return ids.includes(id) ? ids : [id].concat(ids);
     }
 
-    audio.addEventListener('ended', () => { meld('einde', huidig); if (!tussenstuk || !tussenstuk()) verder(1, true); });
+    let stopNa = false;                        // stoppen na dit nummer
+    audio.addEventListener('ended', () => {
+        meld('einde', huidig);
+        if (stopNa) { stopNa = false; meld('rij'); toast('Klaar voor vandaag. Goed gedaan, van ons allebei.'); return; }
+        if (!tussenstuk || !tussenstuk()) verder(1, true);
+    });
     audio.addEventListener('error', () => {
         if (huidig && audio.error && licht(huidig.audio) !== huidig.audio && !zonderLicht.has(huidig.audio)) {
             zonderLicht.add(huidig.audio);
@@ -1021,6 +1031,7 @@
         if (!geteld && beluisterd >= Math.min(20, duur() / 2)) {
             geteld = true;
             gehoord.keer[huidig.id] = (gehoord.keer[huidig.id] || 0) + 1;
+            gehoord.recent = [huidig.id, ...(gehoord.recent || []).filter(x => x !== huidig.id)].slice(0, 50);
             const uur = new Date().getHours();
             gehoord.uren[uur] = (gehoord.uren[uur] || 0) + 1;
             if (!huidig.eigen) telBij(huidig.id, 'plays', 1);
@@ -1418,6 +1429,17 @@
         d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-sluit]')) d.close(); });
     });
     $('podium').addEventListener('close', toonSpeelstand);
+
+    // Karaoke op een tv of beamer: het hele scherm, met grote letters
+    const kanGroot = !!document.fullscreenEnabled && !window.matchMedia('(pointer: coarse)').matches;
+    function zetGroot(aan) {
+        if (!kanGroot || aan === !!document.fullscreenElement) return;
+        if (aan) openPodium();
+        (aan ? document.documentElement.requestFullscreen({ navigationUI: 'hide' }) : document.exitFullscreen()).catch(() => toast('Volledig scherm mocht niet van je browser.'));
+    }
+    $$('[data-actie="groot"]').forEach(b => { b.hidden = !kanGroot; });
+    $('podium').addEventListener('close', () => zetGroot(false));
+    document.addEventListener('fullscreenchange', () => { zelfGescrold = 0; volgTekst(true); });
 
     function openPodium() {
         if (!huidig) { wissel(); if (!huidig) return; }
@@ -1912,6 +1934,7 @@
     const ACTIES = {
         werk: aanHetWerk, wissel, podium: openPodium, premium: openPremium, wrapped: openWrapped, upload: openUpload,
         vorige: () => verder(-1), volgende: () => verder(1),
+        groot: () => zetGroot(!document.fullscreenElement),
         shuffle() {
             shuffle = !shuffle; bewaar('shuffle', shuffle);
             if (huidig && shuffle) wachtrij = [huidig.id].concat(hussel(wachtrij.filter(x => x !== huidig.id)));
@@ -2015,6 +2038,7 @@
         else if (toets === 'l' && huidig) hart(huidig.id);
         else if (toets === 'm') ACTIES.demp();
         else if (toets === 'q' && ACTIES.rij) ACTIES.rij();
+        else if (toets === 'f') ACTIES.groot();
         else if (toets === '/') { e.preventDefault(); ACTIES.zoek(); }
         else if (toets === 't') { if ($('podium').open) $('podium').close(); else openPodium(); }
     });
@@ -2080,6 +2104,8 @@
         get dias()    { return { alles: dias, nu: dia }; },
         get effect()  { return effect; },
         get herhaal() { return herhaal; },
+        get stopNa()  { return stopNa; },
+        zetStopNa(v)  { stopNa = v; meld('rij'); },
         vinger,
         klaar: new Promise(ok => { luisteraars.klaar = [ok]; }),
         get dj()      { return dj; },

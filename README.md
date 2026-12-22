@@ -53,13 +53,14 @@ It's giving onvergetelijk.
 Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood classics.
 - **🎤 Uploaden:** Alleen mp3 (max 20 MB), dus geen video's per ongeluk. Jij hoort hem meteen, de rest na goedkeuring. Liever geheim houden? "Alleen voor mezelf". Your secret is safe.
 - **👋 Begroeting:** Elk bezoek een andere, met bijnamen van de Quotes-pagina. Lowkey vereerd.
-- **🗒️ Wachtrij en ⋯-menu:** Zet een nummer hierna, schuif, gooi eruit. Morgen gaat hij verder waar je was. Elephant memory.
+- **🗒️ Wachtrij en ⋯-menu:** Zet een nummer hierna, schuif, gooi eruit. Morgen gaat hij verder waar je was. Elephant memory. Of laat hem stoppen na dit nummer, zonder luchthoorn.
 - **📼 Eigen playlists:** Maak ze, hussel ze en deel ze met één link. De ander kan hem bewaren. Mixtape era is back.
 - **🔎 Zoeken:** Ook in de songteksten. Tik op de gevonden regel en je zit er meteen middenin.
+- **👣 Onlangs geluisterd:** Alles wat je hebt uitgezeten, op volgorde. Alleen jij ziet het.
 - **📍 Moment delen:** Een link die begint bij precies dat ene stuk. Je weet welk stuk.
 - **📥 Offline:** Bewaar een nummer of een hele playlist en luister in de trein. Zet Slopify op je beginscherm en hij doet alsof hij een app is.
 - **📱 Vegen op je telefoon:** Links en rechts voor een ander nummer, omhoog voor het grote scherm, omlaag om te sluiten.
-- **🎙️ Karaoke:** De tekst loopt mee, met drie stippen als je even adem mag halen. Je scherm blijft aan. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Of lever hem aan als `.txt`, `.lrc` of `.srt`.
+- **🎙️ Karaoke:** De tekst loopt mee, met drie stippen als je even adem mag halen. Je scherm blijft aan. Op een tv of beamer? Druk op `F` voor grote letters. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Of lever hem aan als `.txt`, `.lrc` of `.srt`.
 - **🦻 Meeschrijvende AI:** Geen songtekst aangeleverd? Dan luistert een AI mee en schrijft hem uit, met tijden voor de karaoke. Wel tekst maar geen tijden? Dan zet hij die erbij. Ongeveer waar, trust.
 - **🎛️ Slopknoppen:** Eekhoorn, slowed + reverb, feest bij de buren, kathedraal en meer. Voor als het origineel nog niet erg genoeg is.
 - **❤️ Hartjes en luisterbeurten:** Een beurt telt na 20 seconden. Daarvoor was het een ongelukje.
