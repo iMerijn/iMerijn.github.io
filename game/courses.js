@@ -2,8 +2,8 @@
 // hoogte in treden van 28 px. Voorvoegsels =, +, > en ~ bepalen de afstand.
 // q quote, g parel, G parel op zijpad, c checkpoint, p koffie, s springveer,
 // e envelop, d drone, x punten, l laser, k zaag, t wind, n smalle richel,
-// a/b lopende banden, r broos, v/h lift. Een punt scheidt de werelddelen niet:
-// de doorgang naar de arena of brievenbus wordt aan het einde toegevoegd.
+// a/b lopende banden, r broos, v/h lift. De doorgang naar de arena of
+// brievenbus wordt aan het einde van de route toegevoegd.
 export const routes = [
   // Daken. De eerste quote zweeft al op het startdak.
   '=0q 1g 2 1e 0c 1G 2q 1s >3g 2 1e',

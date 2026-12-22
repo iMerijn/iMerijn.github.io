@@ -168,12 +168,10 @@ export function mailbox(c, x, y, t, open) {
   block(c,light,x+17,y-69,12,6);
   if (open) {
     const dy = Math.sin(t*4)*3;
-    for (let i=0;i<2;i++) {
-      line(c,ink,x-8,y-83+dy,x,y-76+dy,6);
-      line(c,ink,x,y-76+dy,x+8,y-83+dy,6);
-      line(c,light,x-8,y-83+dy,x,y-76+dy,3);
-      line(c,light,x,y-76+dy,x+8,y-83+dy,3);
-    }
+    line(c,ink,x-8,y-83+dy,x,y-76+dy,6);
+    line(c,ink,x,y-76+dy,x+8,y-83+dy,6);
+    line(c,light,x-8,y-83+dy,x,y-76+dy,3);
+    line(c,light,x,y-76+dy,x+8,y-83+dy,3);
   }
 }
 
