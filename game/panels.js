@@ -116,22 +116,49 @@ export function helpPanel(touch) {
 }
 
 export function pausePanel(run,day) {
-  const {level}=run;
+  const {level,rush}=run;
+  const prefix=rush?'Bazenstrijd · '+(rush.cleared+1)+'/6':(day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number;
   return title('Pauze')+
-    '<div class="pause-banner" '+banner(worlds[level.world])+'>'+label((day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number)+
-    '<h3>'+level.title+'</h3></div>'+
+    '<div class="pause-banner" '+banner(worlds[level.world])+'>'+label(prefix)+
+    '<h3>'+(rush?worlds[level.world].boss:level.title)+'</h3></div>'+
     actions(button('resume','Verder spelen','play',focus))+
-    actions(button('retry','Opnieuw','reset'),button('demo','Voorbeeld','play'))+
+    actions(button('retry',rush?'Hele serie':'Opnieuw','reset'),button('demo','Voorbeeld','play'))+
     actions(button('settings','Instellingen','gear'),button('help','Uitleg','help'))+
     actions(home());
 }
 
-export function quizPanel(level,answers) {
+export function quizPanel(level,answers,rush) {
   const quiz = level.a+level.b+'<span class="blank">…</span>'+level.tail;
-  return label('Level '+level.number+' · '+level.title)+'<h2 id="dialog-title">Maak de quote af</h2>'+
+  const heading=rush?'Bazenstrijd · '+worlds[level.world].boss:'Level '+level.number+' · '+level.title;
+  const hint=rush?'Meteen goed? Dan krijg je een hartje terug als je er een mist.':'Kies het ontbrekende stukje uit de originele quote.';
+  return label(heading)+'<h2 id="dialog-title">Maak de quote af</h2>'+
     '<blockquote>'+quiz+'</blockquote><div class="answers">'+answers.map((answer,i)=>
       '<button class="pixel-btn" data-action="answer" data-value="'+i+'"><kbd>'+(i+1)+'</kbd><span>'+answer+'</span></button>'
-    ).join('')+'</div><p id="feedback" aria-live="polite">Kies het ontbrekende stukje uit de originele quote.</p>';
+    ).join('')+'</div><p id="feedback" aria-live="polite">'+hint+'</p>';
+}
+
+export function fightPanel(run,rush,result) {
+  const extra=run.wrong ? 'Deze keer geen herstel.' : run.hearts<rush.hearts ? 'Eén hartje terug!' : 'Meteen goed! Alle hartjes vol.';
+  return '<div class="reward" aria-label="'+rush.hearts+' hartjes">'+icon('heart').repeat(rush.hearts)+'</div>'+
+    label('Bazenstrijd · '+rush.cleared+' / 6')+
+    '<h2 id="dialog-title">'+worlds[run.level.world].boss+' verslagen!</h2>'+
+    '<blockquote>“'+run.level.quote+'”</blockquote>'+
+    '<div class="stats"><span>'+icon('time')+preciseTime(rush.time)+'</span><span>'+points(rush.score)+' pt</span></div>'+
+    '<p class="earned">'+extra+(result.saved?'':' Alleen deze sessie bewaard.')+'</p>'+
+    actions(button('next',rush.done?'Eindscore':'Volgende baas','play',focus))+actions(home());
+}
+
+export function rushEndPanel(rush,record) {
+  const won=rush.done;
+  const text=won?'Alle zes verslagen!':'Hartjes op!';
+  const tip=won ? rush.correct+' van de 6 quotes in één keer goed.' :
+    worlds[rush.level.world].boss+' was je te snel af. Gebruik een dash om door aanvallen heen te komen.';
+  return '<div class="pause-banner'+(won?' ending':'')+'" '+banner(worlds[won?5:rush.cleared])+'>'+
+    label('Bazenstrijd · '+rush.cleared+' / 6')+'<h2 id="dialog-title">'+text+'</h2></div>'+
+    '<p class="final-score">'+points(rush.score)+' punten</p>'+tagline(tip)+
+    (record?'<p class="personal">Beste serie · '+record.cleared+'/6 · '+points(record.score)+' pt · '+preciseTime(record.time)+'</p>':'')+
+    actions(button('rush','Nog een keer','reset',focus))+
+    actions(button('arena','Arena','bolt'),home());
 }
 
 function stats(time,score,gems,max=3) {
