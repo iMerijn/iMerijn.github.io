@@ -55,3 +55,11 @@ button.k-blok:hover, .k-kaart:hover { border-color: var(--text-muted); }
 [data-theme="dark"] .gouden-logo .logo { color: #ffd700; }
 .scheve-hoezen .nummer-hoes img, .scheve-hoezen .speler-hoes img { transform: rotate(3deg) scale(1.08); }
 .scheve-hoezen .detail-kop > img { transform: rotate(-1.5deg); }
+
+/* ══ klavier ══ */
+.k-klavier { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.k-klavier button { position: relative; padding: 18px 6px 14px; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-control); font-size: 0.88rem; cursor: pointer; touch-action: manipulation; }
+.k-klavier button:hover { border-color: var(--text-muted); }
+.k-klavier b { display: block; font-size: 2rem; line-height: 1.3; }
+.k-klavier kbd { position: absolute; top: 5px; right: 6px; font-size: 0.68rem; color: var(--text-muted); }
+@media (max-width: 640px) { .k-klavier { grid-template-columns: repeat(2, 1fr); } }

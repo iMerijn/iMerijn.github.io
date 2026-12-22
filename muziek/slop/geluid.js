@@ -1,0 +1,85 @@
+// ── Afspeelchaos ─────────────────────────────────────────────────────────────
+// Alles wat met het geluid rommelt. De geluidjes worden ter plekke gemaakt met Web
+// Audio, dus er komt geen los bestand aan te pas. Zie kelder.js voor S.functie().
+
+// ══ klavier ══
+Slopify.module('klavier', S => {
+    let ctx = null, uit = null, ruis = null;
+    function klaar() {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return false;
+        if (!ctx) {
+            ctx = new Ctx();
+            uit = ctx.createGain();
+            const rem = ctx.createDynamicsCompressor();
+            uit.connect(rem); rem.connect(ctx.destination);
+            ruis = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+            const d = ruis.getChannelData(0);
+            for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+        }
+        if (ctx.state !== 'running') ctx.resume();
+        uit.gain.value = S.audio.muted ? 0 : S.$('volume').value / 100 * 0.6;      // luistert naar de volumeknop
+        return true;
+    }
+    // Toon van f naar g, begint op t, duurt d seconden
+    function toon(soort, f, g, t, d, hard, filter) {
+        const o = ctx.createOscillator(), v = ctx.createGain();
+        o.type = soort;
+        o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(g, t + d);
+        v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(hard, t + 0.012); v.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        o.connect(v); naar(v, filter);
+        o.start(t); o.stop(t + d + 0.05);
+        return o;
+    }
+    function sis(t, d, hard, filter) {
+        const b = ctx.createBufferSource(), v = ctx.createGain();
+        b.buffer = ruis; b.loop = true;
+        v.gain.setValueAtTime(0.0001, t); v.gain.exponentialRampToValueAtTime(hard, t + 0.005); v.gain.exponentialRampToValueAtTime(0.0001, t + d);
+        b.connect(v); naar(v, filter);
+        b.start(t, Math.random()); b.stop(t + d + 0.05);
+    }
+    function naar(v, filter) {
+        if (!filter) return v.connect(uit);
+        const f = ctx.createBiquadFilter(); f.type = filter[0]; f.frequency.value = filter[1]; f.Q.value = filter[2] || 1;
+        v.connect(f); f.connect(uit);
+    }
+    const KLANK = {
+        luchthoorn(t) { [[0, 0.16], [0.2, 0.16], [0.4, 0.8]].forEach(([w, d]) => [466, 471, 587].forEach(f => toon('sawtooth', f, f * 0.985, t + w, d, 0.32, ['lowpass', 3200]))); },
+        koebel(t)     { toon('square', 540, 535, t, 0.32, 0.4, ['bandpass', 1500, 0.8]); toon('square', 800, 795, t, 0.32, 0.4, ['bandpass', 1500, 0.8]); },
+        applaus(t)    { for (let i = 0; i < 70; i++) sis(t + Math.random() * 1.7, 0.05, 0.25 + Math.random() * 0.3, ['bandpass', 900 + Math.random() * 1400, 1.2]); },
+        pah(t)        { sis(t, 0.05, 0.9, ['bandpass', 1300]); [730, 1100].forEach(f => toon('sawtooth', 190, 120, t + 0.02, 0.3, 1, ['bandpass', f, 5])); },
+        sirene(t)     { for (let i = 0; i < 3; i++) { toon('triangle', 620, 1180, t + i * 0.7, 0.36, 0.5); toon('triangle', 1180, 620, t + i * 0.7 + 0.35, 0.36, 0.5); } },
+        krekels(t)    { for (let i = 0; i < 4; i++) for (let k = 0; k < 5; k++) toon('sine', 4400, 4500, t + i * 0.55 + k * 0.05, 0.035, 0.22); },
+        badeend(t)    { toon('sawtooth', 620, 1150, t, 0.1, 0.6, ['bandpass', 1500, 2]); toon('sawtooth', 1150, 540, t + 0.1, 0.16, 0.6, ['bandpass', 1500, 2]); },
+        roffel(t)     { for (let i = 0; i < 26; i++) sis(t + i * 0.045, 0.06, 0.12 + i * 0.014, ['bandpass', 1900, 0.7]); sis(t + 1.25, 0.6, 0.9, ['highpass', 3000]); toon('sine', 150, 45, t + 1.25, 0.4, 1); },
+        // niet op het klavier, wel elders gebruikt
+        boem(t)       { toon('sine', 150, 28, t, 1.3, 1); sis(t, 0.5, 0.8, ['lowpass', 900]); },
+        tik(t)        { toon('square', 1200, 1100, t, 0.05, 0.25); },
+        goed(t)       { [523, 659, 784].forEach((f, i) => toon('triangle', f, f, t + i * 0.09, 0.2, 0.5)); },
+        fout(t)       { toon('sawtooth', 220, 210, t, 0.18, 0.4, ['lowpass', 1400]); toon('sawtooth', 165, 140, t + 0.2, 0.45, 0.4, ['lowpass', 1400]); },
+        jingle(t)     { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => { toon('square', f, f, t + i * 0.12, 0.16, 0.22); toon('triangle', f / 2, f / 2, t + i * 0.12, 0.2, 0.4); }); },
+        toets(t)      { sis(t, 0.03, 0.18, ['bandpass', 1600 + Math.random() * 1800, 1.5]); },
+        printer(t)    { for (let i = 0; i < 14; i++) { toon('sawtooth', 170 + (i % 3) * 40, 160, t + i * 0.13, 0.11, 0.1, ['lowpass', 900]); sis(t + i * 0.13, 0.09, 0.07, ['highpass', 2500]); } },
+        koffie(t)     { sis(t, 2.4, 0.16, ['bandpass', 700, 0.6]); toon('sawtooth', 62, 58, t, 2.2, 0.16, ['lowpass', 260]); },
+        telefoon(t)   { for (let r = 0; r < 2; r++) for (let i = 0; i < 9; i++) toon('sine', i % 2 ? 1050 : 850, i % 2 ? 1050 : 850, t + r * 1.4 + i * 0.07, 0.07, 0.12); },
+        zucht(t)      { sis(t, 1.1, 0.13, ['bandpass', 620, 0.7]); },
+    };
+    S.klank = (naam, straks = 0) => { if (klaar()) KLANK[naam](ctx.currentTime + 0.01 + straks); };
+    S.klankKlok = () => (klaar() ? ctx : null);
+
+    const KNOPPEN = [['luchthoorn', '📯', 'Luchthoorn'], ['koebel', '🐄', 'Koebel'], ['applaus', '👏', 'Applaus'], ['pah', '🗣️', 'PAH!'],
+        ['sirene', '🚨', 'Sirene'], ['krekels', '🦗', 'Krekels'], ['badeend', '🦆', 'Badeend'], ['roffel', '🥁', 'Roffel']];
+    function druk(i) {
+        const k = KNOPPEN[i]; if (!k) return;
+        S.klank(k[0]); S.tel('klavier');
+        const b = document.querySelector(`[data-k="kl${i}"]`);
+        if (b && !S.rustig) b.animate([{ transform: 'scale(0.92)' }, { transform: 'none' }], 160);
+    }
+    S.functie({ id: 'klavier', groep: 'chaos', emoji: '🎹', naam: 'Slopklavier', uitleg: 'Acht geluiden die elk nummer beter maken', open() {
+        S.venster({ titel: '🎹 Slopklavier', onder: 'Speelt dwars door de muziek heen. Toetsen 1 tot en met 8 werken ook.',
+            html: `<div class="k-klavier">${KNOPPEN.map((k, i) => `<button data-k="kl${i}"><b aria-hidden="true">${k[1]}</b>${k[2]}<kbd>${i + 1}</kbd></button>`).join('')}</div>`,
+            klik: k => druk(+k.slice(2)),
+            toets: e => { if (/^[1-8]$/.test(e.key) && !e.repeat) druk(e.key - 1); } });
+    } });
+    S.$('podium').querySelector('.podium-kop [data-actie="effecten"]').insertAdjacentHTML('beforebegin', '<button class="site-btn" data-actie="k-klavier">🎹 Klavier</button>');
+});
