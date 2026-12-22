@@ -37,3 +37,40 @@ Slopify.module('radio', S => {
         zet(!aan);
     } });
 });
+
+// ══ scanner ══
+Slopify.module('scanner', S => {
+    const { esc, kies, hash } = S;
+    function rapport() {
+        const g = S.gehoord, keer = Object.entries(g.keer).map(([id, k]) => [S.vind(id), k]).filter(([n]) => n).sort((a, b) => b[1] - a[1]);
+        const totaal = keer.reduce((s, [, k]) => s + k, 0);
+        if (!totaal) return { cijfer: '10', oordeel: 'Je hebt nog niks geluisterd. Beter wordt je smaak niet.', regels: [] };
+        const slop = Math.round(keer.reduce((s, [n, k]) => s + n.slop * k, 0) / totaal);
+        const [top, k] = keer[0], uren = Object.entries(g.uren).sort((a, b) => b[1] - a[1])[0];
+        const min = Math.round(Object.values(g.sec).reduce((s, x) => s + x, 0) / 60);
+        const cijfer = Math.max(1, 7 - slop / 20 - k / totaal * 1.5).toFixed(1).replace('.', ',');
+        const zorg = hash(top.id + totaal) % 3;
+        return { cijfer, oordeel: ['Er is behandeling mogelijk, maar geen budget.', 'De scanner heeft om een vrije dag gevraagd.', 'Dit is geen smaak meer, dit is een patroon.'][zorg], regels: [
+            ['🫠', `${slop}% slop gemiddeld`, S.slopUitleg(slop)],
+            ['🔂', `${top.titel}: ${S.meervoud(k, 'keer', 'keer')}`, k > 4 ? 'De eerste keer was nieuwsgierigheid. De rest is keuze.' : 'Je favoriet. Dat zegt iets over je en over de rest.'],
+            ['🕰️', `Vooral rond ${uren ? uren[0] : 12}:00`, 'Je weerstand is dan kennelijk het laagst.'],
+            ['⏳', S.meervoud(min, 'minuut', 'minuten') + ' luistertijd', 'In die tijd had je ook een cursus kunnen volgen. Ook met AI gemaakt, maar toch.'],
+        ] };
+    }
+    function open() {
+        const STAPPEN = ['Trommelvliezen controleren…', 'Excuses verzamelen…', 'Vergelijken met normale mensen…', 'Resultaat verzachten…'];
+        let i = 0;
+        const klok = setInterval(() => {
+            if (++i < STAPPEN.length) { S.$('k-stap').textContent = STAPPEN[i]; S.$('k-balk').style.width = i * 25 + 15 + '%'; return; }
+            clearInterval(klok);
+            const r = rapport();
+            S.klank('goed');
+            S.venster({ titel: '🩻 Slopscanner', onder: 'Gebaseerd op wat je hier echt hebt geluisterd.', html: `<p class="k-midden k-score">${r.cijfer}<small> voor je smaak</small></p>
+                <p class="k-midden">${esc(r.oordeel)}</p><ul class="k-rijen">${r.regels.map(([e, k, t]) => `<li><b aria-hidden="true">${e}</b><span><strong>${esc(k)}</strong><small>${esc(t)}</small></span></li>`).join('')}</ul>
+                <div class="voet"><button class="btn-stil" data-k="deel">Kopieer diagnose</button></div>`,
+                klik: () => S.kopieer(`De Slopscanner gaf mijn muzieksmaak een ${r.cijfer}. ${r.oordeel}`, '🩻 Diagnose gekopieerd. Deel hem met je huisarts.') });
+        }, 650);
+        S.venster({ titel: '🩻 Slopscanner', onder: 'Blijf stil zitten. Dit doet alleen de anderen pijn.', html: '<p class="k-midden" id="k-stap" aria-live="polite">' + STAPPEN[0] + '</p><div class="meter"><i id="k-balk" style="width:10%"></i></div>', sluit: () => clearInterval(klok) });
+    }
+    S.functie({ id: 'scanner', groep: 'nep', emoji: '🩻', naam: 'Slopscanner', uitleg: 'Een keiharde diagnose van je muzieksmaak', open });
+});
