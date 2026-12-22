@@ -113,3 +113,19 @@ dialog.k-scherm { width: 100%; height: 100vh; height: 100dvh; max-width: none; m
 
 /* ══ voordracht ══ */
 .k-toneel { min-height: 6em; display: flex; align-items: center; justify-content: center; font-family: Georgia, serif; font-style: italic; }
+
+/* ══ kaartjes ══ */
+.k-aantal { display: flex; align-items: center; justify-content: center; gap: 16px; margin-bottom: 12px; }
+.k-aantal strong { min-width: 7em; text-align: center; }
+.k-aantal button { flex: none; }
+.k-aantal button:disabled { opacity: 0.4; cursor: default; }
+.k-bon { width: 100%; border-collapse: collapse; margin-bottom: 16px; font-size: 0.92rem; line-height: 1.4; }
+.k-bon td { padding: 7px 0; border-bottom: 1px solid var(--border); vertical-align: top; }
+.k-bon td:last-child { padding-left: 16px; text-align: right; font-variant-numeric: tabular-nums; }
+.k-bon tfoot td { font-weight: 700; border-bottom: none; }
+.k-ticket { padding: 20px; margin-bottom: 16px; text-align: center; border: 2px dashed var(--text-muted); border-radius: var(--radius-box); }
+.k-ticket small, .k-ticket span { display: block; color: var(--text-muted); line-height: 1.5; }
+.k-ticket strong { display: block; margin: 8px 0; font-size: 1.6rem; }
+.k-ticket p { margin-top: 10px; }
+button.k-boek { cursor: pointer; border: none; font-family: inherit; }
+button.k-boek:hover { text-decoration: underline; }

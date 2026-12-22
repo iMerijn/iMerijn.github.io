@@ -1776,7 +1776,7 @@
     window.Slopify = {
         $, $$, esc, kies, klem, hash, hussel, trek, tijd, meervoud, lees, bewaar, rustig, proef, db, IC,
         hoes, maakHoes, verloop, leesTekst, slopUitleg, artiestUrl,
-        ACTIES, PAGINAS, EFFECTEN, BIJNAMEN,
+        ACTIES, PAGINAS, EFFECTEN, BIJNAMEN, PODIA, tourdata,
         alle, vind, stat, route, teken, toast, confetti, kopieer, open, wissel, spoel, start, speelt, duur, speel, zetEffect, meld,
         audio,
         get huidig()  { return huidig; },

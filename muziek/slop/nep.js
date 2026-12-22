@@ -124,3 +124,53 @@ Slopify.module('voordracht', S => {
     }
     S.functie({ id: 'voordracht', groep: 'nep', emoji: '🎭', naam: 'Dramatische voordracht', uitleg: 'Songteksten voorgelezen alsof het poëzie is', open });
 });
+
+// ══ kaartjes ══
+Slopify.module('kaartjes', S => {
+    const { esc, hash } = S;
+    const euro = n => '€ ' + n.toFixed(2).replace('.', ',');
+    const KOSTEN = [['Servicekosten', 4.5], ['Servicekosten over de servicekosten', 2.25], ['Toeslag omdat je klikte', 1.95], ['Milieubijdrage voor het datacentrum', 3.1], ['Digitale verzending van niks', 2.5], ['Garantie dat het tegenvalt', 1]];
+    function open(naam, nr = 0) {
+        const namen = [...new Set(S.online.map(n => n.artiest.trim()))];
+        naam = naam || S.kies(namen);
+        const o = naam && S.tourdata(naam)[nr];
+        if (!o) return S.toast('Er treedt niemand op. Er is dus nog hoop.');
+        const [zaal, sub] = S.PODIA[o.zaal], datum = o.dag.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+        let aantal = 2;
+        const toon = () => {
+            const totaal = KOSTEN.reduce((s, k) => s + k[1], 0) * aantal;
+            S.venster({ titel: '🎟️ Nepkaartjes', onder: `${naam}, ${datum}, ${zaal}. ${sub}.`,
+                html: `<div class="k-aantal"><button class="btn-stil" data-k="min" aria-label="Kaartje minder" ${aantal < 2 ? 'disabled' : ''}>−</button><strong aria-live="polite">${S.meervoud(aantal, 'kaartje', 'kaartjes')}</strong><button class="btn-stil" data-k="plus" aria-label="Kaartje meer" ${aantal > 7 ? 'disabled' : ''}>+</button></div>
+                    <table class="k-bon"><tbody><tr><td>${aantal} × kaartje</td><td>${euro(0)}</td></tr>${KOSTEN.map(k => `<tr><td>${k[0]}</td><td>${euro(k[1] * aantal)}</td></tr>`).join('')}
+                    <tr><td>Korting omdat het concert niet bestaat</td><td>−${euro(totaal)}</td></tr></tbody><tfoot><tr><td>Te betalen</td><td>${euro(0)}</td></tr></tfoot></table>
+                    <div class="voet"><button class="btn-rainbow-border rainbow-border" data-k="koop">Bestel nepkaartjes</button></div>`,
+                klik(k) {
+                    if (k === 'koop') return kaart();
+                    aantal = S.klem(aantal + (k === 'plus' ? 1 : -1), 1, 8); toon();
+                    const b = document.querySelector(`[data-k="${k}"]`); if (b && !b.disabled) b.focus();
+                } });
+        };
+        const kaart = () => {
+            const h = hash(naam + zaal + datum + aantal);
+            S.klank('goed'); S.confetti();
+            S.venster({ titel: '🎟️ Je bent erbij (niet)', onder: 'Dit concert bestaat niet. Ga er dus niet heen.',
+                html: `<div class="k-ticket"><small>Nepkaartje, geldig voor niks</small><strong>${esc(naam)}</strong><span>${esc(zaal)}</span><span>${esc(datum)}</span>
+                    <p>Rij ${h % 90 + 10}, stoel: ${['zelf meenemen', 'achter de pilaar', 'bezet door een jas', 'verkeerde kant op'][h % 4]}</p></div>
+                    <div class="voet"><button class="btn-stil" data-k="deel">Nodig iemand uit</button></div>`,
+                klik: () => S.kopieer(`Ik heb ${S.meervoud(aantal, 'kaartje', 'kaartjes')} voor ${naam} op ${datum} in ${zaal}. Het concert bestaat niet, dus we kunnen allebei.`, '🎟️ Uitnodiging gekopieerd.') });
+        };
+        toon();
+    }
+    S.functie({ id: 'kaartjes', groep: 'nep', emoji: '🎟️', naam: 'Nepconcertkaartjes', uitleg: 'Nul euro, exclusief zes soorten servicekosten', open: b => open(b && b.dataset.naam, b && b.dataset.nr ? +b.dataset.nr : 0) });
+    // Op de artiestpagina is elke tourdatum te boeken
+    S.op('getekend', r => {
+        if (r.soort !== 'artiest') return;
+        const h1 = document.querySelector('#inhoud h1');
+        S.$$('#inhoud .tour .chip').forEach((c, i) => {
+            const b = document.createElement('button');
+            b.className = 'chip k-boek'; b.textContent = c.textContent; b.title = 'Bestel nepkaartjes';
+            b.dataset.actie = 'k-kaartjes'; b.dataset.naam = h1.textContent; b.dataset.nr = i;
+            c.replaceWith(b);
+        });
+    });
+});
