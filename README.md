@@ -52,7 +52,7 @@ It's giving onvergetelijk.
 ### doetdednssechetnogwel.nl/muziek: AI-muziek waar niemand om vroeg
 Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood classics.
 - **🎤 Uploaden:** Audio (max 20 MB) of video (max 50 MB, die van Gemini werken ook). Jij hoort hem meteen, de rest na goedkeuring. Liever geheim houden? "Alleen voor mezelf". Your secret is safe.
-- **🎙️ Karaoke:** De tekst loopt mee. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Zit er ondertiteling in je video, dan staat de tekst er al.
+- **🎙️ Karaoke:** De tekst loopt mee. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Of lever hem aan als `.txt`, `.lrc` of `.srt`. Zit er ondertiteling in je video, dan staat de tekst er al.
 - **🎛️ Slopknoppen:** Eekhoorn, slowed + reverb, feest bij de buren, kathedraal en meer. Voor als het origineel nog niet erg genoeg is.
 - **❤️ Hartjes en luisterbeurten:** Een beurt telt na 20 seconden. Daarvoor was het een ongelukje.
 - **🎰 Promptmachine:** Geen inspiratie? Trek aan de hendel en plak de prompt in je favoriete AI.
@@ -90,7 +90,8 @@ Log in op doetdednssechetnogwel.nl/admin met je GitHub Personal Access Token.
 
 **🎧 Slopify**
 - Voorluisteren, goedkeuren (komt automatisch in `muziek/nummers.json`) of afwijzen
-- Titel, artiest, genre, slopgehalte en songtekst bewerken
+- Hoes, titel, artiest, genre, slopgehalte en songtekst bewerken, ook vóór je goedkeurt. Glow-up inbegrepen
+- Songtekst typen, plakken of als bestand aanleveren (`.txt`, `.lrc`, `.srt` of `.vtt`)
 - Nummers offline halen
 - Luisterbeurten en hartjes resetten
 
@@ -104,6 +105,7 @@ Nerd alert, maar we respect it. 🤓
 | `quotes/quotes.md` | Alle quotes (de bron), gescheiden door `---` |
 | `klantparels/index.html` | Klantparels-pagina |
 | `muziek/index.html` + `slopify.js` | Slopify: de pagina en de code erachter |
+| `muziek/songtekst.js` | Leest songteksten uit bestanden, gedeeld door Slopify en Beheer |
 | `muziek/nummers.json` | Alle goedgekeurde nummers (de bron) |
 | `muziek/nummers/` | Audio, hoes en filmpje van nummers die in deze repo staan |
 | `overzicht/index.html` | Overzicht van alle URL's |

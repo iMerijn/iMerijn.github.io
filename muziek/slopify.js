@@ -1167,6 +1167,20 @@
         if (f) { openUpload(); kiesBestand(f); }
     });
 
+    $('up-tekst-bestand').addEventListener('change', async e => {
+        const f = e.target.files[0];
+        e.target.value = '';
+        if (!f) return;
+        try {
+            const { tekst, metTijd } = await leesSongtekstBestand(f);
+            $('up-tekst').value = tekst;
+            $('up-tekst-tip').textContent = metTijd
+                ? '✓ Songtekst met tijden geladen. De karaoke loopt mee.'
+                : '✓ Songtekst geladen. Tik hem nog mee als je wilt dat de karaoke meeloopt.';
+            upMelding('');
+        } catch (fout) { upMelding(fout.message, 'fout'); }
+    });
+
     $('up-hoes-nieuw').addEventListener('click', nieuweHoes);
     $('up-hoes-bestand').addEventListener('change', e => {
         const f = e.target.files[0];
@@ -1178,7 +1192,9 @@
         img.onload = () => {                   // vierkant en klein maken, scheelt data voor iedereen
             const c = document.createElement('canvas'), m = Math.min(img.width, img.height);
             c.width = c.height = 600;
-            c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 600, 600);
+            const x = c.getContext('2d');
+            x.fillStyle = '#ffffff'; x.fillRect(0, 0, 600, 600);      // doorzichtig plaatje: wit in plaats van zwart
+            x.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 600, 600);
             $('up-hoes').src = c.toDataURL('image/jpeg', 0.86);
             URL.revokeObjectURL(img.src);
         };

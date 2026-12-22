@@ -870,9 +870,12 @@
 
             <div class="rij">
                 <label for="up-tekst">Songtekst (voor de karaoke)</label>
-                <textarea class="veld" id="up-tekst" maxlength="10000" placeholder="Eén regel per zin"></textarea>
+                <textarea class="veld" id="up-tekst" maxlength="10000" placeholder="Typ of plak hier je songtekst, één regel per zin"></textarea>
                 <p class="tip" id="up-tekst-tip">Wil je dat de tekst meeloopt? Plak hem hierboven en tik daarna mee op de maat.</p>
-                <button type="button" class="site-btn" id="up-tikken" style="margin-top:8px">⏱️ Tekst meetikken</button>
+                <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+                    <label class="site-btn">📄 Tekstbestand kiezen<input class="verborgen-invoer" type="file" id="up-tekst-bestand" accept=".txt,.lrc,.srt,.vtt"></label>
+                    <button type="button" class="site-btn" id="up-tikken">⏱️ Tekst meetikken</button>
+                </div>
             </div>
 
             <label class="vinkje"><input type="checkbox" id="up-eigen"><span>Dit is zelfgemaakt (nou ja, door een AI), ik mag het delen en niemand wordt er verdrietig van.</span></label>
@@ -958,6 +961,7 @@
             }
         } catch (e) {}
     </script>
+    <script src="/muziek/songtekst.js?v=dev"></script>
     <script src="/muziek/slopify.js?v=dev"></script>
 </body>
 </html>

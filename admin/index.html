@@ -26,6 +26,7 @@
 
     <!-- Cloudinary config (gegenereerd door CI, zelfde als klantparels) -->
     <script src="/klantparels/config.js"></script>
+    <script src="/muziek/songtekst.js?v=dev"></script>
 
     <style>
         /* Basiskleuren komen uit /assets/base.css */
@@ -721,11 +722,28 @@
             <div class="modal-handle"></div>
             <button class="modal-close-btn" onclick="closeSongModal()">✕</button>
             <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px;text-align:center">✏️ Nummer bewerken</h2>
+            <div class="edit-field">
+                <label>Hoes</label>
+                <div style="display:flex;align-items:center;gap:14px">
+                    <img id="song-hoes" alt="Hoes van dit nummer" style="width:110px;height:110px;object-fit:cover;border-radius:var(--radius-control);background:var(--border);flex-shrink:0">
+                    <div>
+                        <button class="btn-edit" onclick="document.getElementById('song-hoes-input').click()">🖼️ Andere hoes</button>
+                        <p id="song-hoes-info" style="font-size:0.8rem;color:var(--muted);margin-top:8px;line-height:1.4"></p>
+                    </div>
+                </div>
+                <input type="file" id="song-hoes-input" accept="image/*" style="display:none" onchange="onSongHoes(event)">
+            </div>
             <div class="edit-field"><label for="song-titel">Titel <span style="color:var(--red)">*</span></label><input type="text" id="song-titel" maxlength="100"></div>
             <div class="edit-field"><label for="song-artiest">Artiest <span style="color:var(--red)">*</span></label><input type="text" id="song-artiest" maxlength="100"></div>
             <div class="edit-field"><label for="song-genre">Genre</label><input type="text" id="song-genre" maxlength="60"></div>
             <div class="edit-field"><label for="song-slop">Slopgehalte (0 t/m 100)</label><input type="number" id="song-slop" min="0" max="100"></div>
-            <div class="edit-field"><label for="song-tekst">Songtekst (met [mm:ss.xx] voor een regel loopt de karaoke mee)</label><textarea id="song-tekst" maxlength="10000" style="min-height:200px"></textarea></div>
+            <div class="edit-field">
+                <label for="song-tekst">Songtekst</label>
+                <textarea id="song-tekst" maxlength="10000" style="min-height:200px" placeholder="Typ of plak hier de songtekst, één regel per zin"></textarea>
+                <p id="song-tekst-info" style="font-size:0.8rem;color:var(--muted);margin:6px 0 8px;line-height:1.4"></p>
+                <button class="btn-edit" onclick="document.getElementById('song-tekst-input').click()">📄 Tekstbestand kiezen</button>
+                <input type="file" id="song-tekst-input" accept=".txt,.lrc,.srt,.vtt" style="display:none" onchange="onSongTekst(event)">
+            </div>
             <div class="edit-msg" id="song-msg"></div>
             <div style="display:flex;gap:10px">
                 <button class="btn-primary btn-rainbow-border rainbow-border" id="song-save-btn" onclick="saveSong()">Opslaan</button>
@@ -1412,6 +1430,8 @@
         let muziekView   = 'pending';
         let songTimer    = null;
         let songEditId   = null;
+        let songEditBron = 'online';            // 'online' (nummers.json) of 'pending' (Firebase)
+        let songHoes     = null;                // nieuw gekozen hoes, nog niet geüpload
         let nummersRij   = Promise.resolve();   // wijzigingen één voor één, anders botsen de commits
 
         async function nummersApi(opties) {
@@ -1492,6 +1512,7 @@
                 const id = escHtml(s.id);
                 const knoppen = {
                     pending:  `<button class="btn-approve" onclick="approveSong('${id}', this)">✓ Goedkeuren</button>
+                               <button class="btn-edit"    onclick="openSongModal('${id}')">✏️ Bewerken</button>
                                <button class="btn-reject"  onclick="rejectSong('${id}', this)">✗ Afwijzen</button>`,
                     rejected: `<button class="btn-approve" onclick="approveSong('${id}', this)">↩ Alsnog goedkeuren</button>`,
                     online:   `<button class="btn-edit"    onclick="openSongModal('${id}')">✏️ Bewerken</button>
@@ -1569,9 +1590,15 @@
         }
 
         function openSongModal(id) {
-            const s = songsOnline.find(x => x.id === id);
+            songEditBron = muziekView === 'online' ? 'online' : 'pending';
+            const s = (songEditBron === 'online' ? songsOnline : songsPending).find(x => x.id === id);
             if (!s) return;
             songEditId = id;
+            songHoes   = null;
+            document.getElementById('song-hoes').src = songUrl(s.cover) || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
+            document.getElementById('song-hoes-info').textContent = 'Een vierkant plaatje werkt het best, max 10 MB.';
+            document.getElementById('song-tekst-info').textContent =
+                'Staat er [mm:ss.xx] voor een regel, dan loopt de karaoke mee. Een .lrc- of .srt-bestand heeft die tijden al.';
             ['titel', 'artiest', 'genre', 'slop', 'tekst'].forEach(v => { document.getElementById(`song-${v}`).value = s[v] ?? ''; });
             document.getElementById('song-msg').style.display = 'none';
             document.getElementById('song-save-btn').disabled = false;
@@ -1586,31 +1613,96 @@
             document.body.style.overflow = '';
         }
 
-        async function saveSong() {
-            const id  = songEditId;
-            const val = v => document.getElementById(`song-${v}`).value.trim();
+        function songMelding(tekst, soort) {
             const msg = document.getElementById('song-msg');
+            msg.textContent = tekst;
+            msg.className = `edit-msg ${soort || ''}`;
+            msg.style.display = tekst ? 'block' : 'none';
+        }
+
+        // Maakt de hoes vierkant en klein (600 × 600), zelfde als bij het uploaden op Slopify
+        function onSongHoes(e) {
+            const file = e.target.files[0], id = songEditId;
+            e.target.value = '';
+            if (!file) return;
+            if (!file.type.startsWith('image/')) return songMelding('Dat is geen plaatje.', 'error');
+            if (file.size > 10 * 1024 * 1024) return songMelding('Plaatje is te groot (max 10 MB).', 'error');
+            const img = new Image();
+            img.onload = () => {
+                const c = document.createElement('canvas'), m = Math.min(img.width, img.height);
+                c.width = c.height = 600;
+                const ctx = c.getContext('2d');
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, 600, 600);              // doorzichtig plaatje: wit in plaats van zwart
+                ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 600, 600);
+                URL.revokeObjectURL(img.src);
+                if (songEditId !== id) return;             // venster is ondertussen gesloten
+                songHoes = c.toDataURL('image/jpeg', 0.88);
+                document.getElementById('song-hoes').src = songHoes;
+                document.getElementById('song-hoes-info').textContent = `Nieuw: ${file.name}. Nog wel even opslaan.`;
+                songMelding('');
+            };
+            img.onerror = () => { URL.revokeObjectURL(img.src); songMelding('Je browser kan dit plaatje niet lezen.', 'error'); };
+            img.src = URL.createObjectURL(file);
+        }
+
+        async function onSongTekst(e) {
+            const file = e.target.files[0], id = songEditId;
+            e.target.value = '';
+            if (!file) return;
+            try {
+                const { tekst, metTijd } = await leesSongtekstBestand(file);
+                if (songEditId !== id) return;
+                document.getElementById('song-tekst').value = tekst;
+                document.getElementById('song-tekst-info').textContent = metTijd
+                    ? '✓ Geladen, met tijden. De karaoke loopt mee. Nog wel even opslaan.'
+                    : '✓ Geladen, zonder tijden. De tekst staat er straks, maar loopt niet mee. Nog wel even opslaan.';
+                songMelding('');
+            } catch (fout) { songMelding(fout.message, 'error'); }
+        }
+
+        async function uploadSongHoes(dataUrl) {
+            if (typeof CONFIG === 'undefined' || !CONFIG.cloudinaryCloudName) throw new Error('Cloudinary is niet ingesteld');
+            const fd = new FormData();
+            fd.append('file', dataUrl);
+            fd.append('upload_preset', CONFIG.cloudinaryUploadPreset);
+            const resp = await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/image/upload`, { method: 'POST', body: fd });
+            if (!resp.ok) throw new Error('Hoes uploaden mislukt');
+            return (await resp.json()).secure_url;
+        }
+
+        async function saveSong() {
+            const id  = songEditId, bron = songEditBron;
+            const val = v => document.getElementById(`song-${v}`).value.trim();
             const btn = document.getElementById('song-save-btn');
-            const meld = (tekst, soort) => { msg.textContent = tekst; msg.className = `edit-msg ${soort}`; msg.style.display = 'block'; };
+            const meld = songMelding;
             if (!val('titel') || !val('artiest')) return meld('Vul een titel en artiest in.', 'error');
             const nieuw = {
                 titel: val('titel'), artiest: val('artiest'), genre: val('genre') || 'Onbestemd',
                 slop: Math.min(100, Math.max(0, Number(val('slop')) || 0)), tekst: val('tekst'),
             };
             btn.disabled = true;
+            btn.textContent = 'Bezig...';
             try {
-                await wijzigNummers(`Slopify: nummer bewerkt: "${nieuw.titel.substring(0, 50)}"`, nummers => {
+                if (songHoes) {
+                    // Lukt het opslaan hierna niet, dan hoeft de hoes niet nog eens omhoog
+                    if (songHoes.startsWith('data:')) { const url = await uploadSongHoes(songHoes); if (songEditId === id) songHoes = url; nieuw.cover = url; }
+                    else nieuw.cover = songHoes;
+                }
+                if (bron === 'pending') await rtdb.ref(`pending_songs/${id}`).update(nieuw);
+                else await wijzigNummers(`Slopify: nummer bewerkt: "${nieuw.titel.substring(0, 50)}"`, nummers => {
                     const n = nummers.find(x => x.id === id);
                     if (!n) throw new Error('Dit nummer bestaat niet meer');
                     Object.assign(n, nieuw);
                 });
-                meld('✓ Opgeslagen, over ± 1 minuut op de site', 'success');
+                meld(bron === 'pending' ? '✓ Opgeslagen. Je kunt het nummer nu goedkeuren.' : '✓ Opgeslagen, over ± 1 minuut op de site', 'success');
                 renderMuziek();
                 setTimeout(() => { if (songEditId === id) closeSongModal(); }, 1200);
             } catch (e) {
                 meld('Opslaan mislukt: ' + e.message, 'error');
                 btn.disabled = false;
             }
+            btn.textContent = 'Opslaan';
         }
 
         async function resetMuziekStats() {
