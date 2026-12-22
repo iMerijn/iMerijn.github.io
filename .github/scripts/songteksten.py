@@ -222,7 +222,7 @@ def met_tijd(t, regel):
 
 # ── Tekst uitschrijven ───────────────────────────────────────────────────────────
 _whisper = None
-VERZINSELS = re.compile(r'amara\.org|ondertitel|subtitle|tv gelderland|bedankt voor het kijken|thank(s| you) for watching|\bwww\.|abonneer|beeld en geluid|^\W*((zang|gezang|muziek|applaus|gelach|music|singing|applause)( en | and |\W)*)+$', re.I)
+VERZINSELS = re.compile(r'amara\.org|ondertitel|subtitle|tv gelderland|bedankt voor het kijken|thank(s| you) for watching|\bwww\.|abonneer|beeld en geluid|^\W*(ze zingen|hij zingt|zij zingt)\W*$|^\W*((zang|gezang|muziek|applaus|gelach|music|singing|applause)( en | and |\W)*)+$', re.I)
 
 
 def schrijf_uit(stem, n):
@@ -243,7 +243,7 @@ def schrijf_uit(stem, n):
     def luister(van, tot, **opties):
         stukken, _ = _whisper.transcribe(
             stem[int(van * 16000):int(tot * 16000)], language=taal, beam_size=5, word_timestamps=True,
-            condition_on_previous_text=False, hotwords=f'{n["titel"]}, {n["artiest"]}', **opties)
+            condition_on_previous_text=False, **opties)
         regels = []
         for s in stukken:
             if VERZINSELS.search(s.text.strip()) or s.avg_logprob < -1.2:
@@ -266,16 +266,26 @@ def schrijf_uit(stem, n):
         return uit
 
     einde = len(stem) / 16000
-    regels = luister(0, einde, hallucination_silence_threshold=2)
+    regels = luister(0, einde, hallucination_silence_threshold=2, hotwords=n['titel'])
     print(f'  eerste keer: {len(regels)} regels in het {taal}', flush=True)
-    # Whisper slaat soms een heel couplet over. Is er in een gat wel gezongen, dan nog een keer.
+    # Whisper slaat soms een heel couplet over. Is er in een gat wel gezongen, dan nog
+    # een keer, in korte stukjes die beginnen en eindigen waar het even stil is.
+    def rustpunt(rond):
+        return min((rond + d / 4 for d in range(-12, 13)), key=lambda t: float(np.mean(stem[int((t - .15) * 16000):int((t + .15) * 16000)] ** 2)))
     grenzen = [0] + [x for a, _, b, _ in regels for x in (a, b)] + [einde]
     for van, tot in zip(grenzen[::2], grenzen[1::2]):
         gezongen = sum(klinkt(t, t + 1) for t in range(int(van), int(tot)))
-        if tot - van > 9 and gezongen > 4:
-            extra = [r for r in luister(max(0, van - 0.3), min(einde, tot + 0.3), no_speech_threshold=None) if van - 0.2 <= r[0] < tot - 0.5]
-            print(f'  gat {van:.0f}-{tot:.0f} s, {gezongen} s zang: {len(extra)} regels erbij', flush=True)
-            regels += extra
+        if tot - van < 7 or gezongen < 4:
+            continue
+        knippen = [van]
+        while tot - knippen[-1] > 18:
+            knippen.append(rustpunt(knippen[-1] + 14))
+        extra = []
+        for a, b in zip(knippen, knippen[1:] + [tot]):
+            if sum(klinkt(t, t + 1) for t in range(int(a), int(b))) > 1:
+                extra += [r for r in luister(a, b, no_speech_threshold=None) if a <= r[0] < b and r[3] > 0.35]
+        print(f'  gat {van:.0f}-{tot:.0f} s, {gezongen} s zang: {len(extra)} regels erbij', flush=True)
+        regels += extra
     regels.sort(key=lambda r: r[0])
     return [(a, t) for (a, _, _, _), t in zip(regels, eensgezind(regels))], taal
 

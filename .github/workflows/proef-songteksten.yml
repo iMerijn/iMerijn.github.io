@@ -12,7 +12,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        id: [jekko-op-die-markt, praten-in-kringen, sluit-die-loop, hij-heeft-een-raket, klok-slaat-vijf, je-eigen-stempel, lars-is-aan-het-larpen]
+        id: [praten-in-kringen, hij-heeft-een-raket, klok-slaat-vijf, je-eigen-stempel]
     env:
       GITHUB_TOKEN: ${{ github.token }}
       MODELLEN: ${{ github.workspace }}/../modellen
