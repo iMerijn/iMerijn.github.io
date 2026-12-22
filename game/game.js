@@ -379,6 +379,9 @@ function command(action,value) {
     case 'ring-retry': startMatch(match.duo); break;
     case 'daily': mainMenu(); showDaily(); break;
     case 'daily-start':
+      // Na middernacht eerst het nieuwe parcours tonen. Een dagrun die al
+      // bezig is blijft onder zijn oorspronkelijke datum meetellen.
+      if(currentDay.date!==dayKey()) return showDaily();
       day={...currentDay,position:0,time:0,score:0,gems:0};
       start(day.levels[0]);
       break;

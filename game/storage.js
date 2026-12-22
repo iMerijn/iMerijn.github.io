@@ -15,16 +15,16 @@ export function dayKey(date = new Date()) {
 }
 
 export function dailyLevels(date) {
-  let seed = Number(date.replaceAll('-',''));
-  const random = n => {
-    seed = (Math.imul(seed,1664525) + 1013904223) >>> 0;
-    return Math.floor(seed / 4294967296 * n);
-  };
-  const worlds = [0,1,2,3,4,5];
-  return [0,1,2].map(i => {
-    const world = worlds.splice(random(worlds.length),1)[0];
-    return 4*world + (i===2 ? 3 : random(3));
-  });
+  // De lokale datum is al bepaald. Tel kalenderdagen zonder zomer-/wintertijd.
+  const day = Date.parse(date+'T00:00:00Z') / 86400000;
+  const block = Math.floor(day/6);
+  // Per zes dagen komt elke wereld één keer als start én als finale aan bod.
+  // Verander na elk blok de afstand tussen die twee werelden.
+  const start = day%6;
+  const end = (start+1+block%5)%6;
+  const others = [0,1,2,3,4,5].filter(w=>w!==start && w!==end);
+  const middle = others[(day+Math.floor(block/5))%4];
+  return [start*4+block%3, middle*4+(day+Math.floor(block/3))%3, end*4+3];
 }
 
 function cleanRecord(v) {

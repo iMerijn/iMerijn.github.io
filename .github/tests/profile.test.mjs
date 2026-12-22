@@ -49,3 +49,13 @@ test('Zonder opslag kan de speler deze sessie gewoon verder spelen', () => {
   assert.equal(result.saved,false);
   assert.equal(p.next,1);
 });
+
+test('De dagrun wisselt elke dag van startwereld en biedt binnen 18 dagen alle levels',()=>{
+  const routes=Array.from({length:365},(_,day)=>dailyLevels(dayKey(new Date(Date.UTC(2026,0,1+day,12)))));
+  for(let i=1;i<routes.length;i++) {
+    assert.notEqual(Math.floor(routes[i-1][0]/4),Math.floor(routes[i][0]/4));
+    assert.notEqual(routes[i-1][2],routes[i][2]);
+    assert.equal(new Set(routes[i].map(index=>Math.floor(index/4))).size,3);
+    if(i>=17) assert.equal(new Set(routes.slice(i-17,i+1).flat()).size,24);
+  }
+});
