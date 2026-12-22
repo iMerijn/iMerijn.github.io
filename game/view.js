@@ -1,0 +1,182 @@
+import { worlds } from './data.js';
+import { GHOST_FPS } from './run.js';
+import { clamp } from './motion.js';
+import { ink, block, box, line, sparkle } from './pixel.js';
+import { cat } from './cat.js';
+import { flag, glow, hazard, mailbox, pickup } from './objects.js';
+import { monster } from './monsters.js';
+import { atmosphere, paintTile, skyline, tileLayer } from './scenery.js';
+
+const bursts = {
+  land: ['#eadbfd',4], jump: ['#ffeab7',6], double: ['#b2ffff',14], dash: ['#76ffff',13],
+  wind: ['#6be8ff',9], spring: ['#58ffc9',17], quote: ['#ffd23e',24], gem: ['#54eeff',18],
+  coffee: ['#ffcc7b',12], spark: ['#ffdd65',4], flag: ['#54ffc0',16], heal: ['#ff5876',10],
+  pop: ['#fff0c8',16], block: ['#55eeff',15], hurt: ['#ff426a',17], strike: ['#fca653',26],
+  defeat: ['#ffc221',65], finish: ['#37ffc6',40],
+};
+
+export class View {
+  constructor(canvas, backdrop) {
+    this.canvas = canvas;
+    this.ctx = canvas.getContext('2d');
+    this.backdrop = backdrop;
+    this.resize();
+  }
+
+  resize() {
+    const { clientWidth: w, clientHeight: h } = this.canvas;
+    if (!w || !h) return;
+    const zoom = Math.min(h/360,w/400);
+    this.w = this.canvas.width = Math.round(w / zoom);
+    this.h = this.canvas.height = Math.round(h / zoom);
+    this.ctx.imageSmoothingEnabled = false;
+    this.raised = Math.round((this.h-360) * .46);
+  }
+
+  load(run, options, ghost) {
+    this.run = run;
+    this.theme = worlds[run.level.world];
+    this.options = options;
+    this.ghost = ghost;
+    this.backdrop.src = './art/'+this.theme.id+'.webp';
+    this.backdrop.parentElement.style.backgroundColor = this.theme.sky;
+    this.blocks = run.map.tiles.map(tile => paintTile(tile,this.theme));
+    this.mid = skyline(this.theme,run.level.index);
+    this.cam = this.shake = this.lift = 0;
+    this.fx = [];
+    this.past = [];
+    this.resize();
+  }
+
+  event(type,x,y,value) {
+    if (type==='respawn') this.cam = Math.max(0,x-this.w*.32);
+    if (this.options.reduced) return;
+    if (type==='hurt' || type==='strike') this.shake = .17;
+    if (type==='defeat') this.shake = .28;
+    if (!bursts[type]) return;
+    const [color,count] = bursts[type];
+    const small = type==='spark' || type==='land' || type==='jump';
+    for (let i=0;i<count;i++) {
+      const angle=Math.random()*Math.PI*2;
+      const speed=(small?42:134)*Math.random();
+      const life=(small?.2:.48) * (.55+Math.random());
+      this.fx.push({ x,y, vx:Math.cos(angle)*speed, vy:Math.sin(angle)*speed-34,
+        life, max:life, color:i%4 ? color : '#fffddb', size:1+Math.floor(Math.random()*(small?2:4)) });
+    }
+    if(typeof value==='string') this.fx.push({x,y,vx:0,vy:-42,life:.66,max:.66,color,text:value});
+  }
+
+  effects(c,dt) {
+    this.fx = this.fx.filter(f => (f.life -= dt)>0);
+    for(const f of this.fx) {
+      f.x+=f.vx*dt;
+      f.y+=f.vy*dt;
+      c.globalAlpha = Math.min(1,f.life/f.max*2);
+      if (f.text) {
+        c.textAlign='center';
+        c.font='bold 14px Pixel, monospace';
+        c.lineWidth=3;
+        c.strokeStyle=ink;
+        c.fillStyle=f.color;
+        c.strokeText(f.text,f.x,f.y);
+        c.fillText(f.text,f.x,f.y);
+      } else {
+        f.vy+=220*dt;
+        block(c,f.color,f.x,f.y,f.size,f.size);
+      }
+    }
+    c.globalAlpha=1;
+  }
+
+  drawPlayer(c,p,t,dt) {
+    const {skin,reduced,ghost} = this.options;
+    if (this.ghost && ghost) {
+      const n = Math.floor(this.run.t*GHOST_FPS)*3;
+      const [x,y,a] = this.ghost.slice(n,n+3);
+      if (a && Math.abs(x-p.x)>13) {
+        c.globalAlpha = .35;
+        cat(c,{ x,y,dir:Math.sign(a),dash:Math.abs(a)===3,ground:Math.abs(a)<3,
+          vx:Math.abs(a)===2?181:0,gait:t*21,vy:1 },skin,t);
+        c.globalAlpha = 1;
+        sparkle(c,x,y-50,'#ceffff',3);
+      }
+    }
+    if (p.ground) {
+      box(c,'#190e4275',p.x-15,p.y-2,32,5);
+    }
+    if (!reduced) {
+      // Afdrukken van eerdere loopstanden volgen het echte pad van de dash.
+      if (p.dash && (!this.past.length || Math.abs(this.past.at(-1).x-p.x)>7)) this.past.push({...p,life:.15});
+      this.past = this.past.filter(s=>(s.life-=dt)>0);
+      for(const s of this.past) {
+        c.globalAlpha = s.life*2;
+        cat(c,s,skin,t);
+      }
+      c.globalAlpha = 1;
+      if(p.dash) {
+        for(let i=0;i<5;i++) {
+          const y=p.y-5-i*7;
+          line(c,i%2 ? '#f5ffff':'#74fbff',p.x-p.dir*10,y,p.x-p.dir*(48+Math.sin(t*23+i)*24),y,2);
+        }
+      }
+    }
+    if(p.shield) {
+      glow(c,p.x,p.y-20,'#00e7ff',37);
+      for(let i=0;i<26;i++) {
+        const a=i/13*Math.PI+t;
+        block(c,'#c7ffff',p.x+28*Math.cos(a),p.y-21+28*Math.sin(a),2,2);
+      }
+    }
+    cat(c,p,skin,t);
+    if (!p.ground && p.jumps > 0 && !p.dash) {
+      block(c,ink,p.x-6,p.y+4,13,4);
+      block(c,'#54ffdf',p.x-5,p.y+5,11,2);
+    }
+  }
+
+  draw(dt, clock) {
+    const {p, map,boss, level} = this.run;
+    const c = this.ctx, w=this.w, h=this.h;
+    const reduced = this.options.reduced;
+    const t = reduced ? this.run.t : clock;
+    const end = Math.max(0,map.width-w);
+    const target = boss?.active && boss.hp ? map.arena+179-w/2 : p.x-w*.312;
+    this.cam += (clamp(target,0,end)-this.cam) * (1 - Math.exp(-dt*10));
+    this.cam = clamp(this.cam,0,end);
+    // Volg bij hoge sprongen alleen het bovenste deel van de baan.
+    this.lift += (Math.max(0,125-p.y-this.raised) - this.lift) * (1-Math.exp(-dt*8));
+    this.shake = Math.max(0,this.shake-dt);
+    const cam = Math.round(this.cam), top = this.raised + Math.round(this.lift);
+    this.backdrop.style.transform='translate3d('+(-12*cam/map.width).toFixed(3)+'%,0,0)';
+    c.clearRect(0,0,w,h);
+    c.save();
+    if (this.shake) c.translate(Math.round((Math.random()-.5)*this.shake*27),Math.round((Math.random()-.5)*this.shake*22));
+    c.globalAlpha = this.theme.floor==='rock' ? .61 : .71;
+    for(let i=-(Math.floor(cam*.28)%this.mid.width);i<w;i+=this.mid.width) c.drawImage(this.mid,i,top+172);
+    c.globalAlpha=1;
+    if (!reduced) atmosphere(c,level.world,w,h,cam,t);
+    c.translate(-cam,top);
+    const visible = (x,margin=54) => x>cam-margin && x<cam+w+60;
+    for(let i=0;i<map.tiles.length;i++) {
+      const tile = map.tiles[i];
+      if (visible(tile.x,tile.w+15)) tileLayer(c,tile,this.blocks[i],this.run.t);
+    }
+    for(const f of map.flags) if(visible(f.x)) flag(c,f,t);
+    if(visible(map.finish)) mailbox(c,map.finish,284,t,this.run.parts===2 && !boss?.hp);
+    for(const item of map.items) if(!item.taken && visible(item.x)) pickup(c,item,t,reduced);
+    for(const obj of map.hazards) if(!obj.dead && visible(obj.x)) hazard(c,obj,this.run.t);
+    if(boss && visible(boss.x,95)) monster(c,boss,this.run.t,reduced);
+    this.drawPlayer(c,p,t,dt);
+    this.effects(c,dt);
+    c.restore();
+    // In staande stand verdwijnt de onderkant onder de aanraakknoppen.
+    const bottom = top+300;
+    if (h>410) {
+      const grad=c.createLinearGradient(0,bottom,0,bottom+163);
+      grad.addColorStop(0,'#100d2800');
+      grad.addColorStop(1,'#100d28');
+      c.fillStyle=grad;
+      c.fillRect(0,bottom,w,h-bottom);
+    }
+  }
+}
