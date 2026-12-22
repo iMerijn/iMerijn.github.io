@@ -60,7 +60,7 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
 - **🎰 Promptmachine:** Geen inspiratie? Trek aan de hendel en plak de prompt in je favoriete AI.
 - **🎁 Wrapped:** Jouw echte cijfers, van dit apparaat. Confronterend.
 - **🤖 DJ Slop:** Praat door elke intro heen. Zoals het hoort.
-- **🎤 Artiesten:** Elke artiest krijgt vanzelf een pagina met biografie en tourdata. Volledig verzonnen, lore only. Sjonnie Slop heeft een eigen portret en kleedkamereisen. Zo. Bier.
+- **🎤 Artiesten:** Elke artiest krijgt vanzelf een pagina met biografie en tourdata. Volledig verzonnen, lore only. Sjonnie Slop heeft een echte persfoto en kleedkamereisen. Zo. Bier.
 - **📊 Er komt iemand aan:** Druk op `Esc` en je bent aan het werk. Nog een keer en je bent dat niet meer. Stealth mode.
 - **👑 Premium:** €0,00 per maand. Haalt de nepreclame weg. Verder verandert er niks.
 
@@ -94,6 +94,7 @@ Log in op doetdednssechetnogwel.nl/admin met je GitHub Personal Access Token.
 
 **🎧 Slopify**
 - Voorluisteren, goedkeuren (komt automatisch in `muziek/nummers.json`) of afwijzen
+- Profielfoto per artiest wijzigen onder 🎤 Artiesten. Voor de main character energy
 - Hoes, titel, artiest, genre, slopgehalte en songtekst bewerken, ook vóór je goedkeurt. Glow-up inbegrepen
 - Songtekst typen, plakken of als bestand aanleveren (`.txt`, `.lrc`, `.srt` of `.vtt`)
 - Songtekst leeg? Die schrijft de AI uit zodra het nummer online staat (± 5 tot 10 minuten). Klopt er iets niet, pas hem dan hier aan: jouw versie wordt nooit overschreven
@@ -113,6 +114,7 @@ Nerd alert, maar we respect it. 🤓
 | `muziek/songtekst.js` | Leest songteksten uit bestanden, gedeeld door Slopify en Beheer |
 | `.github/workflows/songteksten.yml` | Schrijft ontbrekende songteksten uit met Whisper, draait gratis op GitHub |
 | `muziek/nummers.json` | Alle goedgekeurde nummers (de bron) |
+| `muziek/artiesten.json` | Profielfoto's van artiesten, bijgewerkt door Beheer |
 | `muziek/nummers/` | Audio, hoes en filmpje van nummers die in deze repo staan |
 | `overzicht/index.html` | Overzicht van alle URL's |
 | `admin/index.html` | Beheer |

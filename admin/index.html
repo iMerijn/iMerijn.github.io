@@ -639,6 +639,9 @@
                     <button class="sub-tab"        id="muziektab-online"   onclick="switchMuziekView('online')">
                         🎧 Online <span class="tab-count" id="muziekcount-online">0</span>
                     </button>
+                    <button class="sub-tab"        id="muziektab-artiesten" onclick="switchMuziekView('artiesten')">
+                        🎤 Artiesten <span class="tab-count" id="muziekcount-artiesten">0</span>
+                    </button>
                     <button class="sub-tab"        id="muziektab-rejected" onclick="switchMuziekView('rejected')">
                         🗑 Afgekeurd <span class="tab-count" id="muziekcount-rejected">0</span>
                     </button>
@@ -647,6 +650,7 @@
 
                 <div class="debug-info" id="muziek-debug"></div>
                 <div id="muziek-list"><div class="empty-state">Laden...</div></div>
+                <input type="file" id="artiest-foto-input" accept="image/*" style="display:none" onchange="onArtiestFoto(event)">
 
                 <div class="danger-zone">
                     <h3>⚠️ Danger zone</h3>
@@ -793,6 +797,7 @@
         const GITHUB_REPO    = 'iMerijn/iMerijn.github.io';
         const QUOTES_PATH    = 'quotes/quotes.md';
         const NUMMERS_PATH   = 'muziek/nummers.json';
+        const ARTIESTEN_PATH = 'muziek/artiesten.json';
         const KP_COLLECTION  = 'klantenservice-quotes';
 
         let githubToken  = '';
@@ -1447,10 +1452,12 @@
         let songTekstWas = '';                  // de tekst zoals hij was bij het openen
         let songEditBron = 'online';            // 'online' (nummers.json) of 'pending' (Firebase)
         let songHoes     = null;                // nieuw gekozen hoes, nog niet geüpload
+        let artiesten    = {};                  // artiesten.json: profielfoto per artiest
+        let artiestKeuze = null;                // { k, data }: gekozen foto, nog niet opgeslagen
         let nummersRij   = Promise.resolve();   // wijzigingen één voor één, anders botsen de commits
 
-        async function nummersApi(opties) {
-            const resp = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${NUMMERS_PATH}`, {
+        async function bestandApi(pad, opties) {
+            const resp = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${pad}`, {
                 cache: 'no-store', ...opties,
                 headers: { Authorization: `Bearer ${githubToken}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
             });
@@ -1459,31 +1466,35 @@
             return data;
         }
 
-        async function leesNummers() {
-            const data  = await nummersApi();
+        async function leesJson(pad) {
+            const data  = await bestandApi(pad);
             const bytes = Uint8Array.from(atob(data.content.replace(/\s/g, '')), c => c.charCodeAt(0));
-            return { nummers: JSON.parse(new TextDecoder().decode(bytes)), sha: data.sha };
+            return { inhoud: JSON.parse(new TextDecoder().decode(bytes)), sha: data.sha };
         }
 
-        // Haalt de lijst op, past hem aan met `wijzig` en maakt er een commit van
-        function wijzigNummers(bericht, wijzig) {
+        // Haalt een bestand op, past het aan met `wijzig` en maakt er een commit van
+        function wijzigJson(pad, bericht, wijzig) {
             const taak = nummersRij.then(async () => {
-                const { nummers, sha } = await leesNummers();
-                const nieuw = wijzig(nummers) || nummers;
+                const { inhoud, sha } = await leesJson(pad);
+                const nieuw = wijzig(inhoud) || inhoud;
                 let binair = '';
                 new TextEncoder().encode(JSON.stringify(nieuw, null, 2) + '\n').forEach(b => { binair += String.fromCharCode(b); });
-                await nummersApi({ method: 'PUT', body: JSON.stringify({ message: bericht, content: btoa(binair), sha }) });
-                songsOnline = nieuw;
+                await bestandApi(pad, { method: 'PUT', body: JSON.stringify({ message: bericht, content: btoa(binair), sha }) });
+                return nieuw;
             });
             nummersRij = taak.catch(() => {});
             return taak;
         }
+        const wijzigNummers = (bericht, wijzig) => wijzigJson(NUMMERS_PATH, bericht, wijzig).then(n => { songsOnline = n; });
 
         function loadMuziek() {
             rtdb.ref('pending_songs').off();
             document.getElementById('muziek-debug').textContent = '';
-            leesNummers()
-                .then(r => { songsOnline = r.nummers; renderMuziek(); })
+            leesJson(ARTIESTEN_PATH)
+                .then(r => { artiesten = r.inhoud; renderMuziek(); })
+                .catch(e => { document.getElementById('muziek-debug').textContent = `⚠️ artiesten.json: ${e.message}`; });
+            leesJson(NUMMERS_PATH)
+                .then(r => { songsOnline = r.inhoud; renderMuziek(); })
                 .catch(e => { document.getElementById('muziek-debug').textContent = `⚠️ nummers.json: ${e.message}`; });
             rtdb.ref('pending_songs').on('value', snap => {
                 songsPending = [];
@@ -1502,7 +1513,7 @@
 
         function switchMuziekView(view) {
             muziekView = view;
-            ['pending', 'online', 'rejected'].forEach(v =>
+            ['pending', 'online', 'artiesten', 'rejected'].forEach(v =>
                 document.getElementById(`muziektab-${v}`).classList.toggle('active', v === view));
             renderMuziek();
         }
@@ -1518,7 +1529,11 @@
             };
             Object.keys(lijsten).forEach(k => { document.getElementById(`muziekcount-${k}`).textContent = lijsten[k].length; });
 
+            const namen = artiestNamen();
+            document.getElementById('muziekcount-artiesten').textContent = namen.size;
+
             const listEl = document.getElementById('muziek-list');
+            if (muziekView === 'artiesten') { listEl.innerHTML = artiestKaarten(namen); return; }
             if (lijsten[muziekView].length === 0) {
                 listEl.innerHTML = `<div class="empty-state">${{ pending: 'Geen slop wachtend 🎉', rejected: 'Geen afgekeurde nummers', online: 'Nog niks online' }[muziekView]}</div>`;
                 return;
@@ -1549,6 +1564,80 @@
                     <div class="card-status"></div>
                 </div>`;
             }).join('');
+        }
+
+        // Zelfde sleutel als in slopify.js, zodat hoofdletters en spaties niet uitmaken
+        const artiestSleutel = naam => String(naam).trim().toLowerCase();
+        const artiestNamen = () => {
+            const namen = new Map();
+            songsOnline.forEach(s => { const k = artiestSleutel(s.artiest); if (!namen.has(k)) namen.set(k, { naam: String(s.artiest).trim(), aantal: 0 }); namen.get(k).aantal++; });
+            return namen;
+        };
+        const artiestVan = k => (Object.prototype.hasOwnProperty.call(artiesten, k) && artiesten[k]) || {};
+
+        function artiestKaarten(namen) {
+            if (!namen.size) return '<div class="empty-state">Nog geen artiesten</div>';
+            return [...namen].sort((a, b) => a[1].naam.localeCompare(b[1].naam, 'nl')).map(([k, a]) => {
+                const nieuw = artiestKeuze && artiestKeuze.k === k ? artiestKeuze.data : '';
+                const eigen = songUrl(artiestVan(k).foto), foto = nieuw || eigen || songUrl(artiestVan(k).standaard);
+                const rond  = 'width:96px;height:96px;border-radius:50%;flex-shrink:0;background:var(--border)';
+                return `<div class="item-card" data-artiest="${escHtml(k)}">
+                    <div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">
+                        ${foto ? `<img src="${escHtml(foto)}" alt="Profielfoto van ${escHtml(a.naam)}" style="${rond};object-fit:cover">`
+                               : `<div aria-hidden="true" style="${rond};display:grid;place-items:center;font-size:2rem">🎤</div>`}
+                        <div>
+                            <p class="quote-text" style="margin-bottom:4px">${escHtml(a.naam)}</p>
+                            <p style="font-size:0.85rem;color:var(--muted);line-height:1.4">${a.aantal} ${a.aantal === 1 ? 'nummer' : 'nummers'}. ${
+                                nieuw ? 'Nieuwe foto, nog wel even opslaan.' : eigen ? 'Eigen profielfoto.' : foto ? 'Standaardportret.' : 'Nog geen foto, de site maakt zelf een portret.'}</p>
+                        </div>
+                    </div>
+                    <div class="item-actions">${nieuw
+                        ? `<button class="btn-approve" onclick="saveArtiestFoto(this)">✓ Opslaan</button>
+                           <button class="btn-edit" onclick="artiestKeuze=null;renderMuziek()">Annuleren</button>`
+                        : `<button class="btn-edit" onclick="kiesArtiestFoto(this)">🖼️ Andere foto</button>
+                           ${eigen ? '<button class="btn-delete" onclick="wisArtiestFoto(this)">🗑 Foto weghalen</button>' : ''}`}</div>
+                    <div class="card-status"></div>
+                </div>`;
+            }).join('');
+        }
+
+        let artiestVoor = null;                 // voor wie het bestandsvenster open staat
+        function kiesArtiestFoto(knop) {
+            artiestVoor = knop.closest('.item-card').dataset.artiest;
+            document.getElementById('artiest-foto-input').click();
+        }
+
+        async function onArtiestFoto(e) {
+            const file = e.target.files[0], k = artiestVoor;
+            e.target.value = '';
+            if (!file || k === null) return;
+            try {
+                artiestKeuze = { k, data: await maakVierkant(file) };
+                renderMuziek();
+            } catch (fout) {
+                const kaart = [...document.querySelectorAll('#muziek-list [data-artiest]')].find(c => c.dataset.artiest === k);
+                if (!kaart) return;
+                kaart.querySelector('.card-status').textContent = fout.message;
+                kaart.querySelector('.card-status').className = 'card-status err';
+            }
+        }
+
+        function saveArtiestFoto(knop) {
+            const keuze = artiestKeuze, naam = artiestNamen().get(keuze.k).naam;
+            songActie(keuze.k, knop, '✓ Opgeslagen, over ± 1 minuut op de site', async () => {
+                // Lukt het opslaan hierna niet, dan hoeft de foto niet nog eens omhoog
+                if (keuze.data.startsWith('data:')) keuze.data = await uploadSongHoes(keuze.data);
+                artiesten = await wijzigJson(ARTIESTEN_PATH, `Slopify: profielfoto van ${naam} gewijzigd`, a => { a[keuze.k] = { ...a[keuze.k], foto: keuze.data }; });
+                if (artiestKeuze === keuze) artiestKeuze = null;
+            });
+        }
+
+        function wisArtiestFoto(knop) {
+            const k = knop.closest('.item-card').dataset.artiest, naam = artiestNamen().get(k).naam;
+            if (!confirm(`Profielfoto van ${naam} weghalen?`)) return;
+            songActie(k, knop, '✓ Weg, over ± 1 minuut ook op de site', async () => {
+                artiesten = await wijzigJson(ARTIESTEN_PATH, `Slopify: profielfoto van ${naam} weggehaald`, a => { if (a[k]) delete a[k].foto; });
+            });
         }
 
         async function songActie(id, knop, klaar, fn) {
@@ -1640,30 +1729,39 @@
             msg.style.display = tekst ? 'block' : 'none';
         }
 
-        // Maakt de hoes vierkant en klein (600 × 600), zelfde als bij het uploaden op Slopify
-        function onSongHoes(e) {
+        // Maakt een plaatje vierkant en klein (600 × 600), zelfde als bij het uploaden op Slopify
+        function maakVierkant(file) {
+            return new Promise((ok, fout) => {
+                if (!file.type.startsWith('image/')) return fout(new Error('Dat is geen plaatje.'));
+                if (file.size > 10 * 1024 * 1024) return fout(new Error('Plaatje is te groot (max 10 MB).'));
+                const img = new Image();
+                img.onload = () => {
+                    const c = document.createElement('canvas'), m = Math.min(img.width, img.height);
+                    c.width = c.height = 600;
+                    const ctx = c.getContext('2d');
+                    ctx.fillStyle = '#ffffff';
+                    ctx.fillRect(0, 0, 600, 600);          // doorzichtig plaatje: wit in plaats van zwart
+                    ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 600, 600);
+                    URL.revokeObjectURL(img.src);
+                    ok(c.toDataURL('image/jpeg', 0.88));
+                };
+                img.onerror = () => { URL.revokeObjectURL(img.src); fout(new Error('Je browser kan dit plaatje niet lezen.')); };
+                img.src = URL.createObjectURL(file);
+            });
+        }
+
+        async function onSongHoes(e) {
             const file = e.target.files[0], id = songEditId;
             e.target.value = '';
             if (!file) return;
-            if (!file.type.startsWith('image/')) return songMelding('Dat is geen plaatje.', 'error');
-            if (file.size > 10 * 1024 * 1024) return songMelding('Plaatje is te groot (max 10 MB).', 'error');
-            const img = new Image();
-            img.onload = () => {
-                const c = document.createElement('canvas'), m = Math.min(img.width, img.height);
-                c.width = c.height = 600;
-                const ctx = c.getContext('2d');
-                ctx.fillStyle = '#ffffff';
-                ctx.fillRect(0, 0, 600, 600);              // doorzichtig plaatje: wit in plaats van zwart
-                ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 600, 600);
-                URL.revokeObjectURL(img.src);
+            try {
+                const data = await maakVierkant(file);
                 if (songEditId !== id) return;             // venster is ondertussen gesloten
-                songHoes = c.toDataURL('image/jpeg', 0.88);
+                songHoes = data;
                 document.getElementById('song-hoes').src = songHoes;
                 document.getElementById('song-hoes-info').textContent = `Nieuw: ${file.name}. Nog wel even opslaan.`;
                 songMelding('');
-            };
-            img.onerror = () => { URL.revokeObjectURL(img.src); songMelding('Je browser kan dit plaatje niet lezen.', 'error'); };
-            img.src = URL.createObjectURL(file);
+            } catch (fout) { songMelding(fout.message, 'error'); }
         }
 
         async function onSongTekst(e) {
@@ -1687,7 +1785,7 @@
             fd.append('file', dataUrl);
             fd.append('upload_preset', CONFIG.cloudinaryUploadPreset);
             const resp = await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/image/upload`, { method: 'POST', body: fd });
-            if (!resp.ok) throw new Error('Hoes uploaden mislukt');
+            if (!resp.ok) throw new Error('Plaatje uploaden mislukt');
             return (await resp.json()).secure_url;
         }
 

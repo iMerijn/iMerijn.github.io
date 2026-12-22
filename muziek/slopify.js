@@ -1,6 +1,7 @@
 // ── Slopify 🎧 ────────────────────────────────────────────────────────────────
 // Alles achter /muziek. In het kort:
 //   nummers.json            de goedgekeurde nummers (bron, aangevuld door Beheer)
+//   artiesten.json          profielfoto's van artiesten (te wijzigen in Beheer)
 //   Cloudinary              audio en hoezen van ingestuurde nummers
 //   Firebase pending_songs  ingestuurd, wacht op goedkeuring in Beheer
 //   Firebase muziek_stats   aantal keer geluisterd en hartjes per nummer
@@ -123,6 +124,7 @@
 
     // ── Gegevens ─────────────────────────────────────────────────────────────
     let online  = [];                          // uit nummers.json
+    let fotos   = new Map();                   // profielfoto's uit artiesten.json
     let lokaal  = [];                          // eigen uploads (IndexedDB)
     let stats   = null;                        // muziek_stats, null = niet beschikbaar
     let hartjes = lees('hartjes', {});
@@ -147,9 +149,13 @@
     }
 
     async function laadOnline() {
+        const foto = fetch('/muziek/artiesten.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : {}).catch(() => ({}));
         const r = await fetch('/muziek/nummers.json', { cache: 'no-cache' });
         if (!r.ok) throw new Error('nummers.json niet bereikbaar');
-        online = (await r.json()).map(schoon).filter(n => n.audio);
+        const lijst = (await r.json()).map(schoon).filter(n => n.audio);
+        // Zonder foto (of als het bestand stuk is) krijgt een artiest een gegenereerd portret
+        fotos = new Map(Object.entries(await foto || {}).map(([k, a]) => [k, veiligeUrl(a && (a.foto || a.standaard))]).filter(f => f[1]));
+        online = lijst;
     }
 
     // ── IndexedDB voor eigen uploads ─────────────────────────────────────────
@@ -318,19 +324,20 @@
         'sjonnie slop': [
             'Sjonnie Slop komt uit Slopperveen, een dorp dat op geen enkele kaart staat. Volgens Sjonnie ligt dat aan de kaart.',
             'Jarenlang zat hij op de vrachtwagen, raam open, radio hard. Tot op een bruiloft de zanger uitviel en Sjonnie zei dat hij best één liedje wilde doen. Die microfoon heeft hij nooit teruggegeven.',
+            'Op zijn persfoto kijkt hij alsof de tap net dicht is. Volgens de fotograaf was dit de vrolijke.',
             'Kleine onderwerpen bestaan voor hem niet. Een nep-Rolex bezingt hij alsof er iemand is overleden, en tijdens de opnames over DNSSEC moest hij even gaan zitten. Dat de zaal tranen in de ogen heeft, ziet hij als ontroering. Niemand heeft hem ooit verteld hoe het echt zit. Laat dat alsjeblieft zo.',
         ],
     };
     // Voor alle andere artiesten: uit elke rij één zin. {x} is de naam.
-    // Artiesten met een eigen gezicht en een eigen verhaal. De rest krijgt een gegenereerd portret.
+    // Artiesten met een eigen verhaal. Hun foto staat in artiesten.json en is te wijzigen in Beheer.
     const STERREN = {
         'sjonnie slop': {
-            portret: '/muziek/artiesten/sjonnie-slop.svg',
             chips: ['54 jaar', 'Slopperveen'],
             kreet: ['Sjonnie is d’r!', 'Zo komt hij op. Ook bij de bakker.'],
             eisen: [
                 ['🧥', 'Eén stevige kledinghanger', 'Voor het bordeauxrode colbert. Het glimt uit zichzelf, dus niet poetsen.'],
-                ['💇', 'Een eigen stopcontact voor de föhn', 'De mat is grijs, maar in topvorm. Snor mag meeliften.'],
+                ['💇', 'Een eigen stopcontact voor de föhn', 'De grijze mat moet wapperen, ook binnen. De snor mag meeliften.'],
+                ['👔', 'Niemand die een knoopje dichtdoet', 'Het zwarte overhemd hoort zo ver open. Het borsthaar is onderdeel van de act.'],
                 ['🕶️', 'Iemand die waarschuwt voor afstapjes', 'De getinte bril gaat niet af. Ook niet in het donker.'],
                 ['📿', 'Geen vragen over de gouden ketting', 'Hij is van goud. Dat zei de man op de markt zelf.'],
                 ['🚛', 'Achttien meter parkeerruimte', 'Hij komt tegenwoordig met de Opel, maar het gaat om het gevoel.'],
@@ -372,7 +379,7 @@
     const artiestUrl = naam => '#/artiest/' + encodeURIComponent(naam.trim());
     const artiesten  = () => [...new Map(alle().sort(nieuwsteEerst).reverse().map(n => [sleutel(n.artiest), n.artiest.trim()])).values()]
         .sort((a, b) => vanArtiest(b).length - vanArtiest(a).length || a.localeCompare(b, 'nl'));
-    const portret    = naam => { if (ster(naam)) return ster(naam).portret; const k = 'artiest:' + sleutel(naam); return hoesCache[k] = hoesCache[k] || maakHoes(k); };
+    const portret    = naam => { if (fotos.has(sleutel(naam))) return fotos.get(sleutel(naam)); const k = 'artiest:' + sleutel(naam); return hoesCache[k] = hoesCache[k] || maakHoes(k); };
 
     function biografie(naam) {
         const k = sleutel(naam);
