@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 153 72" fill-rule="evenodd">
+  <title>Quote Rush</title>
+  <defs>
+    <linearGradient id="ice" x2="0" y2="1">
+      <stop stop-color="#fffdf3" offset=".48"/><stop stop-color="#eaeaff" offset=".49"/>
+      <stop stop-color="#c1deff" offset=".8"/><stop stop-color="#8ec8ff" offset=".81"/>
+    </linearGradient>
+    <linearGradient id="sun" x2="0" y2="1">
+      <stop stop-color="#fff889"/><stop stop-color="#ffeb37" offset=".42"/>
+      <stop stop-color="#ffce1d" offset=".43"/><stop stop-color="#ffb100" offset=".78"/>
+      <stop stop-color="#ff8910" offset=".79"/>
+    </linearGradient>
+    <path id="u" d="M0 0H7V17H9V18H13V17H15V0H22V19H20V21H18V23H4V21H2V19H0Z"/>
+    <g id="quote">
+      <path d="M4 0H18V2H20V4H22V19H20V21H23V25H16V23H4V21H2V19H0V4H2V2H4ZM8 5V6H7V17H9V18H12V15H10V12H15V6H14V5Z"/>
+      <use xlink:href="#u" x="25"/>
+      <path d="M54 0H68V2H70V4H72V19H70V21H68V23H54V21H52V19H50V4H52V2H54ZM58 5V6H57V17H58V18H64V17H65V6H64V5Z"/>
+      <path d="M74 0H96V6H89V23H81V6H74Z"/>
+      <path d="M99 0H119V5H106V9H117V14H106V18H119V23H99Z"/>
+    </g>
+    <g id="rush">
+      <path d="M0 0H19V2H21V4H23V11H21V13H19V15H21V17H23V23H15V18H13V15H7V23H0ZM7 5V10H14V9H16V6H14V5Z"/>
+      <use xlink:href="#u" x="26"/>
+      <path d="M55 0H73V5H59V6H58V8H60V9H69V10H72V12H74V20H72V22H70V23H51V17H66V14H56V13H53V11H51V4H53V2H55Z"/>
+      <path d="M77 0H84V8H92V0H99V23H92V14H84V23H77Z"/>
+    </g>
+    <path id="star" d="M-1 -5H1V-2H2V-1H5V1H2V2H1V5H-1V2H-2V1H-5V-1H-2V-2H-1Z"/>
+  </defs>
+  <g transform="translate(24 5) skewX(-10)">
+    <g stroke="#150f3d" stroke-width="5.6" fill="#150f3d">
+      <use xlink:href="#quote" y="5"/>
+      <use xlink:href="#quote"/>
+    </g>
+    <use xlink:href="#quote" y="4.3" fill="#5135ad"/>
+    <use xlink:href="#quote" y="2.5" fill="#7373e6"/>
+    <use xlink:href="#quote" fill="url(#ice)"/>
+    <path fill="#fff" d="M4 0H18V1H4ZM25 0H32V1H25ZM40 0H47V1H40ZM54 0H68V1H54ZM74 0H96V1H74ZM99 0H119V1H99Z"/>
+    <g transform="translate(1 28) scale(1.19 1.18)">
+      <g stroke="#150f3d" stroke-width="5" fill="#150f3d">
+        <use xlink:href="#rush" y="5"/>
+        <use xlink:href="#rush"/>
+      </g>
+      <use xlink:href="#rush" y="4.6" fill="#b83246"/>
+      <use xlink:href="#rush" y="2.7" fill="#f45315"/>
+      <use xlink:href="#rush" fill="url(#sun)"/>
+      <path fill="#fffba9" d="M0 0H19V1.6H0ZM26 0H33V1.6H26ZM41 0H48V1.6H41ZM55 0H73V1.6H55ZM77 0H84V1.6H77ZM92 0H99V1.6H92Z"/>
+    </g>
+    <path fill="#150f3d" d="M-2 34H-11V39H-2ZM-2 42H-16V47H-2ZM-2 50H-9V55H-2Z"/>
+    <path fill="#fff89c" d="M0 35H-10V37H0ZM0 43H-15V45H0ZM0 51H-8V53H0Z"/>
+  </g>
+  <use xlink:href="#star" x="18" y="13" fill="#fff"/>
+  <use xlink:href="#star" x="133" y="52" fill="#fff"/>
+  <use xlink:href="#star" x="66" y="33" fill="#fff"/>
+</svg>
