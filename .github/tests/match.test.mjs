@@ -56,3 +56,27 @@ test('Bij gelijktijdig goed en een time-out krijgt niemand een punt',()=>{
   assert.deepEqual(m.scores,[0,0]);
   assert.ok(m.round>1);
 });
+
+test('Als twee spelers tegelijk springen, telt alleen een uniek goed antwoord',()=>{
+  for (const [a,b,scores] of [[1,1,[0,0]],[1,2,[0,0]],[0,2,[1,0]],[2,0,[0,1]]]) {
+    const m=new Match(true);
+    m.resolve([(m.correct+a)%3,(m.correct+b)%3]);
+    assert.deepEqual(m.scores,scores);
+  }
+});
+
+test('Een duel stopt na twaalf rondes, ook als niemand vijf punten heeft',()=>{
+  const m=new Match(true);
+  for(let i=0;i<15000 && !m.finished;i++) m.step(idle);
+  assert.ok(m.finished);
+  assert.equal(m.round,12);
+  assert.deepEqual(m.scores,[0,0]);
+});
+
+test('Zelfs één korte tik kan het antwoordblok raken',()=>{
+  const m=new Match(false);
+  while(m.wait) m.step(idle);
+  m.step({...idle,jump:true});
+  for(let i=0;i<36 && !m.verdict;i++) m.step(idle);
+  assert.deepEqual(m.verdict.hits,[1]);
+});

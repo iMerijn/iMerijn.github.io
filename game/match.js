@@ -73,7 +73,10 @@ export class Match {
 
   resolve(hits) {
     const first=hits.findIndex(i=>i===this.correct);
-    const tie=hits.length===2 && hits.every(i=>i===this.correct);
+    // Twee treffers in hetzelfde frame zijn gelijkwaardig, ook bij twee
+    // missers. Alleen als één speler goed zit is er dan een winnaar.
+    const tie=hits.length===2 && hits.every(i=>i>=0) &&
+      (hits[0]===this.correct)===(hits[1]===this.correct);
     const picked=hits.findIndex(i=>i>=0);
     let feedback;
     if(this.duo) {
