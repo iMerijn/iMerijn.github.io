@@ -189,7 +189,7 @@ Slopify.module('service', S => {
                 <form class="k-form"><input class="veld" id="k-bericht" aria-label="Je bericht" maxlength="160" autocomplete="off" placeholder="Typ je klacht"><button class="btn-rainbow-border rainbow-border">Stuur</button></form>`,
             klik: k => stuur(VRAGEN[k]), sluit: () => clearTimeout(bezig) });
         const chat = $('k-chat');
-        const zet = (t, ik) => { const p = document.createElement('p'); p.textContent = t; if (ik) p.className = 'ik'; chat.appendChild(p); chat.scrollTop = chat.scrollHeight; return p; };
+        const zet = (t, ik) => { const p = document.createElement('p'); p.textContent = t; if (ik) p.className = 'k-van-mij'; chat.appendChild(p); chat.scrollTop = chat.scrollHeight; return p; };
         function stuur(t) {
             t = t.trim(); if (!t || bezig) return;
             zet(t, true); S.tel('service');
