@@ -42,6 +42,9 @@ export class Profile {
     const options = raw.options || {};
     this.records = levels.map(l => cleanRecord(raw.records?.[l.index]));
     this.soloBest=valid(raw.soloBest) ? raw.soloBest : 0;
+    const r=raw.rushBest;
+    this.rushBest=Number.isInteger(r?.cleared) && r.cleared>=1 && r.cleared<=6 && valid(r.score) && valid(r.time)
+      ? {cleared:r.cleared,time:r.time,score:r.score} : null;
     this.daily = {};
     for (const [key,record] of Object.entries(raw.daily || {})) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(key) && valid(record?.score) && valid(record?.time)) {
@@ -73,8 +76,8 @@ export class Profile {
 
   save() {
     try {
-      const { options, records, daily, soloBest } = this;
-      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest }));
+      const { options, records, daily, soloBest, rushBest } = this;
+      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest }));
       return true;
     } catch { return false; }
   }
@@ -116,6 +119,15 @@ export class Profile {
     return { saved:this.save(), high:!old || score>old.score };
   }
 
+  finishFight({cleared,score,time}) {
+    // Vergelijk complete series. Meer verslagen bazen gaat vóór punten en tijd.
+    const old=this.rushBest;
+    const high=!old || cleared>old.cleared ||
+      cleared===old.cleared && (score>old.score || score===old.score && time<old.time);
+    if(high) this.rushBest={cleared,score,time};
+    return {saved:this.save(),high};
+  }
+
   badges() {
     const count = key => this.records.filter(r => r?.[key]).length;
     return [
@@ -127,6 +139,7 @@ export class Profile {
       ['Nachtdienst','Rond een dagrun af.',Object.keys(this.daily).length>0],
       ['Ongrijpbaar','Speel zes levels foutloos uit.',count('clean')>=6],
       ['Houston','Versla alle zes de eindbazen.',levels.filter(l=>l.boss).every(l=>this.records[l.index])],
+      ['Overuren','Win de Bazenstrijd met één voorraad hartjes.',this.rushBest?.cleared===6],
       ['De volledige collectie','Red alle 24 quotes.',this.completed===24],
       ['200% zeker','Verdien alle 72 sterren.',this.stars===72],
     ];

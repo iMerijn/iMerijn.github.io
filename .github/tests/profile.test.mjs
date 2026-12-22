@@ -59,3 +59,16 @@ test('De dagrun wisselt elke dag van startwereld en biedt binnen 18 dagen alle l
     if(i>=17) assert.equal(new Set(routes.slice(i-17,i+1).flat()).size,24);
   }
 });
+
+test('De beste Bazenstrijd is één echte serie en verandert het avontuur niet',()=>{
+  const store=memory();
+  const p=new Profile(store);
+  const best={cleared:6,score:10300,time:65};
+  assert.ok(p.finishFight({...best,time:90}).high);
+  assert.ok(p.finishFight(best).high);
+  assert.equal(p.finishFight({cleared:5,score:12400,time:31}).high,false);
+  const q=new Profile(store);
+  assert.deepEqual(q.rushBest,best);
+  assert.equal(q.completed,0);
+  assert.ok(q.badges().find(([name])=>name==='Overuren')[2]);
+});
