@@ -2,7 +2,7 @@
   {
     "id": "lars-is-aan-het-larpen",
     "titel": "Lars is aan 't larpen",
-    "artiest": "Gemini ft. Lars",
+    "artiest": "Sjonnie Slop",
     "genre": "Carnaval",
     "slop": 96,
     "duur": 181,
@@ -89,5 +89,18 @@
     "cover": "https://res.cloudinary.com/dfbvnvhfx/image/upload/v1797948794/y883zmcwuo0j4dfuv5sz.jpg",
     "tekst": "",
     "toegevoegd": 1797948804256
+  },
+  {
+    "id": "de-keten-van-trouw",
+    "bron": "-P9TDD_-vAwrZSTGDQb9",
+    "titel": "De Keten van Trouw",
+    "artiest": "Sjonnie Slop",
+    "genre": "Carnaval",
+    "slop": 89,
+    "duur": 181,
+    "audio": "https://res.cloudinary.com/dfbvnvhfx/video/upload/v1797950858/ylfuzttxqcm580j7ay8p.mp3",
+    "cover": "https://res.cloudinary.com/dfbvnvhfx/image/upload/v1797950859/evhv2vjile83xhjvenxh.jpg",
+    "tekst": "",
+    "toegevoegd": 1797950881042
   }
 ]
