@@ -154,3 +154,7 @@ button.k-boek:hover { text-decoration: underline; }
 .k-plaat { display: block; max-width: 100%; max-height: 46vh; margin: 0 auto 4px; border-radius: var(--radius-control); }
 .k-regelkeuze { margin-bottom: 12px; }
 .voet a { text-align: center; text-decoration: none; }
+
+/* ══ platen ══ */
+.nummer-hoes.plaat-goud, .detail-kop > img.plaat-goud { box-shadow: 0 0 0 3px #d4a017; }
+.nummer-hoes.plaat-platina, .detail-kop > img.plaat-platina { box-shadow: 0 0 0 3px #a9b8c6; }

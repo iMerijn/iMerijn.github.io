@@ -91,3 +91,28 @@ Slopify.module('deelplaatje', S => {
         S.toonPlaat(c, { titel: '🖼️ Jouw Wrapped', onder: 'Bewijs van wat je hebt gedaan.', naam: 'slopify-wrapped-' + (nu + 1), alt: `${d.kop} ${d.tekst}` });
     };
 });
+
+// ══ platen ══
+Slopify.module('platen', S => {
+    // Vanaf 25 luisterbeurten van iedereen samen is het goud, vanaf 100 platina
+    const soort = id => { const p = S.stat(id, 'plays'); return p >= 100 ? ['platina', '💿 Platina plaat', 100] : p >= 25 ? ['goud', '📀 Gouden plaat', 25] : null; };
+    function hang() {
+        S.$$('#inhoud .nummer-hoes[data-speel]').forEach(h => {
+            const s = soort(h.dataset.speel);
+            h.classList.toggle('plaat-goud', !!s && s[0] === 'goud'); h.classList.toggle('plaat-platina', !!s && s[0] === 'platina');
+        });
+        const r = S.route(), kop = r.soort === 'nummer' && document.querySelector('#inhoud .detail-kop'), s = kop && soort(r.id);
+        if (!s) return;
+        kop.querySelector('img').classList.add('plaat-' + s[0]);
+        if (!kop.querySelector('.k-plaatchip')) kop.querySelector('.chips').insertAdjacentHTML('beforeend', `<span class="chip k-plaatchip" title="Vanaf ${s[2]} luisterbeurten">${s[1]}</span>`);
+    }
+    S.op('getekend', hang); S.op('stats', hang);
+    S.functie({ id: 'platen', groep: 'verzamel', emoji: '📀', naam: 'Gouden platen', uitleg: 'Goud vanaf 25 luisterbeurten, platina vanaf 100', open() {
+        if (!S.stats) return S.toast('De platenkast is even op slot. Probeer het later nog eens.');
+        const lijst = [...S.online].sort((a, b) => S.stat(b.id, 'plays') - S.stat(a.id, 'plays'));
+        S.venster({ titel: '📀 De platenkast', onder: 'Uitgereikt door ons, aan onszelf.', html: `<ul class="k-rijen">${lijst.map(n => {
+            const p = S.stat(n.id, 'plays'), s = soort(n.id);
+            return `<li><b aria-hidden="true">${s ? s[1].slice(0, 2) : '⚫'}</b><span><strong>${S.esc(n.titel)}</strong><small>${S.meervoud(p, 'luisterbeurt', 'luisterbeurten')}. ${p >= 100 ? 'Platina. Meer kunnen we niet voor je doen.' : p >= 25 ? `Goud. Nog ${100 - p} tot platina.` : `Nog ${25 - p} tot goud.`}</small></span></li>`;
+        }).join('')}</ul>` });
+    } });
+});
