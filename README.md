@@ -59,6 +59,8 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
 - **🎰 Promptmachine:** Geen inspiratie? Trek aan de hendel en plak de prompt in je favoriete AI.
 - **🎁 Wrapped:** Jouw echte cijfers, van dit apparaat. Confronterend.
 - **🤖 DJ Slop:** Praat door elke intro heen. Zoals het hoort.
+- **🎤 Artiesten:** Elke artiest krijgt vanzelf een pagina met biografie en tourdata. Volledig verzonnen, lore only.
+- **📊 Er komt iemand aan:** Druk op `Esc` en je bent aan het werk. Nog een keer en je bent dat niet meer. Stealth mode.
 - **👑 Premium:** €0,00 per maand. Haalt de nepreclame weg. Verder verandert er niks.
 
 ## Vrijdagmiddag

@@ -250,9 +250,12 @@
     let sortering = 'nieuw';
 
     function route() {
-        const [, soort, id] = decodeURIComponent(location.hash.slice(1)).split('/');
+        const [, soort, ...rest] = location.hash.slice(1).split('/');
+        let id = rest.join('/');
+        try { id = decodeURIComponent(id); } catch (e) {}
         if (soort === 'lijst'  && vindLijst(id)) return { soort, id };
         if (soort === 'nummer' && vind(id))      return { soort, id };
+        if (soort === 'artiest' && vanArtiest(id).length) return { soort, id };
         return { soort: 'home' };
     }
 
@@ -298,6 +301,125 @@
         groet = (trek('openingen', OPENINGEN) || dagdeel).replace('{x}', () => trek('bijnamen', BIJNAMEN));
     }
 
+    // ── Artiesten: elke naam krijgt vanzelf een pagina ───────────────────────
+    // De biografie is verzonnen, maar blijft per artiest steeds dezelfde. Zelf een
+    // biografie schrijven? Zet hem hier neer, met de naam in kleine letters.
+    const BIOGRAFIEEN = {
+        'dj svenomenal': [
+            'DJ Svenomenal brak door op een dinsdagmiddag, met drie nummers binnen tien seconden. De muziekwereld was er niet op voorbereid. De rest van de afdeling ook niet.',
+            'Het oeuvre gaat over de grote thema’s van het leven: momentum behouden, de loop sluiten en even snel op een Teams call springen. Critici spreken van een eerlijk geluid. Vooral omdat de meeste zinnen letterlijk op kantoor zijn gezegd.',
+            'DJ Svenomenal schrijft alles zelf, op de tekst, de muziek en de zang na.',
+        ],
+        'gemini ft. lars': [
+            'Een samenwerking die niemand zag aankomen, en Lars al helemaal niet. Gemini leverde de stem, de band en de productie. Lars leverde zijn naam.',
+            'Het debuut werd in één take opgenomen, omdat de gratis credits op waren. Sindsdien geldt het duo als de grondlegger van de larpcore, een genre met precies één nummer.',
+            'Over een tweede single wordt nog onderhandeld. Door Gemini, met zichzelf.',
+        ],
+    };
+    // Voor alle andere artiesten: uit elke rij één zin. {x} is de naam.
+    const BIO_ZINNEN = [
+        ['{x} werd ontdekt in een vergadering die ook een mailtje had kunnen zijn.',
+         '{x} begon ooit met één prompt en een halfvolle batterij.',
+         'Weinig is bekend over het vroege leven van {x}. De chatgeschiedenis is gewist.',
+         'Al op jonge leeftijd wist {x}: hier hoef ik geen instrument voor te leren.'],
+        ['De doorbraak kwam toen iemand vergat de speaker uit te zetten.',
+         'Het debuut kreeg een staande ovatie, al stond iedereen al bij de koffieautomaat.',
+         'Kenners noemen het werk "aanwezig" en "van een zekere lengte".',
+         'De eerste optredens waren uitverkocht, want er waren vier stoelen.'],
+        ['Het grootste voorbeeld blijft de printer op de tweede verdieping: altijd lawaai, zelden resultaat.',
+         'Inspiratie komt uit het dagelijks leven, en anders uit de knop "opnieuw genereren".',
+         'Op de vraag naar een diepere betekenis volgde een verwijzing naar de algemene voorwaarden.',
+         'Repeteren gebeurt niet. "Dat haalt de ziel eruit", aldus het management.'],
+        ['Op dit moment werkt {x} aan een dubbelalbum, of aan de voorraadlijst. Dat was niet helemaal duidelijk.',
+         '{x} is te boeken voor bruiloften, partijen en kwartaalcijfers.',
+         'Een akoestische versie wordt uitgesloten. Er is namelijk niks akoestisch aan.',
+         'De autobiografie verschijnt zodra de tokens zijn bijgevuld.'],
+    ];
+    const PODIA = [
+        ['De kantine', 'Tijdens de lunch, helaas'], ['Vergaderzaal 2', 'Tot 14.00 uur, daarna zit Finance er'],
+        ['De parkeerplaats', 'Alleen staanplaatsen'], ['Naast de printer', 'Voorprogramma: een papierstoring'],
+        ['Het magazijn, gangpad 7', 'Veiligheidsschoenen verplicht'], ['Een Teams call', 'Artiest staat op mute'],
+        ['De koffiehoek', 'Zolang het bekertje vol is'], ['De lift', 'Intiem optreden, max. 6 personen'],
+        ['De trampoline in de showroom', 'Publiek beweegt vanzelf mee'], ['Het fietsenhok', 'Akoestiek: matig'],
+    ];
+    const KAARTEN = ['Uitverkocht', 'Laatste 400 kaarten', 'Verplaatst naar een mailtje', 'Gratis, en nog plek', 'Wachtlijst: 1 persoon', 'Kaarten verplicht'];
+
+    const sleutel    = naam => naam.trim().toLowerCase();
+    const vanArtiest = naam => alle().filter(n => sleutel(n.artiest) === sleutel(naam)).sort(nieuwsteEerst);
+    const artiestUrl = naam => '#/artiest/' + encodeURIComponent(naam.trim());
+    const artiesten  = () => [...new Map(alle().sort(nieuwsteEerst).reverse().map(n => [sleutel(n.artiest), n.artiest.trim()])).values()]
+        .sort((a, b) => vanArtiest(b).length - vanArtiest(a).length || a.localeCompare(b, 'nl'));
+    const portret    = naam => { const k = 'artiest:' + sleutel(naam); return hoesCache[k] = hoesCache[k] || maakHoes(k); };
+
+    function biografie(naam) {
+        const k = sleutel(naam);
+        if (Object.prototype.hasOwnProperty.call(BIOGRAFIEEN, k)) return BIOGRAFIEEN[k];
+        const zin = BIO_ZINNEN.map((rij, i) => rij[hash(k + 'bio' + i) % rij.length].replace('{x}', () => naam));
+        return [zin[0] + ' ' + zin[1], zin[2] + ' ' + zin[3]];
+    }
+
+    // Ongeveer om de week een optreden. Dag en zaal hangen aan de week, dus de
+    // tour verandert niet bij elke klik en schuift vanzelf op.
+    function tourdata(naam) {
+        const nu = new Date(), uit = [];
+        const maandag = new Date(nu.getFullYear(), nu.getMonth(), nu.getDate() - (nu.getDay() + 6) % 7);
+        let vorige = -1;
+        for (let w = 0; uit.length < 4 && w < 40; w++) {
+            const week = new Date(maandag.getFullYear(), maandag.getMonth(), maandag.getDate() + w * 7);
+            const h = hash(sleutel(naam) + week.toDateString());
+            if (h % 5 < 2) continue;
+            const dag = new Date(week.getFullYear(), week.getMonth(), week.getDate() + (h >>> 4) % 5);
+            if (dag <= nu) continue;
+            let zaal = (h >>> 8) % PODIA.length;
+            if (uit.some(o => o.zaal === zaal) || zaal === vorige) zaal = PODIA.findIndex((p, i) => !uit.some(o => o.zaal === i));
+            vorige = zaal;
+            uit.push({ dag, zaal, kaarten: KAARTEN[(h >>> 14) % KAARTEN.length] });
+        }
+        return uit;
+    }
+
+    function tekenArtiest(id) {
+        const nummers = vanArtiest(id), naam = nummers[0].artiest.trim();
+        const plays = nummers.reduce((s, n) => s + stat(n.id, 'plays'), 0);
+        const slop = Math.round(nummers.reduce((s, n) => s + n.slop, 0) / nummers.length);
+        const anderen = artiesten().filter(a => sleutel(a) !== sleutel(naam)).slice(0, 6);
+        $('inhoud').innerHTML = `
+            <div class="detail-kop">
+                <img class="portret" src="${esc(portret(naam))}" alt="">
+                <div>
+                    <p class="regel">Artiest, geverifieerd door niemand</p>
+                    <h1>${esc(naam)}</h1>
+                    <div class="chips">
+                        <span class="chip">${meervoud(nummers.length, 'nummer', 'nummers')}</span>
+                        <span class="chip">Gemiddeld ${slop}% slop</span>
+                        ${plays ? `<span class="chip">${meervoud(plays, 'keer', 'keer')} beluisterd, waarvan ${Math.floor(plays / 3)} vrijwillig</span>` : ''}
+                    </div>
+                    <div class="knoppenrij">
+                        <button class="btn-rainbow-border rainbow-border" data-actie="artiest-speel" data-naam="${esc(naam)}">Afspelen</button>
+                    </div>
+                </div>
+            </div>
+            <div class="kop"><h2>Het complete oeuvre</h2></div>
+            ${nummerLijst(nummers, '')}
+            <div class="twee artiest-info">
+                <section>
+                    <div class="kop"><h2>Biografie</h2></div>
+                    <div class="bio">${biografie(naam).map(a => `<p>${esc(a)}</p>`).join('')}</div>
+                </section>
+                <section>
+                    <div class="kop"><h2>Op tournee</h2></div>
+                    <ul class="tour">${tourdata(naam).map(o => `<li>
+                        <time datetime="${o.dag.getFullYear()}-${String(o.dag.getMonth() + 1).padStart(2, '0')}-${String(o.dag.getDate()).padStart(2, '0')}"><b>${o.dag.getDate()}</b>${o.dag.toLocaleDateString('nl-NL', { month: 'short' }).replace('.', '')}</time>
+                        <div><strong>${esc(PODIA[o.zaal][0])}</strong><span>${esc(PODIA[o.zaal][1])}</span></div>
+                        <span class="chip">${esc(o.kaarten)}</span></li>`).join('')}</ul>
+                </section>
+            </div>
+            ${anderen.length ? `<section class="plank" style="margin-top:36px"><div class="kop"><h2>Fans hebben ook last van</h2></div>${artiestKaarten(anderen)}</section>` : ''}`;
+    }
+
+    const artiestKaarten = namen => `<div class="artiesten">${namen.map(a => `<a class="artiest-kaart" href="${esc(artiestUrl(a))}">
+        <img src="${esc(portret(a))}" alt="" loading="lazy"><strong>${esc(a)}</strong><span>${meervoud(vanArtiest(a).length, 'nummer', 'nummers')}</span></a>`).join('')}</div>`;
+
     const lijstHoes = l => `<div class="lijst-hoes" style="background:${verloop(l.id + 'slop')}" aria-hidden="true">${l.emoji}</div>`;
 
     function hartKnop(n) {
@@ -313,7 +435,7 @@
                 <img src="${esc(hoes(n))}" alt="" loading="lazy">${nu && speelt() ? IC.pauze : IC.play}</button>
             <div class="nummer-naam">
                 <a class="nummer-titel" href="#/nummer/${encodeURIComponent(n.id)}">${esc(n.titel)}</a>
-                <div class="nummer-artiest">${n.eigen ? `${esc(STATUS[n.status] || '')} · ` : ''}${esc(n.artiest)}</div>
+                <div class="nummer-artiest">${n.eigen ? `${esc(STATUS[n.status] || '')} · ` : ''}<a href="${esc(artiestUrl(n.artiest))}">${esc(n.artiest)}</a></div>
             </div>
             <span class="nummer-klein genre">${esc(n.genre)}</span>
             <span class="nummer-klein slop" title="Slopgehalte">🫠 ${n.slop}%</span>
@@ -384,6 +506,10 @@
                 <div class="kop"><h2>Speciaal voor jou gegenereerd</h2><p>${LIJSTEN.length} playlists, ${meervoud(n, 'nummer', 'nummers')}. Het algoritme doet zijn best.</p></div>
                 <div class="lijsten">${LIJSTEN.map(l => `<a class="lijst-kaart" href="#/lijst/${l.id}">${lijstHoes(l)}<strong>${esc(l.naam)}</strong><span class="uitleg">${esc(l.uitleg)}</span></a>`).join('')}</div>
             </section>
+            ${n ? `<section class="plank">
+                <div class="kop"><h2>Artiesten</h2><p>Mensen, modellen en alles ertussenin.</p></div>
+                ${artiestKaarten(artiesten().slice(0, 12))}
+            </section>` : ''}
             <section class="plank">
                 <div class="kop"><h2>Alle nummers</h2></div>
                 <div class="filters">
@@ -395,7 +521,7 @@
                 <div id="uitslag">${zoekUitslag()}</div>
             </section>
             <footer class="voettekst">
-                <p>Sneltoetsen: <kbd>spatie</kbd> afspelen, <kbd>←</kbd> <kbd>→</kbd> 5 seconden, <kbd>N</kbd> volgende, <kbd>P</kbd> vorige, <kbd>L</kbd> hartje, <kbd>T</kbd> karaoke, <kbd>M</kbd> dempen.</p>
+                <p>Sneltoetsen: <kbd>spatie</kbd> afspelen, <kbd>←</kbd> <kbd>→</kbd> 5 seconden, <kbd>N</kbd> volgende, <kbd>P</kbd> vorige, <kbd>L</kbd> hartje, <kbd>T</kbd> karaoke, <kbd>M</kbd> dempen. Komt er iemand aan? <kbd>Esc</kbd> of <button class="stille-link" data-actie="werk">hier</button>.</p>
                 <p style="margin-top:8px">⚠️ Deze website is absoluut niet bedoeld om iets of iemand belachelijk te maken of slecht te zetten. Voelt iemand zich er niet prettig bij, dan gaat een nummer direct offline. Slopify is een grap en heeft niks met Spotify te maken.</p>
             </footer>`;
     }
@@ -446,7 +572,7 @@
                 <img src="${esc(hoes(n))}" alt="Hoes van ${esc(n.titel)}">
                 <div>
                     <h1>${esc(n.titel)}</h1>
-                    <p class="regel">${esc(n.artiest)}</p>
+                    <p class="regel"><a href="${esc(artiestUrl(n.artiest))}">${esc(n.artiest)}</a></p>
                     <div class="chips">
                         <span class="chip">${esc(n.genre)}</span><span class="chip">${tijd(n.duur)}</span>
                         ${n.eigen ? `<span class="chip">${esc(STATUS[n.status] || '')}</span>` : stats ? `<span class="chip">${meervoud(plays, 'keer', 'keer')} beluisterd</span>` : ''}
@@ -485,6 +611,7 @@
         tekenZijbalk(r);
         if (r.soort === 'lijst') tekenLijst(vindLijst(r.id));
         else if (r.soort === 'nummer') tekenNummer(vind(r.id));
+        else if (r.soort === 'artiest') tekenArtiest(r.id);
         else {
             const zoek = document.activeElement && document.activeElement.id === 'zoek';
             tekenHome();
@@ -579,7 +706,7 @@
     // Staat het nummer in de lijst die je nu ziet, dan speelt die lijst daarna door
     function zichtbareIds(id) {
         const r = route();
-        const lijst = r.soort === 'lijst' ? vindLijst(r.id).haal() : r.soort === 'home' ? gefilterd() : alle().sort(nieuwsteEerst);
+        const lijst = r.soort === 'lijst' ? vindLijst(r.id).haal() : r.soort === 'artiest' ? vanArtiest(r.id) : r.soort === 'home' ? gefilterd() : alle().sort(nieuwsteEerst);
         const ids = lijst.map(n => n.id);
         return ids.includes(id) ? ids : [id].concat(ids);
     }
@@ -922,8 +1049,51 @@
         toonSpeelstand();
     }
 
+    // ── Er komt iemand aan ───────────────────────────────────────────────────
+    // Muziek uit en een spreadsheet in beeld. Nog een keer Esc en alles gaat verder.
+    const WERK = [
+        ['Momentum behouden', 'Window niet verliezen', 'Team', '71%', '84%', 'Op schema'],
+        ['De loop sluiten', 'Loop is aantoonbaar dicht', 'Team', '40%', '40%', 'Loopt'],
+        ['Live to convert', 'Meer live, meer convert', 'n.t.b.', '55%', '63%', 'Op schema'],
+        ['Optimalisatie', '200% zeker dat het niks raakt', 'Team', '200%', '200%', 'Gereed'],
+        ['Buy vs. build', 'Holistische overview per element', 'n.t.b.', '10%', '10%', 'In overleg'],
+        ['Quickfixes', 'Tijdelijke oplossing, sinds 2019', 'IT', '99%', '99%', 'Bijna klaar'],
+        ['Meetings', 'Aantal meetings over meetings', 'Iedereen', '118%', '164%', 'Boven target'],
+        ['Reach', 'Repost for more reach', 'Marketing', '62%', '70%', 'Op schema'],
+        ['Data driven', 'Gevoel onderbouwd met grafiek', 'Data', '80%', '85%', 'Op schema'],
+        ['Verfrissingen', 'Bier halen om 16.00', 'Stagiair', '100%', '100%', 'Gereed'],
+        ['Bobbel', 'Moet iets strakker', 'Design', '35%', '50%', 'In overleg'],
+        ['Totaal', '', '', '79%', '86%', ''],
+    ];
+    let werkVooraf = null;
+    function aanHetWerk() {
+        if ($('werk').open) return;
+        werkVooraf = { speelde: speelt(), titel: document.title, icoon: document.querySelector('link[rel="icon"]').href };
+        audio.pause();
+        if ('speechSynthesis' in window) { speechSynthesis.cancel(); zetVolume($('volume').value); }
+        if ('mediaSession' in navigator) navigator.mediaSession.metadata = null;
+        $$('.toast, .confetti-canvas').forEach(t => t.remove());
+        const kop = ['Objective', 'Key result', 'Eigenaar', 'Q3', 'Q4', 'Status'];
+        const rij = (cellen, i) => `<tr><th scope="row">${i}</th>${[0, 1, 2, 3, 4, 5, 6, 7].map(k => `<td>${esc(cellen[k] || '')}</td>`).join('')}</tr>`;
+        $('werk-blad').innerHTML = `<thead><tr><th></th>${[...'ABCDEFGH'].map(l => `<th scope="col">${l}</th>`).join('')}</tr></thead>
+            <tbody>${[kop, ...WERK, ...Array(28).fill([])].map((r, i) => rij(r, i + 1)).join('')}</tbody>`;
+        document.title = 'OKR Q4 forecast v3 DEF (2)';
+        document.querySelector('link[rel="icon"]').href = 'data:image/svg+xml,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><text y=".9em" font-size="90">📊</text></svg>');
+        open('werk');
+    }
+    $('werk').addEventListener('close', () => {
+        if (!werkVooraf) return;
+        const { speelde, titel, icoon } = werkVooraf;
+        werkVooraf = null;
+        document.title = titel;
+        document.querySelector('link[rel="icon"]').href = icoon;
+        if (huidig) mediaSessie(huidig);
+        if (speelde) start();
+    });
+
     let toastTimer;
     function toast(tekst) {
+        if ($('werk').open) return;            // we zijn aan het werk
         $$('.toast').forEach(t => t.remove());
         const t = document.createElement('div');
         t.className = 'toast rainbow-border';
@@ -1409,7 +1579,7 @@
 
     // ── Alle knoppen ─────────────────────────────────────────────────────────
     const ACTIES = {
-        wissel, podium: openPodium, premium: openPremium, wrapped: openWrapped, upload: openUpload,
+        werk: aanHetWerk, wissel, podium: openPodium, premium: openPremium, wrapped: openWrapped, upload: openUpload,
         vorige: () => verder(-1), volgende: () => verder(1),
         shuffle() {
             shuffle = !shuffle; bewaar('shuffle', shuffle);
@@ -1428,6 +1598,7 @@
         },
         'lijst-speel'(b)   { const ids = vindLijst(b.dataset.lijst).haal().map(n => n.id); speel(shuffle ? kies(ids) : ids[0], ids); },
         'lijst-shuffle'(b) { shuffle = true; bewaar('shuffle', true); toonStanden(); const ids = vindLijst(b.dataset.lijst).haal().map(n => n.id); speel(kies(ids), ids); },
+        'artiest-speel'(b) { const ids = vanArtiest(b.dataset.naam).map(n => n.id); speel(shuffle ? kies(ids) : ids[0], ids); },
         karaoke(b) { if (!huidig || huidig.id !== b.dataset.id) speel(b.dataset.id, zichtbareIds(b.dataset.id)); else if (!speelt()) start(); openPodium(); },
         deel: b => deel(b.dataset.id),
         insturen: b => alsnogInsturen(b.dataset.id, b),
@@ -1475,6 +1646,11 @@
 
     document.addEventListener('keydown', e => {
         if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
+        // Staat er iets in het zoekveld, dan maakt Esc eerst dat leeg
+        if (e.key === 'Escape' && !e.repeat && !$$('dialog[open]').length && !(e.target.id === 'zoek' && e.target.value)) {
+            e.preventDefault();                // anders sluit dezelfde druk op Esc het venster meteen weer
+            return aanHetWerk();
+        }
         if (e.target.closest('input, textarea, select, audio')) return;
         const venster = $$('dialog[open]').pop();
         if (venster && venster.id !== 'podium') return;
