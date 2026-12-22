@@ -1,0 +1,51 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { Profile, dayKey, dailyLevels } from '../../game/storage.js';
+
+function memory() {
+  const map=new Map();
+  return { getItem:k=>map.get(k), setItem:(k,v)=>map.set(k,v), removeItem:k=>map.delete(k) };
+}
+test('Verschillende pogingen kunnen verschillende sterren en persoonlijke records opleveren', () => {
+  const store=memory();
+  const p=new Profile(store);
+  assert.ok(p.unlocked(0));
+  assert.ok(!p.unlocked(1));
+  p.finish({ level:{index:0}, time:22,t:22,score:400,gems:3,misses:1,wrong:0,ghost:[3,4,2] });
+  assert.equal(p.stars,2);
+  assert.ok(p.unlocked(1));
+  p.finish({ level:{index:0}, time:24,t:24,score:600,gems:0,misses:0,wrong:0,ghost:[4,3,1] });
+  const q = new Profile(store);
+  assert.equal(q.stars,3);
+  assert.deepEqual(q.ghost(0),[3,4,2]);
+  assert.equal(q.records[0].score,600);
+  assert.equal(q.records[0].time,22);
+  assert.equal(q.next,1);
+});
+
+test('Dagrun is reproduceerbaar en wisselt tegen Nederlandse middernacht, ook in de zomertijd', () => {
+  assert.equal(dayKey(new Date('2026-03-16T22:59:59Z')), '2026-03-16');
+  assert.equal(dayKey(new Date('2026-03-16T23:00:00Z')), '2026-03-17');
+  assert.equal(dayKey(new Date('2026-06-30T22:00:00Z')), '2026-07-01');
+  for(let day=1;day<=30;day++) {
+    const date=dayKey(new Date(2026,1,day,12));
+    const a=dailyLevels(date);
+    assert.deepEqual(a,dailyLevels(date));
+    assert.equal(new Set(a.map(i=>Math.floor(i/4))).size,3);
+    assert.ok(a[0]%4!==3 && a[1]%4!==3 && a[2]%4===3);
+  }
+  const p=new Profile(memory());
+  p.finishDay('2026-09-11',3000,70);
+  p.finishDay('2026-09-11',2000,69);
+  assert.deepEqual(p.daily['2026-09-11'],{score:3000,time:69});
+  assert.equal(p.completed,0);
+});
+
+test('Zonder opslag kan de speler deze sessie gewoon verder spelen', () => {
+  const p=new Profile(null);
+  assert.equal(p.save(),false);
+  assert.equal(p.ghost(0),null);
+  const result=p.finish({ level:{index:0},time:17,t:17,score:200,gems:3,misses:0,wrong:0,ghost:[] });
+  assert.equal(result.saved,false);
+  assert.equal(p.next,1);
+});
