@@ -183,3 +183,20 @@ Slopify.module('slaaptimer', S => {
     }
     S.functie({ id: 'slaaptimer', groep: 'chaos', emoji: '😴', naam: 'Averechtse slaaptimer', uitleg: 'Sust je in slaap en maakt je dan wakker', open: toon });
 });
+
+// ══ sleutelwissel ══
+Slopify.module('sleutelwissel', S => {
+    let aan = S.lees('sleutelwissel', false), gedaan = false;
+    S.op('nummer', () => { gedaan = false; });
+    S.op('tijd', t => {
+        if (!aan || gedaan || !(t > S.duur() * 0.75) || t < 10) return;
+        gedaan = true;
+        S.zetTempo(Math.pow(2, 1 / 12));                   // precies een halve toon omhoog
+        S.toast('🎤 SLEUTELWISSEL! Aanstekers in de lucht.');
+    });
+    S.functie({ id: 'sleutelwissel', groep: 'chaos', emoji: '🎤', naam: 'Automatische sleutelwissel', uitleg: 'Elk nummer gaat op driekwart een halve toon omhoog', open() {
+        aan = !aan; S.bewaar('sleutelwissel', aan);
+        if (!aan) S.zetTempo(1);
+        S.toast(aan ? 'Sleutelwissel staat aan. Elk nummer wordt nu Eurovisie.' : 'Sleutelwissel staat uit. Alles blijft op de begane grond.');
+    } });
+});
