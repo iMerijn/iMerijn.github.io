@@ -119,3 +119,24 @@ Slopify.module('zin', S => {
     }
     S.functie({ id: 'zin', groep: 'spel', emoji: '✍️', naam: 'Maak de zin af', uitleg: 'Vul het laatste woord van een songtekst in', open });
 });
+
+// ══ echt ══
+Slopify.module('echt', S => {
+    const { esc, kies, hussel } = S;
+    const WIE = ['De printer', 'Mijn agenda', 'De teamleider', 'Een verdwaalde kaasplank', 'De wifi', 'Jouw spreadsheet', 'De koffieautomaat', 'Het intranet'];
+    const DOET = ['danst in de regen', 'huilt om kwart voor vier', 'fluistert mijn wachtwoord', 'zingt over synergie', 'gaat nooit meer uit', 'wacht op akkoord', 'rijdt achteruit door Zutphen', 'staat nog op concept'];
+    const SLOT = ['en niemand die het ziet', 'oh wat een lunchpauze', 'tot de laatste sprint', 'met een hart van karton', 'en de bas gaat door', 'want de cloud is vol', 'in een zee van actiepunten', 'zonder btw'];
+    function open() {
+        const echt = hussel([...new Set(S.online.flatMap(n => S.regelsVan(n).filter(t => t.split(' ').length > 4).map(t => t + '\u0000' + n.titel)))]);
+        if (echt.length < 8) return S.toast('Er is nog te weinig echte slop om mee te vergelijken.');
+        S.stilte();
+        S.quiz({ id: 'echt', titel: '🤔 Echt of slop?', onder: 'Staat deze regel in een nummer, of is hij net verzonnen?', rondes: 8,
+            oordeel: p => (p > 0.8 ? 'Je ziet het verschil. Dat is meer dan de makers kunnen.' : p > 0.4 ? 'Ongeveer even goed als een muntje opgooien.' : 'Er is ook geen verschil, eerlijk gezegd.'),
+            maak(i) {
+                const waar = Math.random() < 0.5, [tekst, titel] = waar ? echt[i].split('\u0000') : [`${kies(WIE)} ${kies(DOET)}, ${kies(SLOT)}`];
+                return { vraag: `<blockquote class="k-citaat">${esc(tekst)}</blockquote>`, opties: ['Staat echt in een nummer', 'Net verzonnen'], goed: waar ? 0 : 1,
+                    na: waar ? `Komt letterlijk uit ${titel}.` : 'Deze is ter plekke in elkaar gedraaid.' };
+            } });
+    }
+    S.functie({ id: 'echt', groep: 'spel', emoji: '🤔', naam: 'Echt of slop?', uitleg: 'Echte songtekst of ter plekke verzonnen onzin', open });
+});
