@@ -144,3 +144,54 @@ Slopify.module('levels', S => {
             <small>${tot ? `Nog ${tot - S.staat.xp} munten verdienen tot ${LEVELS[i + 1][1]}` : 'Hoger bestaat niet. Ga naar buiten.'}</small></div>`;
     });
 });
+
+// ══ badges ══
+Slopify.module('badges', S => {
+    const t = w => S.staat.tel[w] || 0;
+    const BADGES = [
+        ['eerste',    '👂', 'Eerste schade',        'Luister één nummer lang genoeg.',             () => t('beurt') >= 1],
+        ['tien',      '🎧', 'Dit was geen ongeluk',  'Tien luisterbeurten.',                        () => t('beurt') >= 10],
+        ['vijftig',   '🧠', 'Hersenpap',             'Vijftig luisterbeurten.',                     () => t('beurt') >= 50],
+        ['honderd',   '🏛️', 'Cultureel erfgoed',     'Honderd luisterbeurten.',                     () => t('beurt') >= 100],
+        ['trouw',     '🔂', 'Vastgelopen plaat',     'Eén nummer tien keer.',                       () => Object.values(S.gehoord.keer).some(k => k >= 10)],
+        ['allemaal',  '🗺️', 'Alles gehad',           'Luister elk nummer minstens één keer.',       () => S.online.length > 0 && S.online.every(n => S.gehoord.keer[n.id])],
+        ['puur',      '🫠', 'Puur natuur',           'Vijf beurten met 90% slop of meer.',          () => t('puur') >= 5],
+        ['nacht',     '🌙', 'Nachtdienst',           'Luister tussen 0.00 en 6.00 uur.',            () => t('nacht') >= 1],
+        ['vroeg',     '🐓', 'Ochtendmens',           'Luister vóór 9.00 uur. Vrijwillig.',          () => t('vroeg') >= 1],
+        ['hart',      '❤️', 'Zacht gekookt',         'Geef vijf hartjes.',                          () => t('hart') >= 5],
+        ['skip',      '⏭️', 'Geen geduld',           'Klik 25 keer door.',                          () => t('skip') >= 25],
+        ['effect',    '🎛️', 'Knoppendraaier',  'Kies tien keer een slopknop.',                () => t('effect') >= 10],
+        ['werk',      '📊', 'Betrapt',               'Vlucht vijf keer in de spreadsheet.',         () => t('werk') >= 5],
+        ['upload',    '🎤', 'Medeplichtig',          'Upload zelf een nummer.',                     () => t('upload') >= 1],
+        ['deel',      '🔗', 'Verspreider',           'Deel een nummer met een onschuldig iemand.',  () => t('deel') >= 1],
+        ['wrapped',   '🎁', 'Zelfkennis',            'Open je Wrapped.',                            () => t('wrapped') >= 1],
+        ['klavier',   '📯', 'Toeteraar',             'Druk honderd keer op het slopklavier.',       () => t('klavier') >= 100],
+        ['roulette',  '🎡', 'Gokverslaafd',          'Speel tien keer sloproulette.',               () => t('roulette') >= 10],
+        ['hoek',      '📐', 'De hoek!',              'Zie de hoes precies de hoek raken.',          () => t('hoek') >= 1],
+        ['raad',      '🕵️', 'Absoluut slopgehoor',   'Raad vijf nummers in één seconde.',           () => t('raad1') >= 5],
+        ['koebel',    '🐄', 'Meer koebel',           'Haal 80% bij Koebelheld.',                    () => t('koebelheld') >= 1],
+        ['bingo',     '🔠', 'BINGO!',                'Haal een bingo.',                             () => t('bingo') >= 1],
+        ['gotchi',    '🐣', 'Verantwoordelijkheid',  'Aai je Slopgotchi twintig keer.',             () => t('aai') >= 20],
+        ['service',   '☎️', 'Doorverbonden',         'Stel de klantenservice vijf vragen.',         () => t('service') >= 5],
+        ['reeks',     '📆', 'Gewoontedier',          'Luister vijf dagen op rij.',                  () => (S.staat.reeks || {}).dagen >= 5],
+        ['steen',     '🪨', 'Steenrijk',             'Koop de steen.',                              () => !!S.staat.spullen.steen],
+    ];
+    function kijk() {
+        BADGES.forEach(([id, emoji, naam, , ok]) => {
+            if (S.staat.badges[id] || !ok()) return;
+            S.staat.badges[id] = Date.now();
+            S.opslaan();
+            S.fluister(`${emoji} Badge behaald: ${naam}`);
+            S.verdien(10);
+        });
+    }
+    S.op('tel', kijk); S.op('munten', kijk);
+    const aantal = () => BADGES.filter(b => S.staat.badges[b[0]]).length;
+    S.blokken.push(() => `<button class="k-blok" data-actie="k-badges"><span>Badges</span><strong>🏅 ${aantal()} van ${BADGES.length}</strong><small>Bekijk wat je nog niet hebt</small></button>`);
+    S.functie({ id: 'badges', groep: 'verzamel', emoji: '🏅', naam: 'Prestaties', uitleg: `${BADGES.length} badges voor dingen waar je moeder niks van hoeft te weten`, open() {
+        S.venster({ titel: '🏅 Prestaties', onder: `${aantal()} van de ${BADGES.length} behaald.`, html: `<ul class="k-badges">${BADGES.map(([id, emoji, naam, uitleg]) => {
+            const op = S.staat.badges[id];
+            return `<li class="${op ? '' : 'dicht'}"><b aria-hidden="true">${op ? emoji : '🔒'}</b><strong>${naam}</strong><small>${uitleg}${op ? `<br>Behaald op ${new Date(op).toLocaleDateString('nl-NL', { day: 'numeric', month: 'long' })}` : ''}</small></li>`;
+        }).join('')}</ul>` });
+    } });
+});

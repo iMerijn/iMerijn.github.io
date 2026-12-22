@@ -39,3 +39,11 @@ button.k-blok:hover, .k-kaart:hover { border-color: var(--text-muted); }
     .k-blok.breed { grid-column: auto; }
     .k-kaarten { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* ══ badges ══ */
+.k-badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.k-badges li { padding: 14px 10px; text-align: center; background: var(--surface); border-radius: var(--radius-control); }
+.k-badges b { display: block; font-size: 2rem; line-height: 1.2; }
+.k-badges strong { display: block; font-size: 0.9rem; margin: 4px 0; }
+.k-badges small { color: var(--text-muted); font-size: 0.78rem; line-height: 1.35; display: block; }
+.k-badges .dicht b { opacity: 0.5; }
