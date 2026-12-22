@@ -47,3 +47,11 @@ button.k-blok:hover, .k-kaart:hover { border-color: var(--text-muted); }
 .k-badges strong { display: block; font-size: 0.9rem; margin: 4px 0; }
 .k-badges small { color: var(--text-muted); font-size: 0.78rem; line-height: 1.35; display: block; }
 .k-badges .dicht b { opacity: 0.5; }
+
+/* ══ winkel ══ */
+.k-steen { display: block; margin: 24px auto 0; padding: 8px; background: none; border: none; font-size: 3rem; cursor: pointer; }
+.k-spoor { position: fixed; z-index: 200; pointer-events: none; font-size: 1.1rem; }
+.gouden-logo .logo { color: #b8860b; }
+[data-theme="dark"] .gouden-logo .logo { color: #ffd700; }
+.scheve-hoezen .nummer-hoes img, .scheve-hoezen .speler-hoes img { transform: rotate(3deg) scale(1.08); }
+.scheve-hoezen .detail-kop > img { transform: rotate(-1.5deg); }

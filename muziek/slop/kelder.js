@@ -245,3 +245,71 @@ Slopify.module('reeks', S => {
             r.laatst === dag(0) ? 'Vandaag is al geregeld' : telt ? 'Luister vandaag, anders is hij weg' : 'Luister een nummer om te beginnen'}</small></div>`;
     });
 });
+
+// ══ winkel ══
+Slopify.module('winkel', S => {
+    const { $, esc } = S;
+    // eenmalig: je blijft het bezitten en kunt het aan- en uitzetten. Anders is het op na gebruik.
+    const SPULLEN = [
+        { id: 'steen',   emoji: '🪨', naam: 'Een steen',             prijs: 40,  uitleg: 'Het is een steen. Hij ligt daarna onderaan de homepage.', eenmalig: true },
+        { id: 'spoor',   emoji: '✨', naam: 'Cursorspoor',           prijs: 60,  uitleg: 'Je muis lekt noten. Werkt niet op een telefoon.', eenmalig: true },
+        { id: 'logo',    emoji: '🥇', naam: 'Gouden logo',           prijs: 80,  uitleg: 'Verguld met 0 karaat.', eenmalig: true },
+        { id: 'hoedje',  emoji: '🎩', naam: 'Hoedje',                prijs: 50,  uitleg: 'Voor je Slopgotchi. Hij heeft er niet om gevraagd.', eenmalig: true },
+        { id: 'scheef',  emoji: '🥴', naam: 'Scheve hoezen',         prijs: 30,  uitleg: 'Elke hoes hangt net niet recht. Jij bent de enige die het ziet.', eenmalig: true },
+        { id: 'schroef', emoji: '🔩', naam: 'Certificaat van een schroef', prijs: 250, uitleg: 'Niet de schroef zelf. Alleen dat hij van jou is.', eenmalig: true },
+        { id: 'stilte',  emoji: '🤫', naam: 'Tien seconden stilte',  prijs: 15,  uitleg: 'Het duurste product per seconde. Direct verbruikt.' },
+        { id: 'excuus',  emoji: '💐', naam: 'Excuusbrief voor collega\'s', prijs: 10, uitleg: 'Kant-en-klaar gekopieerd. Handtekening zelf toevoegen.' },
+    ];
+    S.heeft = id => S.staat.spullen[id] === 'aan';
+    function pasToe() {
+        document.body.classList.toggle('gouden-logo', S.heeft('logo'));
+        document.body.classList.toggle('scheve-hoezen', S.heeft('scheef'));
+    }
+    pasToe();
+
+    S.op('getekend', r => {
+        if (r.soort === 'home' && S.heeft('steen')) $('inhoud').insertAdjacentHTML('beforeend', '<button class="k-steen" data-actie="k-steen" aria-label="Je steen">🪨</button>');
+    });
+    S.ACTIES['k-steen'] = () => S.toast(S.kies(['Het is een steen.', 'Nog steeds een steen.', 'De steen zegt niks. Verstandig.', 'Goede aankoop.']));
+
+    let vorig = 0;
+    document.addEventListener('pointermove', e => {
+        if (!S.heeft('spoor') || S.rustig || S.aanHetWerk || e.pointerType !== 'mouse' || e.timeStamp - vorig < 70) return;
+        vorig = e.timeStamp;
+        const s = document.createElement('span');
+        s.className = 'k-spoor'; s.textContent = S.kies(['🎵', '🎶', '✨', '🫠']);
+        s.style.left = e.clientX + 'px'; s.style.top = e.clientY + 'px';
+        (S.$$('dialog[open]').pop() || document.body).appendChild(s);
+        s.animate([{ opacity: 1, transform: 'translate(6px,6px)' }, { opacity: 0, transform: `translate(${(Math.random() - 0.5) * 40}px, 60px) rotate(60deg)` }], 900).onfinish = () => s.remove();
+    });
+
+    function gebruik(id) {
+        if (id === 'stilte') {
+            S.zetDemping(0); S.toast('🤫 Tien seconden stilte. Geniet.');
+            setTimeout(() => { S.zetDemping(1); S.toast('De stilte is op.'); }, 10000);
+        }
+        if (id === 'excuus') S.kopieer(`Beste collega's,\n\nMijn excuses voor de muziek van vandaag${S.huidig ? `, en in het bijzonder voor "${S.huidig.titel}"` : ''}. Het had niet mogen gebeuren en het gaat vaker gebeuren.\n\nMet groene groet,`, '💐 Excuusbrief gekopieerd. Plakken en verzenden.');
+    }
+
+    function toon() {
+        S.venster({ titel: '🛒 Winkel van Nutteloos', onder: `Je hebt 🪙 ${S.staat.munten}. Ruilen kan niet, spijt wel.`,
+            html: `<ul class="k-rijen">${SPULLEN.map(p => {
+                const s = S.staat.spullen[p.id];
+                return `<li><b aria-hidden="true">${p.emoji}</b><span><strong>${esc(p.naam)}</strong><small>${esc(p.uitleg)}</small></span>
+                    <button class="site-btn" data-k="${p.id}" ${!s && S.staat.munten < p.prijs ? 'disabled' : ''}>${s ? (p.id === 'schroef' ? 'Van jou' : s === 'aan' ? 'Uitzetten' : 'Aanzetten') : `🪙 ${p.prijs}`}</button></li>`;
+            }).join('')}</ul>`,
+            klik(id) {
+                const p = SPULLEN.find(x => x.id === id), s = S.staat.spullen[id];
+                if (id === 'schroef' && s) return S.toast('🔩 Schroef nr. 000417. Volledig van jou. Je mag hem niet zien.');
+                if (s) S.staat.spullen[id] = s === 'aan' ? 'uit' : 'aan';
+                else {
+                    if (!S.betaal(p.prijs)) return S.toast('Te weinig munten. Luister harder.');
+                    if (p.eenmalig) S.staat.spullen[id] = 'aan'; else gebruik(id);
+                    S.tel('koop');
+                    if (p.eenmalig) S.toast(`${p.emoji} Gekocht: ${p.naam}. Gefeliciteerd, denken we.`);
+                }
+                S.opslaan(); pasToe(); S.teken(); toon();
+            } });
+    }
+    S.functie({ id: 'winkel', groep: 'verzamel', emoji: '🛒', naam: 'Winkel van Nutteloos', uitleg: 'Geef je slopmunten uit aan een steen', open: toon });
+});
