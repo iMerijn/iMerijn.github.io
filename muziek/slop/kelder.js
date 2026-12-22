@@ -195,3 +195,35 @@ Slopify.module('badges', S => {
         }).join('')}</ul>` });
     } });
 });
+
+// ══ opdracht ══
+Slopify.module('opdracht', S => {
+    const OPDRACHTEN = [
+        ['Luister drie nummers uit. Of doe alsof, maar dan met geluid aan.', 'beurt', 3],
+        ['Geef twee nummers een hartje dat ze niet verdienen.', 'hart', 2],
+        ['Druk dertig keer op het slopklavier. De collega\'s wennen eraan.', 'klavier', 30],
+        ['Laat drie keer het lot beslissen met sloproulette.', 'roulette', 3],
+        ['Kies vijf keer een slopknop.', 'effect', 5],
+        ['Speel twee spelletjes uit.', 'spel', 2],
+        ['Laat twee keer een drop vallen.', 'drop', 2],
+        ['Aai je Slopgotchi vijf keer. Hij telt mee.', 'aai', 5],
+    ];
+    function vandaag() {
+        const d = S.vandaag(), nr = S.hash('opdracht' + d) % OPDRACHTEN.length;
+        if (!S.staat.dag || S.staat.dag.datum !== d) { S.staat.dag = { datum: d, start: S.staat.tel[OPDRACHTEN[nr][1]] || 0, klaar: false }; S.opslaan(); }
+        const [tekst, wat, doel] = OPDRACHTEN[nr];
+        return { tekst, wat, doel, nu: Math.min(doel, (S.staat.tel[wat] || 0) - S.staat.dag.start), klaar: S.staat.dag.klaar };
+    }
+    vandaag();
+    S.op('tel', wat => {
+        const o = vandaag();
+        if (wat !== o.wat) return;
+        if (!o.klaar && o.nu >= o.doel) { S.staat.dag.klaar = true; S.opslaan(); S.tel('opdracht'); S.verdien(20, 'dagelijkse opdracht volbracht'); }
+        S.ververs();
+    });
+    S.blokken.push(() => {
+        const o = vandaag();
+        return `<div class="k-blok breed"><span>Opdracht van vandaag</span><strong>${o.klaar ? '✅ ' : ''}${S.esc(o.tekst)}</strong>
+            <div class="meter"><i style="width:${o.klaar ? 100 : Math.round(o.nu / o.doel * 100)}%"></i></div><small>${o.klaar ? 'Klaar. Morgen weer een nieuwe.' : `${o.nu} van ${o.doel}, goed voor 20 munten`}</small></div>`;
+    });
+});
