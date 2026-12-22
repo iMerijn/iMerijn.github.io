@@ -36,6 +36,35 @@
       }
     },
 
+    "pending_songs": {
+      ".read": true,
+      ".write": true,
+      "$id": {
+        ".validate": "newData.hasChildren(['titel', 'artiest', 'audio', 'submitted_at', 'status'])",
+        "titel":        { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+        "artiest":      { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 100" },
+        "genre":        { ".validate": "newData.isString() && newData.val().length <= 60" },
+        "slop":         { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() <= 100" },
+        "duur":         { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "audio":        { ".validate": "newData.isString() && newData.val().length <= 500 && newData.val().beginsWith('https://res.cloudinary.com/')" },
+        "cover":        { ".validate": "newData.isString() && newData.val().length <= 500 && newData.val().beginsWith('https://res.cloudinary.com/')" },
+        "tekst":        { ".validate": "newData.isString() && newData.val().length <= 10000" },
+        "submitted_at": { ".validate": "newData.isNumber()" },
+        "status":       { ".validate": "newData.isString() && newData.val().matches(/^(pending|approved|rejected)$/)" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "muziek_stats": {
+      ".read": true,
+      ".write": true,
+      "$id": {
+        "plays": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "likes": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "$other": { ".validate": false }
+      }
+    },
+
     "metadata": {
       ".read": true,
       ".write": true,

@@ -48,6 +48,18 @@ It's giving onvergetelijk.
 - **Vergroten:** Klik op foto of video. Detective mode: on. 🔍
 - **Reageren:** Naam en reactie, that's it. Spill the tea. ☕
 
+## Slopify
+### doetdednssechetnogwel.nl/muziek: AI-muziek waar niemand om vroeg
+Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood classics.
+- **🎤 Uploaden:** Audio (max 20 MB) of video (max 50 MB, die van Gemini werken ook). Jij hoort hem meteen, de rest na goedkeuring. Liever geheim houden? "Alleen voor mezelf". Your secret is safe.
+- **🎙️ Karaoke:** De tekst loopt mee. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Zit er ondertiteling in je video, dan staat de tekst er al.
+- **🎛️ Slopknoppen:** Eekhoorn, slowed + reverb, feest bij de buren, kathedraal en meer. Voor als het origineel nog niet erg genoeg is.
+- **❤️ Hartjes en luisterbeurten:** Een beurt telt na 20 seconden. Daarvoor was het een ongelukje.
+- **🎰 Promptmachine:** Geen inspiratie? Trek aan de hendel en plak de prompt in je favoriete AI.
+- **🎁 Wrapped:** Jouw echte cijfers, van dit apparaat. Confronterend.
+- **🤖 DJ Slop:** Praat door elke intro heen. Zoals het hoort.
+- **👑 Premium:** €0,00 per maand. Haalt de nepreclame weg. Verder verandert er niks.
+
 ## Vrijdagmiddag
 ### vrijdag.doetdednssechetnogwel.nl: waar de werkweek eindigt en de wereldreis begint
 Laptop dicht, wereldbol open. 🌍🥪
@@ -76,6 +88,12 @@ Log in op doetdednssechetnogwel.nl/admin met je GitHub Personal Access Token.
 - Reacties verwijderen
 - Stemmen resetten
 
+**🎧 Slopify**
+- Voorluisteren, goedkeuren (komt automatisch in `muziek/nummers.json`) of afwijzen
+- Titel, artiest, genre, slopgehalte en songtekst bewerken
+- Nummers offline halen
+- Luisterbeurten en hartjes resetten
+
 ## Onder de motorkap
 Nerd alert, maar we respect it. 🤓
 
@@ -85,13 +103,16 @@ Nerd alert, maar we respect it. 🤓
 | `quotes/index.html` | Quotes-pagina |
 | `quotes/quotes.md` | Alle quotes (de bron), gescheiden door `---` |
 | `klantparels/index.html` | Klantparels-pagina |
+| `muziek/index.html` + `slopify.js` | Slopify: de pagina en de code erachter |
+| `muziek/nummers.json` | Alle goedgekeurde nummers (de bron) |
+| `muziek/nummers/` | Audio, hoes en filmpje van nummers die in deze repo staan |
 | `overzicht/index.html` | Overzicht van alle URL's |
 | `admin/index.html` | Beheer |
 | `assets/base.css` | De huisstijl: kleuren, hoeken, lettertype en de regenboogknop. Eén bron of truth, voor de hele site. Consistency is the vibe |
 | `assets/nav.css` | De bovenbalk van álle pagina's. Knoppen aanpassen? Hier, en nergens anders |
 | `assets/winter.js` + `winter.css` | Het winterlaagje. Staat vanzelf aan van december t/m februari (testen kan met `?winter`) |
 | `assets/theme.js` | Light/dark, gedeeld door alle pagina's |
-| `database.rules.json` | Regels Realtime Database (stemmen, ingestuurde quotes) |
+| `database.rules.json` | Regels Realtime Database (stemmen, ingestuurde quotes en nummers). Let op: aangepast? Dan zelf publiceren in de Firebase-console, dat gaat niet vanzelf |
 | `firestore.rules` | Regels Firestore (klantparels, reacties) |
 | `.github/workflows/deploy.yml` | Deploy naar GitHub Pages bij push naar `main` |
 

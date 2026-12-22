@@ -569,7 +569,7 @@
         <!-- ── Login ── -->
         <div id="login-section">
             <h1>🔐 Beheer</h1>
-            <p class="subtitle">Log in met je GitHub Personal Access Token om beide pagina's te beheren.</p>
+            <p class="subtitle">Log in met je GitHub Personal Access Token om alle pagina's te beheren.</p>
 
             <div class="pat-row">
                 <input type="password" id="pat-input" placeholder="ghp_..."
@@ -594,6 +594,7 @@
             <div class="app-tabs">
                 <button class="app-tab active" id="apptab-quotes"      onclick="switchApp('quotes')">💬 Quotes</button>
                 <button class="app-tab"        id="apptab-klantparels" onclick="switchApp('klantparels')">💎 Klantparels</button>
+                <button class="app-tab"        id="apptab-muziek"      onclick="switchApp('muziek')">🎧 Slopify</button>
             </div>
 
             <!-- ════ QUOTES PANEEL ════ -->
@@ -625,6 +626,30 @@
                 <div class="danger-zone">
                     <h3>⚠️ Danger zone</h3>
                     <button class="btn-danger" onclick="resetKlantparelsVotes()">🔄 Reset alle stemmen (Klantparels)</button>
+                </div>
+            </div>
+
+            <!-- ════ SLOPIFY PANEEL ════ -->
+            <div id="panel-muziek" style="display:none">
+                <div class="sub-tabs">
+                    <button class="sub-tab active" id="muziektab-pending"  onclick="switchMuziekView('pending')">
+                        📥 Ingediend <span class="tab-count" id="muziekcount-pending">0</span>
+                    </button>
+                    <button class="sub-tab"        id="muziektab-online"   onclick="switchMuziekView('online')">
+                        🎧 Online <span class="tab-count" id="muziekcount-online">0</span>
+                    </button>
+                    <button class="sub-tab"        id="muziektab-rejected" onclick="switchMuziekView('rejected')">
+                        🗑 Afgekeurd <span class="tab-count" id="muziekcount-rejected">0</span>
+                    </button>
+                    <button class="sub-tab" onclick="loadMuziek()" style="margin-left:auto" title="Herladen">🔄</button>
+                </div>
+
+                <div class="debug-info" id="muziek-debug"></div>
+                <div id="muziek-list"><div class="empty-state">Laden...</div></div>
+
+                <div class="danger-zone">
+                    <h3>⚠️ Danger zone</h3>
+                    <button class="btn-danger" onclick="resetMuziekStats()">🔄 Reset luisterbeurten en hartjes (Slopify)</button>
                 </div>
             </div>
         </div>
@@ -690,6 +715,25 @@
         </div>
     </div>
 
+    <!-- ── Bewerk nummer modal ── -->
+    <div class="modal-overlay" id="song-modal" onclick="if(event.target===this)closeSongModal()">
+        <div class="edit-modal">
+            <div class="modal-handle"></div>
+            <button class="modal-close-btn" onclick="closeSongModal()">✕</button>
+            <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px;text-align:center">✏️ Nummer bewerken</h2>
+            <div class="edit-field"><label for="song-titel">Titel <span style="color:var(--red)">*</span></label><input type="text" id="song-titel" maxlength="100"></div>
+            <div class="edit-field"><label for="song-artiest">Artiest <span style="color:var(--red)">*</span></label><input type="text" id="song-artiest" maxlength="100"></div>
+            <div class="edit-field"><label for="song-genre">Genre</label><input type="text" id="song-genre" maxlength="60"></div>
+            <div class="edit-field"><label for="song-slop">Slopgehalte (0 t/m 100)</label><input type="number" id="song-slop" min="0" max="100"></div>
+            <div class="edit-field"><label for="song-tekst">Songtekst (met [mm:ss.xx] voor een regel loopt de karaoke mee)</label><textarea id="song-tekst" maxlength="10000" style="min-height:200px"></textarea></div>
+            <div class="edit-msg" id="song-msg"></div>
+            <div style="display:flex;gap:10px">
+                <button class="btn-primary btn-rainbow-border rainbow-border" id="song-save-btn" onclick="saveSong()">Opslaan</button>
+                <button class="btn-cancel" onclick="closeSongModal()">Annuleren</button>
+            </div>
+        </div>
+    </div>
+
     <script>
         // Via het overzicht binnengekomen? Dan gaat Terug daar ook weer heen.
         try {
@@ -730,6 +774,7 @@
 
         const GITHUB_REPO    = 'iMerijn/iMerijn.github.io';
         const QUOTES_PATH    = 'quotes/quotes.md';
+        const NUMMERS_PATH   = 'muziek/nummers.json';
         const KP_COLLECTION  = 'klantenservice-quotes';
 
         let githubToken  = '';
@@ -765,6 +810,7 @@
             githubToken = '';
             localStorage.removeItem('admin_pat');
             rtdb.ref('pending_quotes').off();
+            rtdb.ref('pending_songs').off();
             quotesFirstLoad = true;
             clearTimeout(quotesRenderTimer);
             allQuotes = [];
@@ -778,6 +824,7 @@
             document.getElementById('admin-section').style.display  = 'block';
             loadQuotes();
             loadKlantparels();
+            loadMuziek();
         }
 
         // ── App switching ─────────────────────────────────────────────────────
@@ -785,8 +832,10 @@
             currentApp = app;
             document.getElementById('apptab-quotes').classList.toggle('active',      app === 'quotes');
             document.getElementById('apptab-klantparels').classList.toggle('active', app === 'klantparels');
+            document.getElementById('apptab-muziek').classList.toggle('active',      app === 'muziek');
             document.getElementById('panel-quotes').style.display      = app === 'quotes'      ? 'block' : 'none';
             document.getElementById('panel-klantparels').style.display = app === 'klantparels' ? 'block' : 'none';
+            document.getElementById('panel-muziek').style.display      = app === 'muziek'      ? 'block' : 'none';
         }
 
         // ════════════════════════════════════════════════════════════════════
@@ -948,7 +997,7 @@
 
         // ── ESC sluit edit-modal ──────────────────────────────────────────────
         document.addEventListener('keydown', e => {
-            if (e.key === 'Escape') closeEditModal();
+            if (e.key === 'Escape') { closeEditModal(); closeSongModal(); }
         });
 
         // ════════════════════════════════════════════════════════════════════
@@ -1351,6 +1400,223 @@
             } catch (e) {
                 alert('Reset mislukt: ' + e.message);
             }
+        }
+
+        // ════════════════════════════════════════════════════════════════════
+        // SLOPIFY
+        // Ingestuurde nummers staan in Firebase (pending_songs). Goedkeuren zet ze
+        // in muziek/nummers.json; na de deploy (± 1 min) staan ze op de site.
+        // ════════════════════════════════════════════════════════════════════
+        let songsPending = [];
+        let songsOnline  = [];
+        let muziekView   = 'pending';
+        let songTimer    = null;
+        let songEditId   = null;
+        let nummersRij   = Promise.resolve();   // wijzigingen één voor één, anders botsen de commits
+
+        async function nummersApi(opties) {
+            const resp = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${NUMMERS_PATH}`, {
+                cache: 'no-store', ...opties,
+                headers: { Authorization: `Bearer ${githubToken}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
+            });
+            const data = await resp.json();
+            if (!resp.ok) throw new Error(data.message || 'GitHub geeft een fout');
+            return data;
+        }
+
+        async function leesNummers() {
+            const data  = await nummersApi();
+            const bytes = Uint8Array.from(atob(data.content.replace(/\s/g, '')), c => c.charCodeAt(0));
+            return { nummers: JSON.parse(new TextDecoder().decode(bytes)), sha: data.sha };
+        }
+
+        // Haalt de lijst op, past hem aan met `wijzig` en maakt er een commit van
+        function wijzigNummers(bericht, wijzig) {
+            const taak = nummersRij.then(async () => {
+                const { nummers, sha } = await leesNummers();
+                const nieuw = wijzig(nummers) || nummers;
+                let binair = '';
+                new TextEncoder().encode(JSON.stringify(nieuw, null, 2) + '\n').forEach(b => { binair += String.fromCharCode(b); });
+                await nummersApi({ method: 'PUT', body: JSON.stringify({ message: bericht, content: btoa(binair), sha }) });
+                songsOnline = nieuw;
+            });
+            nummersRij = taak.catch(() => {});
+            return taak;
+        }
+
+        function loadMuziek() {
+            rtdb.ref('pending_songs').off();
+            document.getElementById('muziek-debug').textContent = '';
+            leesNummers()
+                .then(r => { songsOnline = r.nummers; renderMuziek(); })
+                .catch(e => { document.getElementById('muziek-debug').textContent = `⚠️ nummers.json: ${e.message}`; });
+            rtdb.ref('pending_songs').on('value', snap => {
+                songsPending = [];
+                snap.forEach(child => {
+                    const val = child.val();
+                    if (val && typeof val === 'object') songsPending.push({ id: child.key, ...val });
+                });
+                clearTimeout(songTimer);
+                songTimer = setTimeout(renderMuziek, 600);
+            }, err => {
+                document.getElementById('muziek-debug').textContent =
+                    `⚠️ Firebase fout: ${err.message}. Staan de regels uit database.rules.json al live?`;
+                renderMuziek();
+            });
+        }
+
+        function switchMuziekView(view) {
+            muziekView = view;
+            ['pending', 'online', 'rejected'].forEach(v =>
+                document.getElementById(`muziektab-${v}`).classList.toggle('active', v === view));
+            renderMuziek();
+        }
+
+        // Alleen bestanden van de site zelf of van Cloudinary
+        const songUrl = u => /^(\/(?!\/)|https:\/\/res\.cloudinary\.com\/)/.test(u || '') ? u : '';
+
+        function renderMuziek() {
+            const lijsten = {
+                pending:  songsPending.filter(s => s.status === 'pending').sort((a, b) => a.submitted_at - b.submitted_at),
+                rejected: songsPending.filter(s => s.status === 'rejected').sort((a, b) => b.submitted_at - a.submitted_at),
+                online:   songsOnline.slice().sort((a, b) => b.toegevoegd - a.toegevoegd),
+            };
+            Object.keys(lijsten).forEach(k => { document.getElementById(`muziekcount-${k}`).textContent = lijsten[k].length; });
+
+            const listEl = document.getElementById('muziek-list');
+            if (lijsten[muziekView].length === 0) {
+                listEl.innerHTML = `<div class="empty-state">${{ pending: 'Geen slop wachtend 🎉', rejected: 'Geen afgekeurde nummers', online: 'Nog niks online' }[muziekView]}</div>`;
+                return;
+            }
+            listEl.innerHTML = lijsten[muziekView].map(s => {
+                const id = escHtml(s.id);
+                const knoppen = {
+                    pending:  `<button class="btn-approve" onclick="approveSong('${id}', this)">✓ Goedkeuren</button>
+                               <button class="btn-reject"  onclick="rejectSong('${id}', this)">✗ Afwijzen</button>`,
+                    rejected: `<button class="btn-approve" onclick="approveSong('${id}', this)">↩ Alsnog goedkeuren</button>`,
+                    online:   `<button class="btn-edit"    onclick="openSongModal('${id}')">✏️ Bewerken</button>
+                               <button class="btn-delete"  onclick="deleteSong('${id}', this)">🗑 Offline halen</button>`,
+                }[muziekView];
+                const datum = new Date(s.submitted_at || s.toegevoegd).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
+                return `<div class="item-card" id="song-${id}">
+                    ${songUrl(s.cover) ? `<img class="item-thumb" style="width:72px;height:72px" src="${escHtml(songUrl(s.cover))}" alt="">` : ''}
+                    <p class="quote-text">${escHtml(s.titel)}</p>
+                    <div class="item-meta">
+                        <span class="meta-tag">🎤 ${escHtml(s.artiest)}</span>
+                        <span class="meta-tag">🎼 ${escHtml(s.genre || 'Onbestemd')}</span>
+                        <span class="meta-tag">🫠 ${Number(s.slop) || 0}%</span>
+                        <span class="meta-tag">📅 ${datum}</span>
+                    </div>
+                    <audio controls preload="none" src="${escHtml(songUrl(s.audio))}" style="width:100%;margin-bottom:12px"></audio>
+                    ${s.tekst ? `<details style="margin-bottom:12px;font-size:0.9rem"><summary style="cursor:pointer">Songtekst</summary><div style="white-space:pre-line;margin-top:8px;line-height:1.5">${escHtml(s.tekst.replace(/^\[[\d:.,]+\]\s*/gm, ''))}</div></details>` : ''}
+                    <div class="item-actions">${knoppen}</div>
+                    <div class="card-status"></div>
+                </div>`;
+            }).join('');
+        }
+
+        async function songActie(id, knop, klaar, fn) {
+            const card   = knop.closest('.item-card');
+            const status = card.querySelector('.card-status');
+            const knoppen = card.querySelectorAll('.item-actions button');
+            knoppen.forEach(b => { b.disabled = true; });
+            status.className = 'card-status';
+            status.textContent = 'Bezig...';
+            try {
+                await fn();
+                card.classList.add('done');
+                status.textContent = klaar;
+                status.className = 'card-status ok';
+                clearTimeout(songTimer);
+                songTimer = setTimeout(renderMuziek, 1200);
+            } catch (e) {
+                status.textContent = 'Fout: ' + e.message;
+                status.className = 'card-status err';
+                knoppen.forEach(b => { b.disabled = false; });
+            }
+        }
+
+        function approveSong(id, knop) {
+            const s = songsPending.find(x => x.id === id);
+            if (!s) return;
+            songActie(id, knop, '✓ Goedgekeurd, over ± 1 minuut online', async () => {
+                if (!songUrl(s.audio)) throw new Error('Geen geldig audiobestand');
+                await wijzigNummers(`Slopify: nummer toegevoegd: "${s.titel.substring(0, 50)}"`, nummers => {
+                    if (nummers.some(n => n.bron === s.id)) return;      // stond er al in
+                    const basis = s.titel.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+                        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').substring(0, 60) || 'nummer';
+                    let nieuwId = basis;
+                    for (let i = 2; nummers.some(n => n.id === nieuwId); i++) nieuwId = `${basis}-${i}`;
+                    nummers.push({
+                        id: nieuwId, bron: s.id, titel: s.titel, artiest: s.artiest, genre: s.genre || 'Onbestemd',
+                        slop: Number(s.slop) || 0, duur: Number(s.duur) || 0,
+                        audio: s.audio, cover: songUrl(s.cover), tekst: s.tekst || '', toegevoegd: Date.now(),
+                    });
+                });
+                await rtdb.ref(`pending_songs/${id}`).update({ status: 'approved' });
+            });
+        }
+
+        function rejectSong(id, knop) {
+            songActie(id, knop, '✗ Afgewezen', () => rtdb.ref(`pending_songs/${id}`).update({ status: 'rejected' }));
+        }
+
+        function deleteSong(id, knop) {
+            const s = songsOnline.find(x => x.id === id);
+            if (!s || !confirm(`"${s.titel}" offline halen?`)) return;
+            songActie(id, knop, '✓ Weg, over ± 1 minuut ook op de site', () =>
+                wijzigNummers(`Slopify: nummer verwijderd: "${s.titel.substring(0, 50)}"`, nummers => nummers.filter(n => n.id !== id)));
+        }
+
+        function openSongModal(id) {
+            const s = songsOnline.find(x => x.id === id);
+            if (!s) return;
+            songEditId = id;
+            ['titel', 'artiest', 'genre', 'slop', 'tekst'].forEach(v => { document.getElementById(`song-${v}`).value = s[v] ?? ''; });
+            document.getElementById('song-msg').style.display = 'none';
+            document.getElementById('song-save-btn').disabled = false;
+            document.getElementById('song-modal').classList.add('open');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeSongModal() {
+            if (!songEditId) return;
+            songEditId = null;
+            document.getElementById('song-modal').classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        async function saveSong() {
+            const id  = songEditId;
+            const val = v => document.getElementById(`song-${v}`).value.trim();
+            const msg = document.getElementById('song-msg');
+            const btn = document.getElementById('song-save-btn');
+            const meld = (tekst, soort) => { msg.textContent = tekst; msg.className = `edit-msg ${soort}`; msg.style.display = 'block'; };
+            if (!val('titel') || !val('artiest')) return meld('Vul een titel en artiest in.', 'error');
+            const nieuw = {
+                titel: val('titel'), artiest: val('artiest'), genre: val('genre') || 'Onbestemd',
+                slop: Math.min(100, Math.max(0, Number(val('slop')) || 0)), tekst: val('tekst'),
+            };
+            btn.disabled = true;
+            try {
+                await wijzigNummers(`Slopify: nummer bewerkt: "${nieuw.titel.substring(0, 50)}"`, nummers => {
+                    const n = nummers.find(x => x.id === id);
+                    if (!n) throw new Error('Dit nummer bestaat niet meer');
+                    Object.assign(n, nieuw);
+                });
+                meld('✓ Opgeslagen, over ± 1 minuut op de site', 'success');
+                renderMuziek();
+                setTimeout(() => { if (songEditId === id) closeSongModal(); }, 1200);
+            } catch (e) {
+                meld('Opslaan mislukt: ' + e.message, 'error');
+                btn.disabled = false;
+            }
+        }
+
+        async function resetMuziekStats() {
+            if (!confirm('Reset ALLE luisterbeurten en hartjes van Slopify? Dit kan niet ongedaan worden gemaakt.')) return;
+            try { await rtdb.ref('muziek_stats').remove(); alert('✓ Cijfers van Slopify gereset.'); }
+            catch (e) { alert('Reset mislukt: ' + e.message); }
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────

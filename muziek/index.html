@@ -1,0 +1,963 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6KVMLB0CQ4"></script>
+    <script>
+      window.dataLayer = window.dataLayer || [];
+      function gtag(){dataLayer.push(arguments);}
+      gtag('js', new Date());
+      gtag('config', 'G-6KVMLB0CQ4');
+    </script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="description" content="Slopify: zelfgemaakte AI-muziek waar niemand om gevraagd heeft.">
+    <link rel="stylesheet" href="/assets/base.css?v=dev">
+    <link rel="stylesheet" href="/assets/nav.css?v=dev">
+    <script src="/assets/theme.js?v=dev"></script>
+    <link rel="stylesheet" href="/assets/winter.css?v=dev">
+    <script src="/assets/winter.js?v=dev" defer></script>
+    <title>Slopify - DNSSEC</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎧</text></svg>">
+
+    <!-- Firebase (zelfde database als Quotes) -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+
+    <!-- Cloudinary-config (gegenereerd door CI, zelfde als Klantparels) -->
+    <script src="/klantparels/config.js"></script>
+
+    <style>
+        /* Kleuren komen uit /assets/base.css */
+        * { box-sizing: border-box; }
+
+        :root { --speler-hoogte: 92px; }
+
+        body {
+            margin: 0;
+            min-height: 100vh;
+            padding-bottom: calc(var(--speler-hoogte) + 32px);
+        }
+
+        h1, h2, h3, p { margin: 0; }
+        button, input, select, textarea { font-family: inherit; color: inherit; }
+        :focus-visible { outline: 2px solid var(--text); outline-offset: 2px; }
+        [hidden] { display: none !important; }
+
+        /* ── Indeling ── */
+        .app {
+            display: grid;
+            grid-template-columns: 230px minmax(0, 1fr);
+            gap: 28px;
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 0 20px;
+        }
+
+        .zijbalk {
+            position: sticky;
+            top: 20px;
+            align-self: start;
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: none;
+            border: none;
+            padding: 4px 10px 14px;
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-align: left;
+            text-decoration: none;
+            color: var(--text);
+            cursor: pointer;
+            user-select: none;
+        }
+        .logo-icoon { display: inline-block; }
+        .logo-icoon.draait { animation: draaien 0.6s ease; }
+
+        .zij-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            width: 100%;
+            padding: 8px 10px;
+            border: none;
+            border-radius: var(--radius-control);
+            background: none;
+            font-size: 0.92rem;
+            text-align: left;
+            text-decoration: none;
+            color: var(--text);
+            cursor: pointer;
+        }
+        .zij-link:hover, .zij-link[aria-current="page"] { background: var(--surface); }
+        .zij-link[aria-current="page"] { font-weight: 700; }
+        .zij-link .tel { margin-left: auto; color: var(--text-muted); font-size: 0.8rem; font-weight: 400; }
+        .zij-streep { height: 1px; background: var(--border); margin: 10px; }
+
+        /* ── Kop op de homepagina ── */
+        .hero {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 300px;
+            gap: 32px;
+            align-items: center;
+            margin-bottom: 32px;
+        }
+        .hero h1 { font-size: 2.5rem; line-height: 1.15; margin-bottom: 8px; }
+        .hero-sub { font-size: 1.2rem; color: var(--text-muted); line-height: 1.45; max-width: 34em; }
+        .knoppenrij { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 22px; }
+
+        .uitgelicht {
+            position: relative;
+            display: block;
+            width: 100%;
+            padding: 0;
+            border: none;
+            background: none;
+            text-align: left;
+            cursor: pointer;
+        }
+        .uitgelicht img {
+            display: block;
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: var(--radius-box);
+            box-shadow: 0 8px 24px var(--shadow);
+            transform: rotate(-2deg);
+            transition: transform 0.25s ease;
+        }
+        .uitgelicht:hover img { transform: rotate(1deg) scale(1.02); }
+        .uitgelicht .rond-play { position: absolute; right: 14px; bottom: 14px; }
+
+        .rond-play {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            flex-shrink: 0;
+            color: var(--text);
+            padding: 0;
+            cursor: pointer;
+        }
+        .rond-play svg { width: 24px; height: 24px; }
+
+        svg.ic { fill: currentColor; display: block; }
+
+        /* ── Nepreclame ── */
+        .reclame {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+            padding: 12px 16px;
+            margin-bottom: 32px;
+            background: var(--surface);
+            border: var(--border-width) dashed var(--border);
+            border-radius: var(--radius-box);
+        }
+        .reclame-emoji { font-size: 1.9rem; line-height: 1; }
+        .reclame-tekst { flex: 1; min-width: 0; line-height: 1.4; }
+        .reclame-tekst small { display: block; color: var(--text-muted); font-size: 0.75rem; }
+
+        /* ── Kopjes en planken ── */
+        .kop { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; margin: 0 0 14px; }
+        .kop h2 { font-size: 1.3rem; }
+        .kop p { color: var(--text-muted); font-size: 0.9rem; }
+        section.plank { margin-bottom: 36px; }
+
+        .lijsten { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; }
+        .lijst-kaart {
+            display: block;
+            padding: 10px;
+            border: var(--border-width) solid var(--border);
+            border-radius: var(--radius-box);
+            background: var(--surface);
+            color: var(--text);
+            text-decoration: none;
+            transition: transform 0.15s ease, box-shadow 0.15s ease;
+        }
+        .lijst-kaart:hover, .lijst-kaart:focus-visible {
+            border-color: transparent;
+            background:
+                linear-gradient(var(--surface), var(--surface)) padding-box,
+                var(--rainbow) border-box;
+            background-size: auto, 600px 100%;
+            background-repeat: no-repeat, repeat-x;
+            animation: regenboog-rand 10s linear infinite;
+            transform: translateY(-3px);
+            box-shadow: 0 8px 24px var(--shadow);
+        }
+        .lijst-hoes {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            aspect-ratio: 1;
+            border-radius: var(--radius-control);
+            font-size: 3.4rem;
+            margin-bottom: 10px;
+        }
+        .lijst-kaart strong { display: block; font-size: 0.95rem; line-height: 1.25; }
+        .lijst-kaart span.uitleg { display: block; margin-top: 3px; color: var(--text-muted); font-size: 0.8rem; line-height: 1.35; }
+
+        /* ── Zoeken en sorteren ── */
+        .filters { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .veld {
+            width: 100%;
+            padding: 10px 12px;
+            font-size: 1rem;
+            border: var(--border-width) solid var(--border);
+            border-radius: var(--radius-control);
+            background: var(--bg);
+            color: var(--text);
+        }
+        .veld:focus { outline: none; border-color: var(--text-muted); }
+        select.veld {
+            appearance: none;
+            -webkit-appearance: none;
+            padding-right: 36px;
+            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23888' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
+            background-repeat: no-repeat;
+            background-position: right 13px center;
+            cursor: pointer;
+        }
+        .filters input { flex: 1 1 200px; }
+        .filters select { flex: 0 0 180px; width: 180px; }
+
+        /* ── Nummerlijst ── */
+        .nummers { list-style: none; margin: 0; padding: 0; }
+        .nummer {
+            display: grid;
+            grid-template-columns: 28px 48px minmax(0, 1fr) 150px 70px 74px 48px;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 10px;
+            border-radius: var(--radius-control);
+        }
+        .nummer:hover { background: var(--surface); }
+        .nummer.speelt .nummer-titel { font-weight: 700; }
+        .nummer-rang { color: var(--text-muted); text-align: center; font-variant-numeric: tabular-nums; }
+        .nummer-hoes {
+            position: relative;
+            width: 48px;
+            height: 48px;
+            padding: 0;
+            border: none;
+            border-radius: 8px;
+            overflow: hidden;
+            background: var(--border);
+            cursor: pointer;
+        }
+        .nummer-hoes img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .nummer-hoes svg {
+            position: absolute;
+            inset: 0;
+            margin: auto;
+            width: 22px;
+            height: 22px;
+            color: #fff;
+            opacity: 0;
+            transition: opacity 0.15s;
+        }
+        .nummer-hoes::after { content: ''; position: absolute; inset: 0; background: rgba(0,0,0,0.5); opacity: 0; transition: opacity 0.15s; }
+        .nummer-hoes svg { z-index: 1; }
+        .nummer:hover .nummer-hoes svg, .nummer:hover .nummer-hoes::after,
+        .nummer-hoes:focus-visible svg, .nummer-hoes:focus-visible::after,
+        .nummer.speelt .nummer-hoes svg, .nummer.speelt .nummer-hoes::after { opacity: 1; }
+        .nummer-naam { min-width: 0; }
+        .nummer-titel {
+            display: block;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            color: var(--text);
+            text-decoration: none;
+        }
+        .nummer-titel:hover { text-decoration: underline; }
+        .nummer-artiest { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text-muted); font-size: 0.85rem; }
+        .nummer-klein { color: var(--text-muted); font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .nummer-klein.rechts { text-align: right; font-variant-numeric: tabular-nums; }
+
+        .chip {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: var(--radius-pill);
+            background: var(--border);
+            color: var(--text);
+            font-size: 0.75rem;
+            white-space: nowrap;
+        }
+
+        .hartje {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            background: none;
+            border: none;
+            padding: 8px 4px;
+            color: var(--text-muted);
+            font-size: 0.85rem;
+            cursor: pointer;
+            font-variant-numeric: tabular-nums;
+        }
+        .hartje svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; }
+        .hartje:hover { color: var(--text); }
+        .hartje[aria-pressed="true"] svg { fill: var(--red); stroke: var(--red); }
+        .hartje.plop svg { animation: plop 0.35s ease; }
+
+        .leeg { padding: 36px 16px; text-align: center; color: var(--text-muted); line-height: 1.6; }
+        .leeg .btn-rainbow-border { margin-top: 14px; }
+
+        /* ── Pagina van een lijst of nummer ── */
+        .detail-kop { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; align-items: end; margin-bottom: 28px; }
+        .detail-kop > img, .detail-kop > .lijst-hoes {
+            width: 220px;
+            height: 220px;
+            object-fit: cover;
+            border-radius: var(--radius-box);
+            box-shadow: 0 8px 24px var(--shadow);
+            margin: 0;
+        }
+        .detail-kop > .lijst-hoes { font-size: 6rem; }
+        .detail-kop h1 { font-size: 2.5rem; line-height: 1.1; overflow-wrap: anywhere; text-wrap: balance; }
+        .detail-kop .regel { color: var(--text-muted); margin-top: 8px; line-height: 1.5; }
+        .chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+
+        .twee { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); gap: 32px; align-items: start; }
+        .tekst-lijst { list-style: none; margin: 0; padding: 0; font-size: 1.05rem; line-height: 1.5; }
+        .tekst-lijst button {
+            display: block;
+            width: 100%;
+            padding: 3px 0;
+            border: none;
+            background: none;
+            font-size: inherit;
+            line-height: inherit;
+            text-align: left;
+            cursor: pointer;
+        }
+        .tekst-lijst button:hover { text-decoration: underline; }
+        .tekst-lijst .nu { font-weight: 700; }
+        .tekst-lijst .witregel { height: 0.8em; }
+        .kader { padding: 18px; background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-box); line-height: 1.55; }
+        .kader + .kader { margin-top: 14px; }
+        .kader h3 { font-size: 1rem; margin-bottom: 6px; }
+        .meter { height: 12px; border-radius: 6px; background: var(--border); overflow: hidden; margin: 10px 0 6px; }
+        .meter i { display: block; height: 100%; background: var(--rainbow); background-size: 300px 100%; }
+
+        /* ── Schuifbalken ── */
+        input.balk {
+            --p: 0%;
+            appearance: none;
+            -webkit-appearance: none;
+            width: 100%;
+            height: 18px;
+            margin: 0;
+            background: none;
+            cursor: pointer;
+        }
+        input.balk::-webkit-slider-runnable-track {
+            height: 6px;
+            border-radius: 3px;
+            background:
+                linear-gradient(var(--border), var(--border)) right / calc(100% - var(--p) + 1px) 100% no-repeat,
+                var(--rainbow);
+        }
+        input.balk::-moz-range-track { height: 6px; border-radius: 3px; background: var(--border); }
+        input.balk::-moz-range-progress { height: 6px; border-radius: 3px; background: var(--rainbow); }
+        input.balk::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 14px;
+            height: 14px;
+            margin-top: -4px;
+            border-radius: 50%;
+            background: var(--text);
+            border: none;
+        }
+        input.balk::-moz-range-thumb { width: 14px; height: 14px; border-radius: 50%; background: var(--text); border: none; }
+
+        /* ── Speler onderin ── */
+        .speler {
+            position: fixed;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            z-index: 90;
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(280px, 1.3fr) minmax(0, 1fr);
+            align-items: center;
+            gap: 20px;
+            min-height: var(--speler-hoogte);
+            padding: 10px 20px calc(10px + env(safe-area-inset-bottom));
+            background: var(--bg);
+            border-top: var(--border-width) solid var(--border);
+        }
+        .speler-info { display: flex; align-items: center; gap: 12px; min-width: 0; }
+        .speler-hoes { width: 60px; height: 60px; padding: 0; border: none; border-radius: var(--radius-control); overflow: hidden; background: var(--surface); flex-shrink: 0; cursor: pointer; font-size: 1.8rem; line-height: 60px; }
+        .speler-hoes img { width: 100%; height: 100%; object-fit: cover; display: block; }
+        .speler-naam { min-width: 0; }
+        .speler-naam strong, .speler-naam span { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .speler-naam span { color: var(--text-muted); font-size: 0.85rem; }
+
+        .bediening { display: flex; align-items: center; justify-content: center; gap: 8px; }
+        .ik {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 40px;
+            height: 40px;
+            padding: 0 8px;
+            border: none;
+            border-radius: var(--radius-control);
+            background: none;
+            font-size: 1.15rem;
+            cursor: pointer;
+        }
+        .ik svg { width: 20px; height: 20px; }
+        .ik:hover { background: var(--surface); }
+        .ik[aria-pressed="true"]::after {
+            content: '';
+            position: absolute;
+            left: 50%;
+            bottom: 2px;
+            width: 16px;
+            height: 3px;
+            margin-left: -8px;
+            border-radius: 2px;
+            background: var(--rainbow);
+        }
+        .ik.uit { opacity: 0.5; }
+        .ik .cijfer { position: absolute; top: 3px; right: 3px; font-size: 0.65rem; font-weight: 700; }
+        .bediening .rond-play { width: 46px; height: 46px; margin: 0 4px; }
+        .bediening .rond-play svg { width: 20px; height: 20px; }
+
+        .tijdlijn { display: flex; align-items: center; gap: 10px; color: var(--text-muted); font-size: 0.78rem; font-variant-numeric: tabular-nums; }
+        .tijdlijn span { min-width: 34px; text-align: center; }
+
+        .speler-extra { display: flex; align-items: center; justify-content: flex-end; gap: 2px; }
+        .speler-extra input { max-width: 90px; }
+
+        /* ── Vensters ── */
+        dialog.venster {
+            width: 90%;
+            max-width: 560px;
+            max-height: 90vh;
+            max-height: 90dvh;
+            overflow-y: auto;
+            padding: 28px 24px 32px;
+            background: var(--bg);
+            color: var(--text);
+            border: var(--border-width) solid var(--border);
+            border-radius: var(--radius-box);
+        }
+        dialog::backdrop { background: rgba(0,0,0,0.55); }
+        .venster h2 { margin: 0 32px 8px; font-size: 1.3rem; text-align: center; }
+        .venster .onder-titel { text-align: center; color: var(--text-muted); font-size: 0.92rem; line-height: 1.5; margin-bottom: 20px; }
+        .sluit {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            width: 40px;
+            height: 40px;
+            border: none;
+            background: none;
+            color: var(--text-muted);
+            font-size: 1.2rem;
+            cursor: pointer;
+        }
+        .sluit:hover { color: var(--text); }
+
+        /* ── Uploadformulier ── */
+        .dropzone {
+            display: block;
+            padding: 24px 16px;
+            border: var(--border-width) dashed var(--border);
+            border-radius: var(--radius-box);
+            background: var(--surface);
+            text-align: center;
+            line-height: 1.5;
+            cursor: pointer;
+        }
+        .dropzone:hover, .dropzone.boven, .dropzone:focus-within { border-color: var(--text-muted); }
+        .dropzone b { display: block; font-size: 2rem; line-height: 1.3; }
+        .dropzone small { color: var(--text-muted); }
+        .dropzone input, .verborgen-invoer { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+        #up-voorbeeld { width: 100%; margin-top: 10px; }
+
+        .rij { margin-top: 16px; }
+        .rij > label, .rij > .label {
+            display: block;
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.06em;
+            color: var(--text-muted);
+            margin-bottom: 6px;
+        }
+        .rij label .ster { color: var(--red); }
+        .rij.dubbel { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .rij.dubbel > div > label { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--text-muted); margin-bottom: 6px; }
+        .rij textarea { min-height: 120px; resize: vertical; line-height: 1.5; }
+        .tip { margin-top: 6px; font-size: 0.82rem; color: var(--text-muted); line-height: 1.45; }
+
+        .hoes-keuze { display: flex; align-items: center; gap: 14px; }
+        .hoes-keuze img { width: 92px; height: 92px; border-radius: var(--radius-control); object-fit: cover; flex-shrink: 0; }
+        .hoes-keuze div { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .vinkje { display: flex; align-items: flex-start; gap: 10px; margin-top: 18px; line-height: 1.45; font-size: 0.92rem; cursor: pointer; }
+        .vinkje input { width: 18px; height: 18px; margin: 2px 0 0; flex-shrink: 0; accent-color: var(--text); }
+
+        .melding { margin-top: 14px; padding: 10px 14px; border-radius: var(--radius-control); font-size: 0.9rem; line-height: 1.45; }
+        .melding.goed { background: var(--success-bg); color: var(--success-text); }
+        .melding.fout { background: var(--error-bg); color: var(--error-text); }
+        .melding.let-op { background: var(--warning-bg); color: var(--warning-text); }
+
+        .voortgang { height: 6px; margin-top: 14px; border-radius: 3px; background: var(--border); overflow: hidden; }
+        .voortgang i { display: block; width: 0; height: 100%; background: var(--rainbow); transition: width 0.2s; }
+
+        .voet { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+        .voet .btn-rainbow-border { flex: 1 1 200px; padding: 13px; }
+        .btn-stil {
+            padding: 10px 18px;
+            border: var(--border-width) solid var(--border);
+            border-radius: var(--radius-control);
+            background: none;
+            font-size: 0.95rem;
+            cursor: pointer;
+        }
+        .btn-stil:hover { opacity: 0.7; }
+
+        /* Meetikken */
+        .tik-regel { min-height: 5.2em; display: flex; flex-direction: column; justify-content: center; text-align: center; font-size: 1.4rem; font-weight: 700; line-height: 1.35; }
+        .tik-regel small { display: block; font-size: 0.95rem; font-weight: 400; color: var(--text-muted); margin-top: 8px; }
+        #tik-knop { width: 100%; padding: 28px; font-size: 1.4rem; touch-action: manipulation; }
+
+        /* ── Slopknoppen ── */
+        .effecten { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+        .effect {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px;
+            border: var(--border-width) solid var(--border);
+            border-radius: var(--radius-control);
+            background: var(--surface);
+            text-align: left;
+            cursor: pointer;
+            line-height: 1.3;
+        }
+        .effect b { font-size: 1.6rem; line-height: 1; }
+        .effect strong { display: block; font-size: 0.95rem; }
+        .effect small { color: var(--text-muted); }
+        .effect:hover { border-color: var(--text-muted); }
+        .effect[aria-pressed="true"] { border-color: var(--text); background: var(--bg); }
+
+        /* ── Promptmachine ── */
+        .rollen { display: grid; gap: 8px; }
+        .rol {
+            display: grid;
+            grid-template-columns: 90px minmax(0, 1fr);
+            align-items: center;
+            padding: 12px 14px;
+            border: var(--border-width) solid var(--border);
+            border-radius: var(--radius-control);
+            background: var(--surface);
+        }
+        .rol span { color: var(--text-muted); font-size: 0.8rem; }
+        .rol.draait strong { filter: blur(2px); }
+        #prompt-uit { margin-top: 14px; min-height: 110px; line-height: 1.5; }
+
+        /* ── Premium ── */
+        .premium-prijs { text-align: center; font-size: 2.6rem; font-weight: 700; margin: 6px 0 2px; }
+        .premium-lijst { list-style: none; padding: 0; margin: 18px 0 0; line-height: 1.45; }
+        .premium-lijst li { display: flex; gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--border); }
+        .premium-lijst li:last-child { border-bottom: none; }
+
+        /* ── Groot scherm: nu speelt ── */
+        dialog.podium {
+            width: 100vw;
+            height: 100vh;
+            height: 100dvh;
+            max-width: none;
+            max-height: none;
+            margin: 0;
+            padding: 0;
+            border: none;
+            background: var(--bg);
+            color: var(--text);
+            overflow: hidden;
+        }
+        .podium-achtergrond { position: absolute; inset: -60px; background-size: cover; background-position: center; filter: blur(50px); opacity: 0.22; pointer-events: none; }
+        .podium-binnen {
+            position: relative;
+            height: 100%;
+            display: grid;
+            grid-template-columns: minmax(300px, 420px) minmax(0, 1fr);
+            grid-template-rows: auto minmax(0, 1fr);
+            gap: 0 56px;
+            max-width: 1240px;
+            margin: 0 auto;
+            padding: 16px 28px calc(28px + env(safe-area-inset-bottom));
+        }
+        .podium-kop { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .podium-links { align-self: center; min-width: 0; }
+        .podium-beeld { position: relative; aspect-ratio: 1; max-height: 46vh; margin: 0 auto; border-radius: var(--radius-box); overflow: hidden; background: #000; box-shadow: 0 8px 24px var(--shadow); }
+        .podium-beeld img, .podium-beeld video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+        .podium-beeld canvas { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 34%; pointer-events: none; }
+        .podium-titel { display: flex; align-items: center; gap: 12px; margin: 20px 0 10px; }
+        .podium-titel div { flex: 1; min-width: 0; }
+        .podium-titel strong { display: block; font-size: 1.4rem; line-height: 1.2; overflow-wrap: anywhere; }
+        .podium-titel span { color: var(--text-muted); }
+        .podium .bediening { margin-top: 10px; }
+        .podium .rond-play { width: 60px; height: 60px; }
+        .podium .rond-play svg { width: 26px; height: 26px; }
+
+        .karaoke {
+            position: relative;
+            overflow-y: auto;
+            height: 100%;
+            scrollbar-width: none;
+            -webkit-mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent);
+            mask-image: linear-gradient(transparent, #000 12%, #000 86%, transparent);
+        }
+        .karaoke::-webkit-scrollbar { display: none; }
+        .karaoke .tekst-lijst { padding: 34vh 6px; font-size: 1.9rem; line-height: 1.3; }
+        .karaoke .tekst-lijst button { padding: 8px 0; font-weight: 700; opacity: 0.32; transition: opacity 0.25s, transform 0.25s; transform-origin: left center; }
+        .karaoke .tekst-lijst .geweest button { opacity: 0.5; }
+        .karaoke .tekst-lijst .nu button { opacity: 1; transform: scale(1.04); }
+        .karaoke .tekst-lijst .nu.hard button { animation: schudden 0.4s linear 3; }
+        .karaoke .zonder-tijd button { opacity: 0.85; font-size: 1.2rem; font-weight: 400; }
+
+        .burst { position: fixed; z-index: 5; font-size: 2rem; pointer-events: none; }
+
+        /* ── Wrapped ── */
+        dialog.wrapped { padding: 0; max-width: 420px; height: min(680px, 90dvh); overflow: hidden; border: none; color: #fff; background: #1a1a1a; }
+        .wrapped-dia {
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 14px;
+            padding: 60px 28px 90px;
+            text-align: center;
+            line-height: 1.4;
+            transition: background 0.3s;
+        }
+        .wrapped-dia .groot { font-size: 3.6rem; font-weight: 700; line-height: 1.05; overflow-wrap: anywhere; }
+        .wrapped-dia .emoji { font-size: 4.5rem; line-height: 1; }
+        .wrapped-dia p { font-size: 1.1rem; }
+        .wrapped-streepjes { position: absolute; top: 14px; left: 16px; right: 56px; display: flex; gap: 5px; }
+        .wrapped-streepjes i { flex: 1; height: 4px; border-radius: 2px; background: rgba(255,255,255,0.35); }
+        .wrapped-streepjes i.vol { background: #fff; }
+        .wrapped-knoppen { position: absolute; bottom: 22px; left: 22px; right: 22px; display: flex; gap: 10px; }
+        .wrapped-knoppen button { flex: 1; padding: 11px; border: 2px solid rgba(255,255,255,0.7); border-radius: var(--radius-control); background: rgba(0,0,0,0.18); color: #fff; font-size: 0.95rem; font-weight: 600; cursor: pointer; }
+        .wrapped-knoppen button:disabled { opacity: 0.35; cursor: default; }
+        .wrapped .sluit { color: #fff; }
+
+        /* ── Toast, confetti ── */
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: calc(var(--speler-hoogte) + 20px);
+            transform: translateX(-50%);
+            z-index: 150;
+            max-width: calc(100vw - 32px);
+            padding: 9px 16px;
+            border-radius: var(--radius-pill);
+            font-size: 0.9rem;
+            text-align: center;
+            color: var(--text);
+        }
+        .confetti-canvas { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 150; }
+
+        .voettekst { margin-top: 44px; padding-top: 18px; border-top: 1px solid var(--border); color: var(--text-muted); font-size: 0.82rem; line-height: 1.55; }
+        kbd { padding: 1px 6px; border: 1px solid var(--border); border-radius: 5px; font-family: inherit; font-size: 0.78rem; }
+
+        /* ── Geluidsbalkjes bij het spelende nummer ── */
+        .eq { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; }
+        .eq i { width: 3px; height: 100%; background: var(--text); transform-origin: bottom; animation: eq 0.9s ease-in-out infinite; }
+        .eq i:nth-child(2) { animation-delay: -0.35s; }
+        .eq i:nth-child(3) { animation-delay: -0.6s; }
+        body:not(.aan) .eq i { animation-play-state: paused; }
+
+        @keyframes eq { 0%, 100% { transform: scaleY(0.3); } 50% { transform: scaleY(1); } }
+        @keyframes plop { 50% { transform: scale(1.4); } }
+        @keyframes draaien { to { transform: rotate(360deg); } }
+        @keyframes schudden { 25% { transform: scale(1.06) translateX(-5px) rotate(-1deg); } 75% { transform: scale(1.06) translateX(5px) rotate(1deg); } }
+
+        /* ── Smaller scherm ── */
+        @media (max-width: 1080px) {
+            .nummer { grid-template-columns: 28px 48px minmax(0, 1fr) 60px 74px 48px; }
+            .nummer .genre { display: none; }
+            .hero { grid-template-columns: minmax(0, 1fr) 230px; }
+        }
+
+        @media (max-width: 900px) {
+            .app { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+            .zijbalk { position: static; flex-direction: row; overflow-x: auto; gap: 8px; scrollbar-width: none; margin: 0 -20px; padding: 4px 20px; }
+            .zijbalk::-webkit-scrollbar { display: none; }
+            .zij-streep { display: none; }
+            .logo { padding: 0 4px 0 0; font-size: 1.2rem; }
+            .zij-link { width: auto; flex-shrink: 0; border: var(--border-width) solid var(--border); border-radius: var(--radius-pill); padding: 6px 12px; font-size: 0.85rem; gap: 6px; }
+            .zij-link[aria-current="page"] { background: var(--border); }
+            .zij-link .tel { margin-left: 2px; }
+            .twee { grid-template-columns: minmax(0, 1fr); }
+            .speler { grid-template-columns: minmax(0, 1fr) minmax(240px, 1fr); }
+            .speler-extra input, .speler-extra [data-actie="demp"] { display: none; }
+            .speler-extra { grid-column: 2; }
+            .speler-info { grid-row: 1 / 3; }
+            :root { --speler-hoogte: 130px; }
+        }
+
+        @media (max-width: 640px) {
+            :root { --speler-hoogte: 72px; }
+            .app { padding: 0 16px; }
+            .zijbalk { margin: 0 -16px; padding: 4px 16px; }
+            .hero { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+            .hero h1, .detail-kop h1 { font-size: 2rem; }
+            .hero-sub { font-size: 1rem; }
+            .uitgelicht { max-width: 260px; margin: 0 auto; }
+            .lijsten { display: flex; overflow-x: auto; margin: 0 -16px; padding: 4px 16px 10px; scroll-snap-type: x proximity; scrollbar-width: none; }
+            .lijsten::-webkit-scrollbar { display: none; }
+            .lijst-kaart { flex: 0 0 150px; scroll-snap-align: center; }
+            .nummer { grid-template-columns: 48px minmax(0, 1fr) auto auto; gap: 10px; padding: 8px 0; }
+            .nummer-rang, .nummer .slop { display: none; }
+            .filters select { flex: 1 1 100%; }
+            .detail-kop { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+            .detail-kop > img, .detail-kop > .lijst-hoes { width: 180px; height: 180px; }
+            .rij.dubbel, .effecten { grid-template-columns: 1fr; }
+
+            /* Compacte speler: hoes, titel, hartje, play. Tik op de titel voor alles. */
+            .speler { grid-template-columns: minmax(0, 1fr) auto; gap: 8px; padding: 9px 14px calc(9px + env(safe-area-inset-bottom)); }
+            .speler-info { grid-row: auto; }
+            .speler-hoes { width: 46px; height: 46px; line-height: 46px; font-size: 1.4rem; }
+            .speler .speler-extra, .speler .ik { display: none; }
+            .speler .tijdlijn { position: absolute; top: -10px; left: 0; right: 0; }
+            .speler .tijdlijn span { display: none; }
+            .speler input.balk::-webkit-slider-runnable-track { border-radius: 0; height: 3px; }
+            .speler input.balk::-webkit-slider-thumb { width: 10px; height: 10px; margin-top: -3px; }
+
+            dialog.venster { width: 100%; max-width: none; margin: auto 0 0; border-radius: var(--radius-box) var(--radius-box) 0 0; }
+            dialog.wrapped { border-radius: var(--radius-box) var(--radius-box) 0 0; }
+
+            .podium-binnen { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr); padding: 8px 18px calc(12px + env(safe-area-inset-bottom)); }
+            .podium-beeld { width: min(62vw, 32vh); }
+            .podium-titel { margin: 14px 0 4px; }
+            .podium-titel strong { font-size: 1.2rem; }
+            .karaoke { margin-top: 10px; }
+            .karaoke .tekst-lijst { font-size: 1.35rem; padding: 12vh 4px; }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            .eq i, .lijst-kaart:hover, .lijst-kaart:focus-visible, .karaoke .tekst-lijst .nu.hard button, .logo-icoon.draait { animation: none; }
+            .lijst-kaart, .uitgelicht img, .karaoke .tekst-lijst button { transition: none; }
+            .lijst-kaart:hover, .uitgelicht:hover img { transform: none; }
+        }
+    </style>
+</head>
+<body>
+
+    <nav class="site-topbar">
+        <div class="site-topbar-left">
+            <a href="/" class="site-btn back-link">← Terug</a>
+        </div>
+        <div class="site-topbar-right">
+            <a href="/overzicht/" class="site-btn" title="Overzicht" aria-label="Overzicht">🧭<span class="nav-label"> Overzicht</span></a>
+            <a href="/admin/" class="site-btn">🔐 Beheer</a>
+            <button id="theme-toggle" class="site-btn" onclick="toggleTheme()" aria-label="Dark mode"></button>
+        </div>
+    </nav>
+    <div class="site-topbar-spacer"></div>
+
+    <div class="app">
+        <aside class="zijbalk" id="zijbalk" aria-label="Je bieb"></aside>
+        <main id="inhoud"><p class="leeg">Slop laden...</p></main>
+    </div>
+
+    <!-- ── Speler ── -->
+    <div class="speler" role="region" aria-label="Speler">
+        <div class="speler-info">
+            <button class="speler-hoes" id="sp-hoes" data-actie="podium" aria-label="Groot scherm openen">🎧</button>
+            <div class="speler-naam" id="sp-naam"><strong>Stilte</strong><span>Geniet ervan zolang het duurt</span></div>
+            <span id="sp-hart"></span>
+        </div>
+        <div>
+            <div class="bediening" data-bediening></div>
+            <div class="tijdlijn">
+                <span data-tijd="nu">0:00</span>
+                <input class="balk" data-tijdbalk type="range" min="0" max="1000" value="0" aria-label="Positie in het nummer">
+                <span data-tijd="totaal">0:00</span>
+            </div>
+        </div>
+        <div class="speler-extra">
+            <button class="ik" data-actie="podium" title="Karaoke (T)" aria-label="Karaoke en groot scherm">🎤</button>
+            <button class="ik" data-actie="effecten" title="Slopknoppen" aria-label="Slopknoppen, geluidseffecten">🎛️</button>
+            <button class="ik" data-actie="demp" title="Dempen (M)" aria-label="Dempen" id="demp">🔊</button>
+            <input class="balk" id="volume" type="range" min="0" max="100" value="80" aria-label="Volume">
+        </div>
+    </div>
+
+    <!-- ── Groot scherm met karaoke ── -->
+    <dialog class="podium" id="podium" aria-label="Nu speelt">
+        <div class="podium-achtergrond" id="pod-achtergrond"></div>
+        <div class="podium-binnen">
+            <div class="podium-kop">
+                <button class="site-btn" data-sluit>← Verkleinen</button>
+                <button class="site-btn" data-actie="effecten">🎛️ Slopknoppen</button>
+            </div>
+            <div class="podium-links">
+                <div class="podium-beeld">
+                    <img id="pod-hoes" alt="">
+                    <video id="pod-video" muted loop playsinline hidden></video>
+                    <canvas id="pod-golf" aria-hidden="true"></canvas>
+                </div>
+                <div class="podium-titel">
+                    <div><strong id="pod-titel"></strong><span id="pod-artiest"></span></div>
+                    <span id="pod-hart"></span>
+                </div>
+                <div class="tijdlijn">
+                    <span data-tijd="nu">0:00</span>
+                    <input class="balk" data-tijdbalk type="range" min="0" max="1000" value="0" aria-label="Positie in het nummer">
+                    <span data-tijd="totaal">0:00</span>
+                </div>
+                <div class="bediening" data-bediening></div>
+            </div>
+            <div class="karaoke" id="karaoke" tabindex="-1"></div>
+        </div>
+    </dialog>
+
+    <!-- ── Uploaden ── -->
+    <dialog class="venster" id="upload" aria-labelledby="up-kop">
+        <div class="modal-handle"></div>
+        <button class="sluit" data-sluit aria-label="Sluiten">✕</button>
+        <h2 id="up-kop">🎤 Upload je slop</h2>
+        <p class="onder-titel">Jij kunt hem meteen luisteren. Na goedkeuring kan de rest van de wereld er ook niet meer omheen.</p>
+        <form id="up-form" novalidate>
+            <label class="dropzone" id="dropzone">
+                <input type="file" id="up-bestand" accept="audio/*,video/mp4,video/quicktime,video/webm,.mp3,.m4a,.wav,.ogg,.flac,.mp4">
+                <b id="up-icoon">🎶</b>
+                <span id="up-label">Sleep je nummer hierheen of klik om te kiezen</span><br>
+                <small>Audio tot 20 MB, of een video (zoals uit Gemini) tot 50 MB</small>
+            </label>
+            <audio id="up-voorbeeld" controls hidden></audio>
+
+            <div class="rij dubbel">
+                <div><label for="up-titel">Titel <span class="ster">*</span></label><input class="veld" id="up-titel" maxlength="100" placeholder="bijv. Printer kapot (hardstyle)"></div>
+                <div><label for="up-artiest">Artiest <span class="ster">*</span></label><input class="veld" id="up-artiest" maxlength="100" placeholder="bijv. DJ Kantoortuin"></div>
+            </div>
+            <div class="rij dubbel">
+                <div><label for="up-genre">Genre</label><select class="veld" id="up-genre"></select></div>
+                <div><label for="up-slop">Slopgehalte: <span id="up-slop-uit">80%</span></label><input class="balk" id="up-slop" type="range" min="0" max="100" value="80" style="--p:80%"><p class="tip" id="up-slop-tip"></p></div>
+            </div>
+
+            <div class="rij">
+                <span class="label">Hoes</span>
+                <div class="hoes-keuze">
+                    <img id="up-hoes" alt="Voorbeeld van je hoes">
+                    <div>
+                        <button type="button" class="site-btn" id="up-hoes-nieuw">🎲 Andere hoes</button>
+                        <label class="site-btn">🖼️ Eigen plaatje<input class="verborgen-invoer" type="file" id="up-hoes-bestand" accept="image/*"></label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="rij">
+                <label for="up-tekst">Songtekst (voor de karaoke)</label>
+                <textarea class="veld" id="up-tekst" maxlength="10000" placeholder="Eén regel per zin"></textarea>
+                <p class="tip" id="up-tekst-tip">Wil je dat de tekst meeloopt? Plak hem hierboven en tik daarna mee op de maat.</p>
+                <button type="button" class="site-btn" id="up-tikken" style="margin-top:8px">⏱️ Tekst meetikken</button>
+            </div>
+
+            <label class="vinkje"><input type="checkbox" id="up-eigen"><span>Dit is zelfgemaakt (nou ja, door een AI), ik mag het delen en niemand wordt er verdrietig van.</span></label>
+
+            <div class="voortgang" id="up-voortgang" hidden><i></i></div>
+            <div class="melding" id="up-melding" role="status" hidden></div>
+            <div class="voet">
+                <button type="submit" class="btn-rainbow-border rainbow-border" id="up-verstuur">Loslaten op de wereld</button>
+                <button type="button" class="btn-stil" id="up-lokaal">Alleen voor mezelf</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- ── Tekst meetikken ── -->
+    <dialog class="venster" id="tikker" aria-labelledby="tik-kop">
+        <button class="sluit" data-sluit aria-label="Sluiten">✕</button>
+        <h2 id="tik-kop">⏱️ Meetikken</h2>
+        <p class="onder-titel">Tik op de knop (of op spatie) zodra de regel begint. Je hebt één taak.</p>
+        <div class="tik-regel" id="tik-regel" aria-live="polite"></div>
+        <button class="btn-rainbow-border rainbow-border" id="tik-knop">Start</button>
+        <div class="voet" style="justify-content:center">
+            <button class="btn-stil" id="tik-terug">↩ Vorige regel</button>
+            <button class="btn-stil" id="tik-klaar">Klaar</button>
+        </div>
+        <audio id="tik-audio"></audio>
+    </dialog>
+
+    <!-- ── Slopknoppen ── -->
+    <dialog class="venster" id="effecten" aria-labelledby="fx-kop">
+        <div class="modal-handle"></div>
+        <button class="sluit" data-sluit aria-label="Sluiten">✕</button>
+        <h2 id="fx-kop">🎛️ Slopknoppen</h2>
+        <p class="onder-titel">Voor als het origineel nog niet erg genoeg is.</p>
+        <div class="effecten" id="fx-lijst"></div>
+    </dialog>
+
+    <!-- ── Promptmachine ── -->
+    <dialog class="venster" id="promptmachine" aria-labelledby="pm-kop">
+        <div class="modal-handle"></div>
+        <button class="sluit" data-sluit aria-label="Sluiten">✕</button>
+        <h2 id="pm-kop">🎰 Promptmachine</h2>
+        <p class="onder-titel">Geen inspiratie? Dat heeft AI ook niet. Trek aan de hendel, plak de prompt in Gemini of Suno en upload het resultaat hier.</p>
+        <div class="rollen" id="pm-rollen" aria-live="polite"></div>
+        <textarea class="veld" id="prompt-uit" readonly aria-label="Je prompt"></textarea>
+        <div class="voet">
+            <button class="btn-rainbow-border rainbow-border" id="pm-draai">Hendel overhalen</button>
+            <button class="btn-stil" id="pm-kopieer">📋 Kopieer</button>
+        </div>
+    </dialog>
+
+    <!-- ── Premium ── -->
+    <dialog class="venster" id="premium" aria-labelledby="pr-kop">
+        <div class="modal-handle"></div>
+        <button class="sluit" data-sluit aria-label="Sluiten">✕</button>
+        <h2 id="pr-kop">👑 Slopify Premium</h2>
+        <p class="premium-prijs">€ 0,00</p>
+        <p class="onder-titel">per maand, exclusief btw en zelfrespect</p>
+        <ul class="premium-lijst">
+            <li><span>🚫</span><span><strong>Geen nepreclame.</strong> We verzinnen ze speciaal om ze weg te kunnen halen.</span></li>
+            <li><span>👑</span><span><strong>Een kroontje.</strong> Alleen jij kunt het zien.</span></li>
+            <li><span>🎧</span><span><strong>Verliesvrij geluid.</strong> Je verliest er niks aan. Je wint ook niks.</span></li>
+            <li><span>🤝</span><span><strong>Geen betaalgegevens nodig.</strong> Je hoeft zelfs niet te tikken via Tikkie.</span></li>
+        </ul>
+        <div class="voet"><button class="btn-rainbow-border rainbow-border" id="pr-knop"></button></div>
+    </dialog>
+
+    <!-- ── Wrapped ── -->
+    <dialog class="venster wrapped" id="wrapped" aria-label="Slopify Wrapped">
+        <div class="wrapped-dia" id="wr-dia" aria-live="polite"></div>
+        <div class="wrapped-streepjes" id="wr-streepjes"></div>
+        <button class="sluit" data-sluit aria-label="Sluiten">✕</button>
+        <div class="wrapped-knoppen"><button id="wr-terug">Vorige</button><button id="wr-verder">Volgende</button></div>
+    </dialog>
+
+    <audio id="audio" preload="metadata"></audio>
+
+    <script>
+        // Via het overzicht binnengekomen? Dan gaat Terug daar ook weer heen.
+        try {
+            const ref = new URL(document.referrer);
+            if (ref.origin === location.origin && ref.pathname.startsWith('/overzicht')) {
+                document.querySelector('a.back-link').href = '/overzicht/';
+            }
+        } catch (e) {}
+    </script>
+    <script src="/muziek/slopify.js?v=dev"></script>
+</body>
+</html>

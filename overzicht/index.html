@@ -82,6 +82,11 @@
             outline: none;
         }
 
+        /* Oneven aantal kaarten: de laatste vult de hele rij */
+        @media (min-width: 641px) {
+            a.card:last-child:nth-child(odd) { grid-column: 1 / -1; }
+        }
+
         .card-top { display: flex; align-items: center; gap: 16px; }
 
         .card-emoji { font-size: 2.4rem; line-height: 1; flex-shrink: 0; }
@@ -188,6 +193,18 @@
                     <span class="card-arrow">→</span>
                 </div>
                 <div class="card-url">doetdednssechetnogwel.nl<wbr>/klantparels</div>
+            </a>
+
+            <a class="card" href="/muziek/">
+                <div class="card-top">
+                    <span class="card-emoji">🎧</span>
+                    <div class="card-body">
+                        <div class="card-title">Slopify</div>
+                        <div class="card-desc">AI-muziek waar niemand om vroeg.</div>
+                    </div>
+                    <span class="card-arrow">→</span>
+                </div>
+                <div class="card-url">doetdednssechetnogwel.nl<wbr>/muziek</div>
             </a>
 
             <a class="card" href="https://vrijdag.doetdednssechetnogwel.nl">
