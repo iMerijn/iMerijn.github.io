@@ -1,0 +1,146 @@
+import { course } from './courses.js';
+import { STEP, clamp, runner, move, updateTiles } from './motion.js';
+import { updateHazards } from './hazards.js';
+import { bossFor, updateArena } from './arena.js';
+
+export const GHOST_FPS = 15;
+
+// Geen browserklok, opslag of rendering in de simulatie. Invoer per tijdstap
+// bepaalt de route. De weergave luistert naar korte gebeurtenissen.
+export class Run {
+  constructor(level, emit = () => {}) {
+    this.level = level;
+    this.emit = emit;
+    this.map = course(level);
+    this.p = runner(this.map.path[0]);
+    this.boss = level.boss ? bossFor(level, this.map.arena) : null;
+    this.t = this.penalty = this.parts = this.gems = this.sparks = this.kills = 0;
+    this.misses = this.points = this.wrong = this.combo = this.streak = 0;
+    this.hearts = 3;
+    this.started = this.finished = false;
+    this.flag = null;
+    this.ghost = [];
+  }
+
+  get time() { return this.t + this.penalty; }
+  get stars() { return 1 + Number(this.gems === 3) + Number(!this.misses && !this.wrong); }
+  get score() {
+    const clockBonus = Math.max(0, Math.ceil(this.map.finish * .23 - this.time * 17));
+    return this.points + clockBonus + 250 * this.stars + (this.wrong ? 0 : 500);
+  }
+
+  add(n) {
+    this.combo = this.streak > 0 ? Math.min(5, this.combo + 1) : 1;
+    this.streak = 2.25;
+    this.points += n;
+  }
+
+  collect(item) {
+    item.taken = true;
+    const { kind, x, y, part } = item;
+    if (kind === 'quote') {
+      this.parts++;
+      this.add(300);
+      this.emit(kind, x, y, part);
+    } else if (kind === 'gem') {
+      this.gems++;
+      this.add(200);
+      this.emit(kind, x, y, '+200');
+    } else if (kind === 'coffee') {
+      this.p.shield = true;
+      this.emit(kind, x, y);
+    } else {
+      this.add(10);
+      this.points += (this.combo - 1) * 5;
+      this.sparks++;
+      this.emit(kind, x, y, this.combo);
+      if (this.sparks % 15 === 0 && this.hearts < 3) {
+        this.hearts++;
+        this.emit('heal', x, y);
+      }
+    }
+  }
+
+  damage(fall = false) {
+    const p = this.p;
+    if (!fall && (p.dash > 0 || p.immunity > 0)) return;
+    if (!fall && p.shield) {
+      p.shield = false;
+      p.immunity = 1.3;
+      this.emit('block', p.x, p.y - 17);
+      return;
+    }
+    this.misses++;
+    this.combo = this.streak = 0;
+    this.hearts--;
+    this.emit('hurt', p.x, p.y - 16);
+    if (fall || this.hearts <= 0) {
+      const empty = this.hearts <= 0;
+      if (empty) {
+        this.hearts = 3;
+        this.penalty += 5;
+      }
+      this.p = runner(this.flag?.tile ?? this.map.path[0], this.flag?.x ?? 81);
+      this.p.immunity = 1.65;
+      if (this.boss) this.boss.shots.length = 0;
+      this.emit('respawn', this.p.x, this.p.y, empty);
+    } else {
+      p.vx = -p.dir * 104;
+      p.vy = -197;
+      p.stun = .17;
+      p.dash = 0;
+      p.immunity = 1.5;
+      p.ground = null;
+      p.jumps = 1;
+      p.canCut = false;
+    }
+  }
+
+  step(input) {
+    if (this.finished) return;
+    if (!this.started && !input.axis && !input.jump && !input.dash) return;
+    this.started = true;
+    this.t += STEP;
+    this.streak = Math.max(0, this.streak - STEP);
+    const { map, p } = this;
+    const previousY = p.y;
+    updateTiles(map.tiles, this.t, STEP);
+    move(p, map.tiles, input, STEP, this.level.world === 5, this.emit);
+    p.x = clamp(p.x, 15, map.finish + 36);
+    if (p.y > 368) {
+      this.damage(true);
+      return;
+    }
+    for (const item of map.items) {
+      if (item.taken) continue;
+      const dx = item.x - p.x;
+      // De gouden leestekens trekken naar je toe, ook op de hoge zijpaden.
+      // Zo kan een snelle speler de verplichte zin nooit per ongeluk overslaan.
+      if (item.kind === 'quote') {
+        if (dx <= 29) this.collect(item);
+      } else {
+        const reach = item.kind === 'spark' ? 24 : 23;
+        if (Math.abs(dx) < reach && Math.abs(item.y - p.y + 17) < reach + 6) this.collect(item);
+      }
+    }
+    for (const flag of map.flags) {
+      if (!flag.active && flag.x <= p.x + 10) {
+        flag.active = true;
+        this.flag = flag;
+        this.hearts = 3;
+        this.emit('flag', flag.x, flag.y - 32);
+      }
+    }
+    updateHazards(this, previousY);
+    if (p !== this.p) return;
+    updateArena(this, STEP, previousY);
+    if (this.ghost.length < 3 * GHOST_FPS * 180 && this.ghost.length <= 3 * Math.floor(this.t * GHOST_FPS)) {
+      const pose = p.dash ? 3 : p.ground ? Math.abs(p.vx) < 10 ? 1 : 2 : 4;
+      this.ghost.push(Math.round(p.x), Math.round(p.y), pose * p.dir);
+    }
+    if (!this.boss?.hp && p.x >= map.finish - 18 && this.parts === 2) {
+      this.finished = true;
+      this.emit('finish', map.finish, 244);
+    }
+  }
+}
