@@ -70,8 +70,9 @@ export function move(p, tiles, input, dt, space, emit) {
       p.canCut = true;
       emit(first ? 'jump' : 'double', p.x, p.y);
     }
-    if (p.canCut && !input.hold && p.vy < -155) {
-      p.vy = -155;
+    // Ook een tik korter dan één frame moet de eerste trede van 28 px halen.
+    if (p.canCut && !input.hold && p.vy < -269) {
+      p.vy = -269;
       p.canCut = false;
     }
   }

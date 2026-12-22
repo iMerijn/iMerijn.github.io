@@ -47,3 +47,11 @@ test('Een schild blokkeert schade. Drie harten op herstelt op het checkpoint met
   assert.equal(run.penalty, 5);
   assert.equal(run.p.x, run.flag.x);
 });
+
+test('Een korte tik bij de eerste rand is al genoeg voor het volgende dak', () => {
+  const run = new Run(levels[0]);
+  for (let frame=0; frame<300 && run.p.x < 370; frame++) run.step({...idle, axis: 1});
+  run.step({...idle, axis: 1, jump:true});
+  for (let frame=0; frame<108 && !run.p.ground; frame++) run.step({...idle, axis: 1});
+  assert.equal(run.p.ground, run.map.path[2]);
+});

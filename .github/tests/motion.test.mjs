@@ -21,7 +21,7 @@ test('Loslaten verkort de sprong, een derde sprong kan niet', () => {
   b.tick({ jump: true, hold: true });
   a.tick({}, 40);
   b.tick({ hold: true }, 40);
-  assert.ok(a.p.y - b.p.y > 44);
+  assert.ok(a.p.y - b.p.y > 24);
   b.tick({ jump: true, hold:true });
   b.tick({ hold: true }, 40);
   b.tick({ jump: true, hold:true });
