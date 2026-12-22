@@ -239,3 +239,31 @@ Slopify.module('koebelheld', S => {
     }
     S.functie({ id: 'koebelheld', groep: 'spel', emoji: '🐄', naam: 'Koebelheld', uitleg: 'Twintig seconden meetikken op de maat', open });
 });
+
+// ══ bingo ══
+Slopify.module('bingo', S => {
+    const { esc } = S;
+    const VAKJES = ['Iemand rijmt "hart" op "smart"', 'Een woord dat niet bestaat', 'Refrein komt nóg een keer', 'Ademhaling op een rare plek', 'Autotune zonder aanleiding', 'Zanger wisselt van stem',
+        'Halve toon omhoog', 'Je voet beweegt mee', 'Collega kijkt om', 'Klemtoon verkeerd', '"Oh-oh-oh"', 'Trompet uit het niets', 'Engels woord in de tekst', 'Koortje van acht dezelfde mensen', 'Het stopt ineens',
+        'Rijm klopt net niet', 'Er wordt geroepen in plaats van gezongen', 'Kantoorwoord in een liedje', 'Applaus dat niemand gaf', 'Je zingt het later terug', 'Gitaar met zes vingers', 'Iemand vraagt wat dit is', 'Te lang intro', 'Je zet het harder'];
+    const LIJNEN = [0, 1, 2, 3].flatMap(i => [[0, 1, 2, 3].map(j => i * 4 + j), [0, 1, 2, 3].map(j => j * 4 + i)]).concat([[0, 5, 10, 15], [3, 6, 9, 12]]);
+    const nieuw = () => { S.staat.bingo = { vak: S.hussel(VAKJES.map((_, i) => i)).slice(0, 16), aan: [], klaar: false }; S.opslaan(); };
+    function toon() {
+        if (!S.staat.bingo) nieuw();
+        const b = S.staat.bingo, lijn = LIJNEN.find(l => l.every(i => b.aan.includes(i))) || [];
+        S.venster({ titel: '🔠 Slopbingo', onder: b.klaar ? 'BINGO! De prijs is dat je dit mocht meemaken.' : 'Streep af wat je hoort. Vier op een rij is bingo.',
+            html: `<div class="k-bingo">${b.vak.map((v, i) => `<button data-k="${i}" aria-pressed="${b.aan.includes(i)}" class="${lijn.includes(i) ? 'lijn' : ''}">${esc(VAKJES[v])}</button>`).join('')}</div>
+                <div class="voet"><button class="btn-stil" data-k="nieuw">Nieuwe kaart</button></div>`,
+            klik(k) {
+                if (k === 'nieuw') { nieuw(); return toon(); }
+                if (b.klaar) return;
+                if (!S.speelt()) return S.toast('Er staat geen muziek aan. Dit heet valsspelen.');
+                const i = +k;
+                b.aan = b.aan.includes(i) ? b.aan.filter(x => x !== i) : [...b.aan, i];
+                if (LIJNEN.some(l => l.every(x => b.aan.includes(x)))) { b.klaar = true; S.tel('bingo'); S.tel('spel'); S.verdien(15, 'bingo gehaald'); S.confetti(); S.klank('applaus'); }
+                S.opslaan(); toon();
+                const f = document.querySelector(`.k-bingo [data-k="${k}"]`); if (f) f.focus();
+            } });
+    }
+    S.functie({ id: 'bingo', groep: 'spel', emoji: '🔠', naam: 'Slopbingo', uitleg: 'Streep clichés af terwijl je luistert', open: toon });
+});
