@@ -93,3 +93,34 @@ Slopify.module('horoscoop', S => {
     }
     S.functie({ id: 'horoscoop', groep: 'nep', emoji: '🔮', naam: 'Slophoroscoop', uitleg: 'Wat de sterren van je playlist vinden', open: () => toon(S.lees('sterrenbeeld', null)) });
 });
+
+// ══ voordracht ══
+Slopify.module('voordracht', S => {
+    const { $, esc } = S;
+    const INTRO = ['Dames en heren. Een gedicht.', 'Wij vragen uw aandacht voor het volgende werk.', 'Dit stuk ontstond in elf seconden en een datacentrum.'];
+    function open() {
+        const metTekst = S.online.filter(n => S.regelsVan(n).length > 3);
+        const n = metTekst.find(x => S.huidig && x.id === S.huidig.id) || S.kies(metTekst);
+        if (!n) return S.toast('Er is geen songtekst om voor te dragen. De dichter zwijgt.');
+        S.stilte();
+        let bezig = true;
+        S.venster({ titel: '🎭 Dramatische voordracht', onder: `${n.titel}, van ${n.artiest}. Graag stilte in de zaal.`,
+            html: '<blockquote class="k-citaat k-toneel" id="k-regel" aria-live="off"></blockquote><div class="voet"><button class="btn-stil" data-k="stop">Doek</button></div>',
+            klik: () => S.sluitVenster(),
+            sluit() { bezig = false; if ('speechSynthesis' in window) speechSynthesis.cancel(); } });
+        (async () => {
+            const wacht = ms => new Promise(r => setTimeout(r, ms));
+            for (const r of [S.kies(INTRO), ...S.regelsVan(n).slice(0, 14), 'Einde.']) {
+                if (!bezig) return;
+                $('k-regel').innerHTML = esc(r);
+                const begin = Date.now();
+                await S.zeg(r, { toon: 0.4, snelheid: 0.78 });
+                await wacht(Math.max(700, 1400 + r.length * 35 - (Date.now() - begin)));    // zonder stem is het een stomme film
+            }
+            if (!bezig) return;
+            S.klank('applaus');
+            $('k-regel').textContent = 'De zaal is er stil van. Of weg.';
+        })();
+    }
+    S.functie({ id: 'voordracht', groep: 'nep', emoji: '🎭', naam: 'Dramatische voordracht', uitleg: 'Songteksten voorgelezen alsof het poëzie is', open });
+});
