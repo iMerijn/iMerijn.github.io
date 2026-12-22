@@ -116,3 +116,31 @@ Slopify.module('platen', S => {
         }).join('')}</ul>` });
     } });
 });
+
+// ══ certificaat ══
+Slopify.module('certificaat', S => {
+    async function open(b) {
+        const n = (b && b.dataset.id && S.vind(b.dataset.id)) || S.huidig || S.kies(S.online);
+        if (!n) return S.toast('Er is niks om te certificeren.');
+        const c = document.createElement('canvas'), x = c.getContext('2d'), SERIF = 'Georgia, serif', img = await S.laadHoes(n);
+        c.width = 1400; c.height = 1000;
+        x.fillStyle = '#fbf6e6'; x.fillRect(0, 0, 1400, 1000);
+        x.strokeStyle = '#a07a1f'; x.lineWidth = 14; x.strokeRect(34, 34, 1332, 932);
+        x.lineWidth = 3; x.strokeRect(58, 58, 1284, 884);
+        x.fillStyle = '#3a2f14';
+        const zet = (t, boven, maat, hoog, dik = 400) => S.schrijf(x, t, { midden: 700, boven, breed: 1080, hoog, maat, dik, letter: SERIF });
+        zet('Certificaat van Echte Slop', 110, 76, 100, 700);
+        zet('Het Nederlands Instituut voor Verzonnen Instituten verklaart dat', 222, 30, 40);
+        zet(n.titel, 290, 84, 110, 700);
+        zet(`van ${n.artiest}`, 402, 38, 50);
+        zet(`voor ${n.slop}% uit slop bestaat. ${S.slopUitleg(n.slop)}`, 478, 34, 90);
+        if (img) { const k = Math.min(img.naturalWidth, img.naturalHeight); x.drawImage(img, (img.naturalWidth - k) / 2, (img.naturalHeight - k) / 2, k, k, 590, 590, 220, 220); x.strokeRect(590, 590, 220, 220); }
+        x.font = '120px sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
+        x.fillText('🏅', 1130, 700); x.fillText('🐄', 270, 690);
+        x.font = `italic 26px ${SERIF}`; x.fillText('Getekend door een koe', 270, 790); x.fillText(`Nr. ${S.hash(n.id) % 9000 + 1000}`, 1130, 790);
+        zet('Dit is een grap. Geldig voor niks, nergens, en nooit.', 868, 26, 40);
+        S.toonPlaat(c, { titel: '📜 Slopcertificaat', onder: 'Officieel ogend, verder niet.', naam: 'slopcertificaat-' + n.id, alt: `Grapcertificaat: ${n.titel} bestaat voor ${n.slop}% uit slop` });
+    }
+    S.functie({ id: 'certificaat', groep: 'verzamel', emoji: '📜', naam: 'Slopcertificaat', uitleg: 'Zwart op wit hoe erg een nummer is', open });
+    S.nummerKnop('k-certificaat', '📜 Certificaat');
+});
