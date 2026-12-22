@@ -133,7 +133,7 @@ export class View {
         block(c,'#c7ffff',p.x+28*Math.cos(a),p.y-21+28*Math.sin(a),2,2);
       }
     }
-    cat(c,p,skin,t);
+    cat(c,p,skin,t,reduced);
     if (!p.ground && p.jumps > 0 && !p.dash) {
       block(c,ink,p.x-6,p.y+4,13,4);
       block(c,'#54ffdf',p.x-5,p.y+5,11,2);
@@ -144,6 +144,10 @@ export class View {
     const {p, map,boss, level} = this.run;
     const c = this.ctx, w=this.w, h=this.h;
     const reduced = this.options.reduced;
+    if (reduced) {
+      this.shake=0;
+      this.fx.length=this.past.length=0;
+    }
     const t = reduced ? this.run.t : clock;
     const end = Math.max(0,map.width-w);
     const target = boss?.active && boss.hp ? map.arena+179-w/2 : p.x-w*.312;

@@ -145,7 +145,7 @@ function makeFrame(skin, pose, frame, blink) {
   });
 }
 
-export function cat(c, p, skin, t) {
+export function cat(c, p, skin, t, reduced=false) {
   const pose = p.stun ? 'hurt' : p.dash ? 'dash' : !p.ground ? p.vy<=0 ? 'jump':'fall' :
     Math.abs(p.vx)>8 ? 'run' : 'idle';
   const frame = pose === 'run' ? Math.floor(p.gait) % 8 : pose === 'idle' ? Math.floor(t * 2.8) % 2 : 0;
@@ -155,7 +155,10 @@ export function cat(c, p, skin, t) {
   c.save();
   c.translate(Math.round(p.x), Math.round(p.y));
   c.scale(p.dir, 1);
-  if (p.immunity > 0 && Math.floor(p.immunity*14)%2) c.globalAlpha *= .48;
+  if (p.immunity > 0) {
+    if(reduced) c.globalAlpha *= .72;
+    else if(Math.floor(p.immunity*14)%2) c.globalAlpha *= .48;
+  }
   c.drawImage(cache.get(key), -39, -57);
   c.restore();
 }
