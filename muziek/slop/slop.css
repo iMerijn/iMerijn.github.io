@@ -68,3 +68,9 @@ button.k-blok:hover, .k-kaart:hover { border-color: var(--text-muted); }
 .k-groot { position: fixed; inset: 0; z-index: 160; display: flex; align-items: center; justify-content: center; pointer-events: none; font-size: min(28vw, 15rem); font-weight: 700; color: var(--text); animation: k-groot 0.9s ease-out both; }
 @keyframes k-groot { from { opacity: 0.9; transform: scale(0.7); } to { opacity: 0; transform: scale(1.25); } }
 @media (prefers-reduced-motion: reduce) { .k-groot { animation: none; } }
+
+/* ══ schermbeveiliger ══ */
+dialog.k-scherm { width: 100%; height: 100vh; height: 100dvh; max-width: none; max-height: none; margin: 0; padding: 0; border: none; background: #000; overflow: hidden; }
+.k-scherm button { padding: 0; border: none; background: none; cursor: pointer; }
+.k-scherm img { position: absolute; top: 0; left: 0; width: min(34vw, 200px); aspect-ratio: 1; object-fit: cover; border: 5px solid #fff; border-radius: var(--radius-box); }
+.k-scherm p { position: absolute; bottom: 18px; left: 16px; right: 16px; text-align: center; color: #999; font-size: 0.85rem; }

@@ -233,3 +233,40 @@ Slopify.module('skipboete', S => {
         S.toast(aan ? 'Skipboete aan. We houden je in de gaten.' : 'Skipboete uit. Doe maar, het maakt ons niks uit.');
     } });
 });
+
+// ══ schermbeveiliger ══
+Slopify.module('schermbeveiliger', S => {
+    const d = document.createElement('dialog');
+    d.className = 'k-scherm'; d.setAttribute('aria-label', 'Schermbeveiliger');
+    d.innerHTML = '<button aria-label="Schermbeveiliger sluiten"><img alt=""></button><p></p>';
+    document.body.appendChild(d);
+    d.addEventListener('click', () => d.close());
+    S.op('werk', () => d.close());
+    const img = d.querySelector('img'), tekst = d.querySelector('p');
+    S.functie({ id: 'schermbeveiliger', groep: 'chaos', emoji: '📺', naam: 'Schermbeveiliger', uitleg: 'Kijk naar een stuiterende hoes tot hij de hoek raakt', open() {
+        const n = S.huidig || S.kies(S.alle());
+        if (!n) return S.toast('Geen hoes om te laten stuiteren.');
+        img.src = S.hoes(n);
+        let hoeken = 0, x = Math.random() * 200, y = Math.random() * 150, dx = 150, dy = 118, vorige = performance.now(), tint = 0;
+        const stand = () => { tekst.textContent = S.rustig ? 'Je apparaat staat op minder beweging. Dit is dus een stilstaande schermbeveiliger.' : `Hoeken geraakt: ${hoeken}. Klik om te stoppen.`; };
+        stand();
+        d.showModal();
+        if (S.rustig) return;
+        requestAnimationFrame(function tik(nu) {
+            if (!d.open) return;
+            const s = Math.min(nu - vorige, 60) / 1000; vorige = nu;
+            const W = d.clientWidth - img.offsetWidth, H = d.clientHeight - img.offsetHeight;
+            x += dx * s; y += dy * s;
+            const kx = x <= 0 || x >= W, ky = y <= 0 || y >= H;
+            if (kx) { dx = Math.abs(dx) * (x <= 0 ? 1 : -1); x = S.klem(x, 0, W); }
+            if (ky) { dy = Math.abs(dy) * (y <= 0 ? 1 : -1); y = S.klem(y, 0, H); }
+            if (kx || ky) {
+                img.style.borderColor = `hsl(${tint = (tint + 67) % 360}, 90%, 60%)`;
+                // Een hoek telt met een kleine marge, anders zit je hier maandag nog
+                if (Math.min(x, W - x) < 9 && Math.min(y, H - y) < 9) { hoeken++; stand(); S.confetti(); S.klank('applaus'); S.tel('hoek'); S.verdien(25, 'DE HOEK!'); }
+            }
+            img.style.transform = `translate(${x}px, ${y}px)`;
+            requestAnimationFrame(tik);
+        });
+    } });
+});
