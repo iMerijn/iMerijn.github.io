@@ -51,9 +51,9 @@ It's giving onvergetelijk.
 ## Slopify
 ### doetdednssechetnogwel.nl/muziek: AI-muziek waar niemand om vroeg
 Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood classics.
-- **🎤 Uploaden:** Audio (max 20 MB) of video (max 50 MB, die van Gemini werken ook). Jij hoort hem meteen, de rest na goedkeuring. Liever geheim houden? "Alleen voor mezelf". Your secret is safe.
+- **🎤 Uploaden:** Alleen mp3 (max 20 MB), dus geen video's per ongeluk. Jij hoort hem meteen, de rest na goedkeuring. Liever geheim houden? "Alleen voor mezelf". Your secret is safe.
 - **👋 Begroeting:** Elk bezoek een andere, met bijnamen van de Quotes-pagina. Lowkey vereerd.
-- **🎙️ Karaoke:** De tekst loopt mee. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Of lever hem aan als `.txt`, `.lrc` of `.srt`. Zit er ondertiteling in je video, dan staat de tekst er al.
+- **🎙️ Karaoke:** De tekst loopt mee. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Of lever hem aan als `.txt`, `.lrc` of `.srt`.
 - **🦻 Meeschrijvende AI:** Geen songtekst aangeleverd? Dan luistert een AI mee en schrijft hem uit, met tijden voor de karaoke. Wel tekst maar geen tijden? Dan zet hij die erbij. Ongeveer waar, trust.
 - **🎛️ Slopknoppen:** Eekhoorn, slowed + reverb, feest bij de buren, kathedraal en meer. Voor als het origineel nog niet erg genoeg is.
 - **❤️ Hartjes en luisterbeurten:** Een beurt telt na 20 seconden. Daarvoor was het een ongelukje.

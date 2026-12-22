@@ -671,8 +671,8 @@
         speler.src = zonderLicht.has(n.audio) ? n.audio : licht(n.audio);
     }
 
-    // Is er een video of een onbewerkte opname geüpload, dan maakt Cloudinary er los
-    // geluid van. Scheelt de helft of meer. Lukt dat niet, dan spelen we het origineel.
+    // Uploaden kan alleen als mp3, maar er staat nog een video van daarvoor. Cloudinary maakt
+    // daar los geluid van, dat scheelt de helft. Lukt dat niet, dan spelen we het origineel.
     const zonderLicht = new Set();
     const licht = url => url.replace(/^(https:\/\/res\.cloudinary\.com\/[^/]+\/video\/upload\/)(v\d+\/.+)\.(mp4|mov|m4v|webm|mkv|wav|aiff?|flac)$/i, '$1br_192k/$2.m4a');
 
@@ -1297,7 +1297,7 @@
         $('up-voorbeeld').hidden = true;
         $('up-voorbeeld').removeAttribute('src');
         $('up-icoon').textContent = '🎶';
-        $('up-label').textContent = 'Sleep je nummer hierheen of klik om te kiezen';
+        $('up-label').textContent = 'Sleep je mp3 hierheen of klik om te kiezen';
         $('up-artiest').value = lees('artiest', '');
         $('up-voortgang').hidden = true;
         nieuweHoes();
@@ -1313,13 +1313,24 @@
     }
     $('up-slop').addEventListener('input', toonSlop);
 
+    // Alleen mp3. We kijken ook in het bestand zelf, want een video die .mp3 heet blijft een video.
+    async function isMp3(f) {
+        const b = new Uint8Array(await f.slice(0, 4096).arrayBuffer());
+        const staat = (tekst, plek) => [...tekst].every((c, i) => b[plek + i] === c.charCodeAt(0));
+        if (staat('ID3', 0)) return true;
+        if (staat('ftyp', 4) || staat('RIFF', 0) || staat('OggS', 0) || staat('fLaC', 0)) return false;
+        return b.some((x, i) => x === 0xFF && (b[i + 1] & 0xE6) === 0xE2);      // begin van een mp3-blokje
+    }
+
     async function kiesBestand(f) {
         if (!f) return;
-        const video = f.type.startsWith('video/') || (!f.type && /\.(mp4|mov|webm)$/i.test(f.name));
-        const isAudio = f.type.startsWith('audio/') || (!f.type && /\.(mp3|m4a|wav|ogg|flac|aac)$/i.test(f.name));
-        if (!video && !isAudio) return upMelding('Dat is geen muziek. Bij ons ligt de lat laag, maar er is een lat.', 'fout');
-        const max = video ? 50 : 20;
-        if (f.size > max * 1024 * 1024) return upMelding(`Bestand is te groot (max ${max} MB).`, 'fout');
+        if (!/\.mp3$/i.test(f.name) || !(await isMp3(f).catch(() => false))) {
+            const video = f.type.startsWith('video/') || /\.(mp4|mov|webm|mkv|avi)$/i.test(f.name);
+            return upMelding(video ? 'Dat is een video. Zet hem eerst om naar mp3, wij doen alleen geluidsoverlast.'
+                : /\.mp3$/i.test(f.name) ? 'Dit bestand heet mp3, maar is het niet. Zet het echt om, alleen hernoemen werkt niet.'
+                : 'Alleen mp3-bestanden. Bij ons ligt de lat laag, maar er is een lat.', 'fout');
+        }
+        if (f.size > 20 * 1024 * 1024) return upMelding('Bestand is te groot (max 20 MB).', 'fout');
 
         upMelding('');
         if (up.url) URL.revokeObjectURL(up.url);
@@ -1327,81 +1338,18 @@
         const v = $('up-voorbeeld');
         v.hidden = false;
         v.onloadedmetadata = () => { up.duur = isFinite(v.duration) ? Math.round(v.duration) : 0; };
-        v.onerror = () => upMelding('Je browser kan dit bestand niet afspelen. Probeer mp3, m4a of mp4.', 'fout');
+        v.onerror = () => upMelding('Je browser kan deze mp3 niet afspelen. Misschien is het bestand kapot.', 'fout');
         v.src = up.url;
         audio.pause();
-        $('up-icoon').textContent = video ? '🎬' : '🎧';
+        $('up-icoon').textContent = '🎧';
         $('up-label').textContent = f.name;
         if (!$('up-titel').value) {
             const naam = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').trim();
             if (!/generated|video|audio|untitled|\d{4,}/i.test(naam)) $('up-titel').value = naam.slice(0, 100);
         }
-
-        // Video's uit Gemini hebben de songtekst vaak als ondertiteling in het bestand zitten
-        if (!$('up-tekst').value.trim() && /\.(mp4|m4a|mov)$|mp4|quicktime/i.test(f.name + f.type)) {
-            const tekst = await ondertitels(f).catch(() => '');
-            if (tekst && up.bestand === f && !$('up-tekst').value.trim()) {
-                $('up-tekst').value = tekst.slice(0, 10000);
-                $('up-tekst-tip').textContent = '✨ Songtekst gevonden in je bestand. Na goedkeuring komen de tijden er vanzelf bij, of tik hem zelf mee.';
-            }
-        }
     }
 
-    // Leest het ondertitelspoor uit een mp4 en maakt er losse regels van. De tijden
-    // slaan we over: die kloppen bij AI-video's zelden.
-    async function ondertitels(f) {
-        const d = new DataView(await f.arrayBuffer());
-        const naam = p => String.fromCharCode(d.getUint8(p), d.getUint8(p + 1), d.getUint8(p + 2), d.getUint8(p + 3));
-        function* dozen(van, tot) {
-            while (van + 8 <= tot) {
-                let groot = d.getUint32(van), kop = 8;
-                if (groot === 1) { groot = Number(d.getBigUint64(van + 8)); kop = 16; }
-                if (groot === 0) groot = tot - van;
-                if (groot < kop) return;
-                yield { type: naam(van + 4), van: van + kop, tot: Math.min(van + groot, tot) };
-                van += groot;
-            }
-        }
-        const zoek = (doos, ...pad) => {
-            for (const p of pad) { doos = doos && [...dozen(doos.van, doos.tot)].find(b => b.type === p); }
-            return doos;
-        };
-        const moov = [...dozen(0, d.byteLength)].find(b => b.type === 'moov');
-        if (!moov) return '';
-        const spoor = [...dozen(moov.van, moov.tot)].filter(b => b.type === 'trak').find(t => {
-            const h = zoek(t, 'mdia', 'hdlr');
-            return h && ['sbtl', 'text', 'subt'].includes(naam(h.van + 8));
-        });
-        const stbl = spoor && zoek(spoor, 'mdia', 'minf', 'stbl');
-        const stsz = zoek(stbl, 'stsz'), stsc = zoek(stbl, 'stsc'), co = zoek(stbl, 'stco') || zoek(stbl, 'co64');
-        if (!stsz || !stsc || !co) return '';
-
-        const vast = d.getUint32(stsz.van + 4), aantal = d.getUint32(stsz.van + 8);
-        const maat = i => vast || d.getUint32(stsz.van + 12 + i * 4);
-        const chunks = d.getUint32(co.van + 4);
-        const plek = i => co.type === 'stco' ? d.getUint32(co.van + 8 + i * 4) : Number(d.getBigUint64(co.van + 8 + i * 8));
-        const groepen = Array.from({ length: d.getUint32(stsc.van + 4) }, (_, i) => [d.getUint32(stsc.van + 8 + i * 12), d.getUint32(stsc.van + 12 + i * 12)]);
-
-        const regels = [];
-        let vorige = [], s = 0;
-        for (let c = 0; c < chunks && s < aantal; c++) {
-            const perChunk = groepen.filter(g => g[0] <= c + 1).pop()[1];
-            let p = plek(c);
-            for (let k = 0; k < perChunk && s < aantal; k++, s++) {
-                const n = d.getUint16(p);
-                const nu = new TextDecoder().decode(new Uint8Array(d.buffer, p + 2, n)).split('\n').map(r => r.replace(/♪/g, '').trim()).filter(Boolean);
-                p += maat(s);
-                // Vaak staan vorige, huidige en volgende regel samen in beeld: alleen het nieuwe stuk telt
-                let over = Math.min(vorige.length, nu.length);
-                while (over && vorige.slice(-over).join('\n') !== nu.slice(0, over).join('\n')) over--;
-                regels.push(...nu.slice(over));
-                if (nu.length) vorige = nu;
-            }
-        }
-        return regels.join('\n');
-    }
-
-    $('up-bestand').addEventListener('change', e => kiesBestand(e.target.files[0]));
+    $('up-bestand').addEventListener('change', e => { const f = e.target.files[0]; e.target.value = ''; kiesBestand(f); });
     ['dragenter', 'dragover'].forEach(t => $('dropzone').addEventListener(t, e => { e.preventDefault(); $('dropzone').classList.add('boven'); }));
     ['dragleave', 'drop'].forEach(t => $('dropzone').addEventListener(t, e => { e.preventDefault(); $('dropzone').classList.remove('boven'); }));
     $('dropzone').addEventListener('drop', e => kiesBestand(e.dataTransfer.files[0]));
@@ -1467,6 +1415,7 @@
 
     // Zet een eigen upload door naar de beheerder. Geeft een fout als het niet lukt.
     async function stuurIn(rij, voortgang) {
+        if (!rij.audioUrl && !(await isMp3(rij.bestand))) throw new Error('alleen mp3-bestanden kunnen online');
         if (!db) throw new Error('Geen verbinding met de database');
         // Links bewaren, zodat een tweede poging het bestand niet nog eens hoeft te uploaden
         if (!rij.audioUrl) rij.audioUrl = await naarCloudinary(rij.bestand, 'video', p => voortgang(p * 0.9));
