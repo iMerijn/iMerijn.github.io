@@ -54,6 +54,7 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
 - **🎤 Uploaden:** Audio (max 20 MB) of video (max 50 MB, die van Gemini werken ook). Jij hoort hem meteen, de rest na goedkeuring. Liever geheim houden? "Alleen voor mezelf". Your secret is safe.
 - **👋 Begroeting:** Elk bezoek een andere, met bijnamen van de Quotes-pagina. Lowkey vereerd.
 - **🎙️ Karaoke:** De tekst loopt mee. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Of lever hem aan als `.txt`, `.lrc` of `.srt`. Zit er ondertiteling in je video, dan staat de tekst er al.
+- **🦻 Meeschrijvende AI:** Geen songtekst aangeleverd? Dan luistert een AI mee en schrijft hem uit, met tijden voor de karaoke. Wel tekst maar geen tijden? Dan zet hij die erbij. Ongeveer waar, trust.
 - **🎛️ Slopknoppen:** Eekhoorn, slowed + reverb, feest bij de buren, kathedraal en meer. Voor als het origineel nog niet erg genoeg is.
 - **❤️ Hartjes en luisterbeurten:** Een beurt telt na 20 seconden. Daarvoor was het een ongelukje.
 - **🎰 Promptmachine:** Geen inspiratie? Trek aan de hendel en plak de prompt in je favoriete AI.
@@ -95,6 +96,7 @@ Log in op doetdednssechetnogwel.nl/admin met je GitHub Personal Access Token.
 - Voorluisteren, goedkeuren (komt automatisch in `muziek/nummers.json`) of afwijzen
 - Hoes, titel, artiest, genre, slopgehalte en songtekst bewerken, ook vóór je goedkeurt. Glow-up inbegrepen
 - Songtekst typen, plakken of als bestand aanleveren (`.txt`, `.lrc`, `.srt` of `.vtt`)
+- Songtekst leeg? Die schrijft de AI uit zodra het nummer online staat (± 5 tot 10 minuten). Klopt er iets niet, pas hem dan hier aan: jouw versie wordt nooit overschreven
 - Nummers offline halen
 - Luisterbeurten en hartjes resetten
 
@@ -109,6 +111,7 @@ Nerd alert, maar we respect it. 🤓
 | `klantparels/index.html` | Klantparels-pagina |
 | `muziek/index.html` + `slopify.js` | Slopify: de pagina en de code erachter |
 | `muziek/songtekst.js` | Leest songteksten uit bestanden, gedeeld door Slopify en Beheer |
+| `.github/workflows/songteksten.yml` | Schrijft ontbrekende songteksten uit met Whisper, draait gratis op GitHub |
 | `muziek/nummers.json` | Alle goedgekeurde nummers (de bron) |
 | `muziek/nummers/` | Audio, hoes en filmpje van nummers die in deze repo staan |
 | `overzicht/index.html` | Overzicht van alle URL's |

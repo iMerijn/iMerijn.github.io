@@ -141,7 +141,7 @@
             titel: String(n.titel || 'Naamloos'), artiest: String(n.artiest || 'Onbekend'),
             genre: String(n.genre || 'Onbestemd'), slop: klem(Number(n.slop) || 0, 0, 100),
             duur: Number(n.duur) || 0, audio: veiligeUrl(n.audio), cover: veiligeUrl(n.cover),
-            canvas: veiligeUrl(n.canvas), tekst: String(n.tekst || ''),
+            canvas: veiligeUrl(n.canvas), tekst: String(n.tekst || ''), tekstBron: String(n.tekstBron || ''),
             toegevoegd: typeof n.toegevoegd === 'number' ? n.toegevoegd : Date.parse(n.toegevoegd) || 0,
         };
     }
@@ -565,6 +565,10 @@
                 : `<li data-regel="${i}" class="${isHard(r.tekst) ? 'hard' : ''}"><button ${t.metTijd ? `data-naar="${r.t}"` : 'tabindex="-1"'}>${esc(r.tekst)}</button></li>`).join('')}</ol>`;
     }
 
+    // Online en nog niet beluisterd door de AI? Dan komt de tekst er vanzelf aan.
+    const geenTekst = n => n.eigen || n.tekstBron ? 'Geen tekst bekend. Neuriën mag.'
+        : 'Een AI luistert nu mee en schrijft de tekst op.<br>Tot die tijd mag je neuriën.';
+
     function tekenNummer(n) {
         const plays = stat(n.id, 'plays'), rij = rijen.find(r => r.id === n.id);
         $('inhoud').innerHTML = `
@@ -590,8 +594,8 @@
             </div>
             <div class="twee">
                 <section>
-                    <div class="kop"><h2>Songtekst</h2></div>
-                    ${n.tekst ? tekstLijst(n) : '<p class="leeg">Geen tekst bekend. Neuriën mag.</p>'}
+                    <div class="kop"><h2>Songtekst</h2>${n.tekst && n.tekstBron === 'ai' ? '<p>Meegeschreven door AI, dus ongeveer waar.</p>' : ''}</div>
+                    ${n.tekst ? tekstLijst(n) : `<p class="leeg">${geenTekst(n)}</p>`}
                 </section>
                 <div>
                     <div class="kader"><h3>🫠 Slopgehalte</h3><div class="meter"><i style="width:${n.slop}%"></i></div>${n.slop}%. ${slopUitleg(n.slop)}</div>
@@ -765,7 +769,7 @@
         $('pod-achtergrond').style.backgroundImage = `url("${hoes(n).replace(/"/g, '%22')}")`;
         $('pod-titel').textContent = n.titel;
         $('pod-artiest').textContent = n.artiest;
-        $('karaoke').innerHTML = n.tekst ? tekstLijst(n) : '<p class="leeg" style="padding-top:20vh">Geen tekst bekend.<br>Neuriën mag.</p>';
+        $('karaoke').innerHTML = n.tekst ? tekstLijst(n) : `<p class="leeg" style="padding-top:20vh">${geenTekst(n)}</p>`;
         $('karaoke').scrollTop = 0;
         const v = $('pod-video');
         v.hidden = !n.canvas || rustig;
@@ -1302,7 +1306,7 @@
             const tekst = await ondertitels(f).catch(() => '');
             if (tekst && up.bestand === f && !$('up-tekst').value.trim()) {
                 $('up-tekst').value = tekst.slice(0, 10000);
-                $('up-tekst-tip').textContent = '✨ Songtekst gevonden in je bestand. Tik hem mee, dan loopt de karaoke gelijk met de zang.';
+                $('up-tekst-tip').textContent = '✨ Songtekst gevonden in je bestand. Na goedkeuring komen de tijden er vanzelf bij, of tik hem zelf mee.';
             }
         }
     }
@@ -1383,7 +1387,7 @@
             $('up-tekst').value = tekst;
             $('up-tekst-tip').textContent = metTijd
                 ? '✓ Songtekst met tijden geladen. De karaoke loopt mee.'
-                : '✓ Songtekst geladen. Tik hem nog mee als je wilt dat de karaoke meeloopt.';
+                : '✓ Songtekst geladen. Na goedkeuring komen de tijden er vanzelf bij, of tik hem zelf mee.';
             upMelding('');
         } catch (fout) { upMelding(fout.message, 'fout'); }
     });

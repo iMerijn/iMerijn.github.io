@@ -10,7 +10,7 @@ Heeft een nummer al tijden, of een tekstBron, dan blijft het met rust.
   songteksten.py                   alles doen wat openstaat
   songteksten.py --proef id ...    alleen laten zien, niks opslaan
 """
-import base64, hashlib, json, os, re, sys, tarfile, time, unicodedata, urllib.error, urllib.request
+import base64, difflib, hashlib, json, os, re, sys, tarfile, time, unicodedata, urllib.error, urllib.request
 from pathlib import Path
 
 REPO    = os.environ.get('GITHUB_REPOSITORY', 'iMerijn/iMerijn.github.io')
@@ -222,7 +222,7 @@ def met_tijd(t, regel):
 
 # ── Tekst uitschrijven ───────────────────────────────────────────────────────────
 _whisper = None
-VERZINSELS = re.compile(r'amara\.org|ondertitel|subtitle|tv gelderland|bedankt voor het kijken|thank(s| you) for watching|\bwww\.|abonneer|beeld en geluid', re.I)
+VERZINSELS = re.compile(r'amara\.org|ondertitel|subtitle|tv gelderland|bedankt voor het kijken|thank(s| you) for watching|\bwww\.|abonneer|beeld en geluid|^\W*((zang|gezang|muziek|applaus|gelach|music|singing|applause)( en | and |\W)*)+$', re.I)
 
 
 def schrijf_uit(stem, n):
@@ -235,30 +235,62 @@ def schrijf_uit(stem, n):
     taal, kans, _ = _whisper.detect_language(stem, language_detection_segments=5, language_detection_threshold=0.9)
     if kans < 0.8:
         taal = 'nl'                             # bij twijfel, want half Engels is hier normaal
-    stukken, _ = _whisper.transcribe(
-        stem, language=taal, beam_size=5, word_timestamps=True, condition_on_previous_text=False,
-        hallucination_silence_threshold=2, hotwords=f'{n["titel"]}, {n["artiest"]}')
-    regels, nu = [], []
-    def af():
-        if nu:
-            regels.append((nu[0].start, ''.join(w.word for w in nu).strip(), nu[-1].end))
-            nu.clear()
-    for s in stukken:
-        if VERZINSELS.search(s.text):
-            continue
-        af()
-        for w in s.words:
-            lengte = sum(len(x.word) for x in nu)
-            if nu and (w.start - nu[-1].end > 0.6 or re.search(r'[.!?…]$', nu[-1].word)
-                       or (nu[-1].word.endswith(',') and lengte > 24) or (lengte > 34 and w.word.strip()[:1].isupper()) or lengte > 60):
-                af()
-            nu.append(w)
-    af()
     hard = float(np.sqrt(np.mean(stem ** 2)))
     def klinkt(a, b):
         x = stem[int(a * 16000):int(max(b, a + 0.3) * 16000)]
         return len(x) and float(np.sqrt(np.mean(x ** 2))) > hard * 0.12
-    return [(a, r[:1].upper() + r[1:]) for a, r, b in regels if re.search(r'\w', r) and klinkt(a, b)], taal
+
+    def luister(van, tot, **opties):
+        stukken, _ = _whisper.transcribe(
+            stem[int(van * 16000):int(tot * 16000)], language=taal, beam_size=5, word_timestamps=True,
+            condition_on_previous_text=False, hotwords=f'{n["titel"]}, {n["artiest"]}', **opties)
+        regels = []
+        for s in stukken:
+            if VERZINSELS.search(s.text.strip()) or s.avg_logprob < -1.2:
+                continue
+            nu = []
+            for w in s.words:
+                lengte = sum(len(x.word) for x in nu)
+                if nu and (w.start - nu[-1].end > 0.6 or re.search(r'[.!?…]$', nu[-1].word)
+                           or (nu[-1].word.endswith(',') and lengte > 24) or (lengte > 34 and w.word.strip()[:1].isupper()) or lengte > 60):
+                    regels.append(nu); nu = []
+                nu.append(w)
+            if nu:
+                regels.append(nu)
+        uit = []
+        for nu in regels:
+            tekst = ''.join(w.word for w in nu).strip()
+            a, b = van + nu[0].start, van + nu[-1].end
+            if re.search(r'\w', tekst) and klinkt(a, b):
+                uit.append((a, tekst[:1].upper() + tekst[1:], b, sum(w.probability for w in nu) / len(nu)))
+        return uit
+
+    einde = len(stem) / 16000
+    regels = luister(0, einde, hallucination_silence_threshold=2)
+    print(f'  eerste keer: {len(regels)} regels in het {taal}', flush=True)
+    # Whisper slaat soms een heel couplet over. Is er in een gat wel gezongen, dan nog een keer.
+    grenzen = [0] + [x for a, _, b, _ in regels for x in (a, b)] + [einde]
+    for van, tot in zip(grenzen[::2], grenzen[1::2]):
+        gezongen = sum(klinkt(t, t + 1) for t in range(int(van), int(tot)))
+        if tot - van > 9 and gezongen > 4:
+            extra = [r for r in luister(max(0, van - 0.3), min(einde, tot + 0.3), no_speech_threshold=None) if van - 0.2 <= r[0] < tot - 0.5]
+            print(f'  gat {van:.0f}-{tot:.0f} s, {gezongen} s zang: {len(extra)} regels erbij', flush=True)
+            regels += extra
+    regels.sort(key=lambda r: r[0])
+    return [(a, t) for (a, _, _, _), t in zip(regels, eensgezind(regels))], taal
+
+
+def eensgezind(regels):
+    """Herhaalde regels (een refrein) krijgen overal de versie die het best verstaan is."""
+    kaal = [re.sub(r'\W+', ' ', r[1].lower()).strip() for r in regels]
+    uit = []
+    for i in range(len(regels)):
+        lijkt = [(j, difflib.SequenceMatcher(None, kaal[i], kaal[j], autojunk=False).ratio()) for j in range(len(regels))]
+        groep = [j for j, op in lijkt if op >= 0.8] if len(kaal[i]) > 14 else [i]
+        # Meeste stemmen gelden, en bij gelijke stand de zekerste
+        beste = max(groep, key=lambda j: (sum(kaal[j] == kaal[k] for k in groep), regels[j][3]))
+        uit.append(regels[beste][1])
+    return uit
 
 
 def verwerk(n):
@@ -272,7 +304,7 @@ def verwerk(n):
         goed = [g for g in gevonden if g]
         score = sum(g[1] for g in goed) / len(goed) if goed else -99
         print(f'  uitgelijnd, score {score:.2f} ({time.time() - t0:.0f} s)', flush=True)
-        if score < -6:
+        if score < -3.6:                        # kloppende tekst zit rond -2,5, een verkeerde onder -4
             print('  de tekst past niet bij de zang, dus die blijft zoals hij was')
             return tekst, 'ai-tijden'
         # Een regel zonder klanken ("...") krijgt de tijd van de regel erna; witregels vallen weg
