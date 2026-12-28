@@ -1,4 +1,4 @@
-const prefix='imerijn-bj-1-'
+const prefix='imerijn-bj-2-'
 const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 export const cleanName = name => String(name || '').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,14) || 'Sigma'
 
@@ -66,16 +66,19 @@ export function room(code,name,events) {
             if(host) {
                 if(!conn.seated && typeof msg.name==='string') {
                     if(!events.join(id,cleanName(msg.name))) {
-                        conn.send({error:'De tafel is vol of de ronde is al bezig. Probeer het tussen twee rondes.'})
+                        conn.send({error:'De tafel is vol of het spel is bezig. Bij een beker kun je alleen vóór de eerste ronde aansluiten.'})
                         setTimeout(drop,500)
                         return
                     }
                     conn.seated=true
                     events.sync()
-                } else if(conn.seated && typeof msg.action==='string') events.action(id,msg)
+                } else if(conn.seated && typeof msg.reaction==='number') events.reaction(id,msg.reaction)
+                else if(conn.seated && typeof msg.action==='string') events.action(id,msg)
             } else {
                 if(msg.error) return fail(String(msg.error))
-                if(!msg.state || !Array.isArray(msg.state.players)) return
+                if(ready && typeof msg.reaction==='number') return events.reaction(msg.from,msg.reaction)
+                if(!msg.state || !Array.isArray(msg.state.players) || !msg.state.rules ||
+                    !msg.state.players.some(p=>p.id===peer.id)) return
                 if(!ready) start(peer.id)
                 events.state(msg.state)
             }

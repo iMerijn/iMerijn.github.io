@@ -27,14 +27,24 @@ function brush(canvas, width, height) {
     return {box,oval,line,star,ctx}
 }
 
-export function scenery(canvas) {
-    const scale = Math.max(2,Math.round(canvas.clientHeight/106))
+const skies={
+    vegas:['#100f32','#271656','#67348c','#e85da4','#ff9d87'],
+    ice:['#0c133a','#103861','#0a7f96','#72ead5','#d6ffff'],
+    sakura:['#240d37','#6c2766','#b54272','#ff9986','#ffe8b6'],
+    beach:['#062854','#115e96','#33acd5','#ffbd8b','#ffe871'],
+    moon:['#080b28','#18183e','#352d80','#7e5dfb','#cc9df9'],
+    volcano:['#270e36','#511332','#a61d44','#ed502c','#ffbe3c']
+}
+
+export function scenery(canvas,theme='vegas') {
+    if(!canvas.clientWidth || !canvas.clientHeight) return
+    const scale = Math.max(1,Math.round(canvas.clientHeight/106))
     const w=Math.ceil(canvas.clientWidth/scale), h=Math.ceil(canvas.clientHeight/scale)
     const {box,oval,line,star,ctx} = brush(canvas,w,h)
     let seed=217
     const random = n => (seed=seed*16807%2147483647)%n
     const sky=ctx.createLinearGradient(0,0,0,h)
-    ;['#100f32','#271656','#67348c','#e85da4','#ff9d87'].forEach((c,i)=>sky.addColorStop(i/4,c))
+    skies[theme].forEach((c,i)=>sky.addColorStop(i/4,c))
     box(0,0,w,h,sky)
     for (let i=0;i<w*.46;i++) {
         const x=random(w),y=random(h*.63|0)
@@ -54,7 +64,7 @@ export function scenery(canvas) {
         const x=random(w), y=h*.43+random(29)
         for(let j=0;j<5;j++) box(x+random(25),y+random(5),6+random(22),1+random(3),'#ea74aa55')
     }
-    for(let layer=0;layer<=2;layer++) {
+    for(let layer=0;layer<=2 && ['vegas','sakura'].includes(theme);layer++) {
         for (let x=-2;x<w;) {
             const bw=7+random(12)
             const y=Math.round(h*(.51+layer*.09)+random(29)-Math.abs(x/w-.5)*16)
@@ -70,6 +80,10 @@ export function scenery(canvas) {
                 box(x+a,b,1+random(2),2,['#ff71bc','#ffb77c','#9052cb','#49c9da'][random(4)])
             x+=bw+random(3)
         }
+    }
+    if(theme!=='vegas') {
+        landscape(theme,{w,h,box,line,oval,star,random})
+        return
     }
     // Neonhotel
     const tx=Math.floor(w*.81), ty=Math.floor(h*.52)
@@ -191,4 +205,152 @@ export function piles(canvas) {
     pile(89,43,1,...gold)
     star(13,3,3,'#fff6b0')
     star(81,48,3,'#fffed4')
+}
+
+function landscape(theme,{w,h,box,line,oval,star,random}) {
+    const horizon=Math.round(h*.59)
+    if(theme==='moon') {
+        const px=Math.round(w*.79)
+        oval(px,horizon-22,27,24,'#5432c0')
+        oval(px-2,horizon-24,24,22,'#ac89ff')
+        for(let i=0;i<5;i++) line(px-38,horizon-12+i,px+37,horizon-35+i,1,['#402688','#fdb7dc','#ffe6f4','#ffadd6','#462f95'][i])
+        for(let x=0;x<w;x++) {
+            const y=horizon+Math.round(9*Math.sin(x/22)+5*Math.sin(x/9)+random(3))
+            box(x,y,1,h,'#33205e')
+            box(x,y,1,2,'#ac80fa')
+        }
+        for(let i=0;i<w/5;i++) {
+            const x=random(w),y=horizon+random(18)
+            oval(x,y,random(5)+2,2,'#8760cc')
+            oval(x,y,3,1,'#291957')
+        }
+        for(const x of [w*.06,w*.84]) {
+            box(x,horizon-3,26,19,ink)
+            oval(x+13,horizon-4,9,10,'#6044bc')
+            oval(x+12,horizon-6,7,8,'#49c9da')
+            box(x,horizon-6,26,4,ink)
+            box(x+18,horizon-26,1,22,ink)
+            star(x+18,horizon-26,2,'#f352a5')
+        }
+    }
+    if(theme==='ice' || theme==='volcano') {
+        const ice=theme==='ice'
+        if(ice) for(let x=0;x<w;x++) {
+            const y=Math.round(h*.28+Math.sin(x/29)*9)
+            box(x,y,1,10+random(4),'#68ffbc55')
+            box(x,y+6,1,3,'#b4ffdb8c')
+        }
+        for(let j=0;j<3;j++) {
+            const peaks=Array.from({length:Math.ceil(w/40)+1},()=>random(16))
+            for(let x=0;x<w;x++) {
+                const f=x/40, i=Math.floor(f)
+                const y=Math.round(horizon-24+11*j+peaks[i]+Math.abs(f-i-.5)*36)
+                box(x,y,1,h,(ice?['#4872a4','#25497f','#142454']:['#a22f52','#5c163f','#310f35'])[j])
+                box(x,y,1,random(5)+1,ice?'#c3f6ff':'#ff793b')
+            }
+        }
+        if(!ice) {
+            for(const x of [w*.12,w*.86]) {
+                for(let i=0;i<47;i++) {
+                    box(x-i-5,horizon-29+i,i*2+10,1,'#321338')
+                    box(x-4-i*.38,horizon-29+i,5,1,'#ff553b')
+                    box(x+i*.58,horizon-29+i,3,1,'#ff9f3c')
+                }
+                oval(x,horizon-29,9,2,'#fff075')
+                for(let i=0;i<18;i++) box(x+random(18)-9,horizon-random(18)-32,2,2,'#ffb047')
+            }
+        } else {
+            for(let i=0;i<w/7;i++) {
+                const x=random(w),y=horizon+random(9)
+                for(let j=0;j<14;j++) box(x-j*.35,y-13+j,1+Math.floor(j*.7),1,j<4?'#aaf4ff':'#081d46')
+            }
+        }
+    }
+    if(theme==='beach') {
+        box(0,horizon-11,w,h,'#1881b6')
+        for(let i=0;i<w;i++) {
+            const x=random(w)
+            box(x,horizon-11+random(24),random(12)+2,1,Math.abs(x-.23*w)<22?'#fff5b4':'#64e4ff')
+        }
+        for(const x of [w*.14,w*.78]) {
+            for(let i=0;i<18;i++) box(x-i*.64,horizon-31+i,1+i*.65,1,'#fff4dd')
+            for(let i=0;i<13;i++) box(x+2,horizon-26+i,i*.65+1,1,'#ff5b73')
+            box(x-13,horizon-12,25,4,ink)
+        }
+        for(let i=0;i<7;i++) {
+            const x=random(w),y=random(16)+horizon-35
+            line(x,y,x+3,y+3,1,ink)
+            line(x+3,y+3,x+7,y-1,1,ink)
+        }
+    }
+    if(theme==='sakura') {
+        for(const [x,sign] of [[0,1],[w,-1]]) {
+            line(x,horizon+4,x+sign*7,horizon-34,6,ink)
+            line(x,horizon-16,x+sign*27,horizon-22,4,ink)
+            for(let i=0;i<14;i++) {
+                const px=x+sign*random(38),py=horizon-random(19)-16
+                oval(px,py,11,7,'#c73672')
+                oval(px,py-4,9,6,'#ff81b4')
+                oval(px-1,py-6,6,3,'#ffd3dc')
+            }
+        }
+        for(let i=0;i<w/3;i++) box(random(w),random(horizon),2,1,'#ffbcd7')
+    }
+}
+
+// Small original pixel portraits for the six opponents in Boss Rush.
+export function bossArt(canvas,index) {
+    const {box,oval,line,star}=brush(canvas,42,38)
+    const [base,dark,hi]=[
+        ['#78ec9b','#148278','#d5ff78'],['#65cffa','#3250ba','#dafaff'],
+        ['#ffe878','#ed5931','#fffcc9'],['#ff80ad','#ab247f','#ffcfde'],
+        ['#ab8aff','#6226a0','#fff2c4'],['#fb553d','#8a1437','#ffc551']
+    ][index]
+    const mirror=(x,y,w,h,color)=>{box(x,y,w,h,color);box(42-x-w,y,w,h,color)}
+    if(index===4) {
+        for(const x of [9,32]) {
+            oval(x,15,8,11,ink)
+            oval(x,15,6,9,hi)
+            oval(x,15,4,6,dark)
+            oval(x,26,6,7,base)
+        }
+    }
+    if(index===3 || index===0) {
+        for(let i=0;i<4;i++) {
+            mirror(1+i,30-i,11-i,5,ink)
+            mirror(2+i,30-i,9-i,3,dark)
+        }
+    }
+    if(index===0 || index===4) {
+        line(12,5,18,16,2,ink)
+        line(28,5,22,16,2,ink)
+        mirror(10,3,5,5,hi)
+    }
+    if([1,2,5].includes(index)) {
+        const n=index===2?6:3
+        for(let i=0;i<n;i++) {
+            const x=7+(25/(n-1))*i
+            const y=i%2?3:6
+            box(x-2,y-2,7,16,ink)
+            box(x,y,4,13,hi)
+            box(x+2,y,2,13,index===2?'#ff9a19':dark)
+        }
+    }
+    oval(21,22,15,12,ink)
+    oval(21,21,13,11,dark)
+    oval(21,19,12,9,base)
+    if(index===5) {
+        mirror(3,5,4,10,hi)
+        mirror(5,12,8,5,hi)
+        star(20,9,4,hi)
+    }
+    mirror(9,17,11,7,ink)
+    mirror(11,19,6,4,hi)
+    mirror(15,19,2,3,dark)
+    if(index>1) for(let i=0;i<4;i++) mirror(8+i*3,14+i,4,4,ink)
+    box(16,26,10,3,ink)
+    mirror(17,26,2,2,'#fff')
+    mirror(7,28,5,4,base)
+    if(index===1) mirror(10,24,3,5,hi)
+    star(6,7,2,hi)
 }

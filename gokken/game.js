@@ -1,429 +1,249 @@
-import {logo,piles,scenery,chip} from './art.js'
-import {Table,player,rank,suits,score,stakes} from './table.js'
-import {room,cleanName} from './online.js'
+import {Table,player,variants} from './table.js'
 import {createPicker,situation} from './quips.js'
+import {startRun,specialTable,advanceRun,settleRun,tour} from './challenges.js'
+import {botBet,botMove,guestAction} from './competition.js'
+import {loadProfile,save,get,freeTable,resume,checkpoint} from './storage.js'
+import {collect,recordRound,checkDate,trackRewards} from './profile.js'
+import {createBoard} from './board.js'
+import {createMenus} from './menus.js'
+import {createSocial} from './social.js'
+import {tone} from './sound.js'
+import {$,notify,clearDialogs} from './ui.js'
 
 const pick=createPicker()
-let currentQuip
-
-const $=id=>document.getElementById(id)
-const main=document.querySelector('main')
-const fmt=value=>Number(value).toLocaleString('nl-NL')
-const delta=value=>(value>0?'+':'')+fmt(value)
-function el(tag,text,cls) {
-    const node=document.createElement(tag)
-    node.textContent=text
-    if(cls) node.className=cls
-    return node
-}
-function button(text,style,fn) {
-    const node=el('button',text,'btn '+style)
-    node.onclick=fn
-    return node
-}
-function get(key,fallback) {
-    try {return localStorage.getItem('bj-'+key)??fallback} catch {return fallback}
-}
-function save(key,value) {
-    try {localStorage.setItem('bj-'+key,value)} catch {}
-}
-
-let audio, sound=get('sound','on')==='on'
-function tone(frequency,seconds=.09,end=frequency) {
-    if(!sound || !window.AudioContext) return
-    try {
-        audio??=new AudioContext()
-        if(audio.state==='suspended') audio.resume().catch(()=>{})
-        const oscillator=audio.createOscillator(), gain=audio.createGain()
-        const t=audio.currentTime
-        oscillator.type='square'
-        oscillator.frequency.setValueAtTime(frequency,t)
-        oscillator.frequency.exponentialRampToValueAtTime(end,t+seconds)
-        gain.gain.setValueAtTime(.035,t)
-        gain.gain.exponentialRampToValueAtTime(.0001,t+seconds)
-        oscillator.connect(gain).connect(audio.destination)
-        oscillator.start(t)
-        oscillator.stop(t+seconds)
-    } catch {}
-}
-$('sound').setAttribute('aria-pressed',sound)
-$('sound').onclick=()=>{
-    sound=!sound
-    save('sound',sound?'on':'off')
-    $('sound').setAttribute('aria-pressed',sound)
-    tone(650)
-}
-
-function card(value) {
-    const node=el('span','','card')
-    if(value===null) {
-        node.classList.add('back')
-        node.append(el('i','✦'))
-        node.setAttribute('aria-label','Gesloten kaart')
-    } else {
-        const suit=Math.floor(value/13)
-        if(suit%2) node.classList.add('red')
-        node.append(el('b',rank(value)),el('i',suits[suit]),el('b',rank(value)))
-        node.setAttribute('aria-label',['Schoppen','Harten','Klaveren','Ruiten'][suit]+' '+rank(value))
+let table,link,timer,pausedStep,storageWarning=false
+const app={
+    profile:loadProfile(),state:null,mode:'solo',me:'solo',run:{kind:'free'},
+    currentQuip:'',roomCode:'',reward:null,
+    online:()=>app.mode==='host'||app.mode==='guest',
+    personal:()=>app.mode!=='local'||app.state.players.filter(p=>!p.bot).length===1,
+    current,act,next,secondary,context,start,restore,free,local,quote,saveProgress,
+    startHost,startGuest,receive,join,leave,invite:()=>social.invite(),
+    confirmFold:()=>menus.fold(),friends:()=>social.open(),menus:()=>menus,
+    send:msg=>link?.send(msg),setLink:connection=>link=connection,
+    closeLink(){link?.close();link=null},
+    motion(){
+        const speed=app.profile.settings.speed
+        return speed==='off'||matchMedia('(prefers-reduced-motion: reduce)').matches?0:speed==='fast'?.48:1
+    },
+    settings(){
+        saveProgress()
+        board.appearance()
+    },
+    hint(){
+        if(app.run.kind==='tour' && !app.run.complete) {
+            app.run.hintUsed=true
+            checkpoint(table,app.run)
+        }
+    },
+    replaceProfile(profile,money) {
+        app.profile=profile
+        save('money',money)
+        saveProgress()
+        free()
     }
-    node.setAttribute('role','img')
-    return node
 }
-logo($('logo'))
-piles($('left'))
-piles($('right'))
-new ResizeObserver(()=>scenery($('sky'))).observe($('sky'))
-document.querySelectorAll('.fan').forEach((fan,i)=>fan.append(...(i?[38,13]:[51,0]).map(card)))
-const shoe=card(null)
-shoe.id='shoe'
-shoe.setAttribute('aria-hidden','true')
-$('play').prepend(shoe)
+const board=createBoard(app)
+const menus=createMenus(app)
+const social=createSocial(app)
 
-let mode='solo', me='solo', table, state, link, roomCode, timer
-const online=()=>mode==='host'||mode==='guest'
-function solo() {
-    clearTimeout(timer)
-    link?.close()
-    link=null
-    mode=me='solo'
-    const balance=Number(get('money',1000))
-    table=new Table([player(me,'Jij',Number.isSafeInteger(balance)&&balance>=0?balance:1000)])
-    sync()
+function current() {
+    const {mode,state,me}=app
+    if(mode==='local') {
+        return state.players.find(p=>!p.bot && (state.phase==='bet'?!p.bet:p.id===state.turn)) || state.players[0]
+    }
+    return state.players.find(p=>p.id===me)
+}
+function warn() {
+    if(storageWarning) return
+    storageWarning=true
+    notify('Opslaan lukt niet. Je speelt alleen in dit tabblad.')
+}
+function saveProgress() {
+    if(!save('profile',JSON.stringify(app.profile))) warn()
+}
+function quote(type) {
+    const text=pick(type)
+    if(app.profile.settings.showQuotes && collect(app.profile,text)) saveProgress()
+    return text
+}
+
+function show(snapshot) {
+    const previous=app.state
+    app.state=snapshot
+    const p=current()
+    if(!p) return 0
+    const settled=snapshot.phase==='done' && previous?.phase!=='done'
+    if(snapshot.phase!=='done') app.reward=null
+    if(settled) {
+        if(app.mode==='solo') app.run=settleRun(app.run,p)
+        if(app.personal()) {
+            app.reward=trackRewards(app.profile,()=>recordRound(app.profile,snapshot,p,app.run))
+            saveProgress()
+        }
+    }
+    if(app.run.kind==='free') {
+        if(!save('money',p.money)) warn()
+        if(p.lastBet) save('last',p.lastBet)
+    }
+    if(!app.online() && !checkpoint(table,app.run)) warn()
+    app.currentQuip=quote(situation(snapshot,app.mode,p))
+    const delay=board.render(previous)
+    social.update()
+    return delay
 }
 
 function sync() {
     clearTimeout(timer)
-    // Keep the previous hands intact when the local table draws another card.
-    const snapshot=structuredClone(table.snapshot())
-    link?.send({state:snapshot})
-    const dealTime=render(snapshot)
-    if(snapshot.phase==='dealer') timer=setTimeout(()=>{
-        table.dealerStep()
+    pausedStep=null
+    if(table.phase==='bet') {
+        for(const p of table.players.filter(p=>p.bot && !p.bet)) {
+            if(p.money<10 && !table.rules.rounds) table.act(p.id,'refill')
+            table.act(p.id,'bet',botBet(table,p))
+        }
+    }
+    const snapshot=table.snapshot()
+    if(app.mode==='host') link?.send({state:snapshot})
+    const delay=show(snapshot)
+    const bot=snapshot.players.find(p=>p.bot && p.id===snapshot.turn)
+    if(snapshot.phase!=='dealer' && !bot) return
+    const wait=app.motion()===1?Math.max(800,delay+300):Math.max(300,delay+100)
+    timer=setTimeout(function step(){
+        if(snapshot!==app.state) return
+        if(!app.online() && (document.hidden || document.querySelector('dialog[open]'))) {
+            pausedStep=step
+            return
+        }
+        if(bot) table.act(bot.id,botMove(snapshot,bot))
+        else table.dealerStep()
         sync()
-    },Math.max(800,dealTime+300))
+    },wait)
 }
 
+function unpause() {
+    if(!pausedStep || document.hidden || document.querySelector('dialog[open]')) return
+    timer=setTimeout(pausedStep,250)
+    pausedStep=null
+}
+document.addEventListener('visibilitychange',unpause)
+document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('close',unpause))
+
 function act(action,amount) {
+    const {state,mode}=app
+    if(!state || (state.phase==='play' && $('controls').inert)) return
     tone(action==='bet'?445:300,.1,150)
-    if(mode==='guest') link.send({action,amount,round:state.round,revision:state.revision})
+    if(mode==='guest') link.send({action,amount,match:state.match,round:state.round,revision:state.revision})
     else if(table.act(current().id,action,amount)) sync()
 }
 
-function current() {
-    if(mode==='local') {
-        return state.players.find(p=>state.phase==='bet'?!p.bet:p.id===state.turn) || state.players[0]
-    }
-    return state.players.find(p=>p.id===me)
+function install(nextTable,run,mode='solo',id='solo',code='') {
+    clearTimeout(timer)
+    pausedStep=null
+    if(mode!=='guest' && mode!=='host') app.closeLink()
+    table=nextTable
+    Object.assign(app,{state:null,run,mode,me:id,roomCode:code,reward:null})
+    board.resetStack()
+    clearDialogs()
+    if(table) sync()
 }
 
-// Keep unconfirmed chips local, even when other players update the room.
-const stack=[]
-let stackOwner
-$('undo').onclick=()=>{
-    stack.pop()
-    betting(current())
+function free(variant=get('variant','classic')) {
+    if(!Object.hasOwn(variants,variant)) variant='classic'
+    const pending=resume('free')
+    if(pending) return install(pending.table,pending.run)
+    save('variant',variant)
+    install(freeTable(variant),{kind:'free'})
 }
-$('clear').onclick=()=>{
-    stack.length=0
-    betting(current())
+function start(kind,options={}) {
+    const run=startRun(kind,options)
+    install(specialTable(run),run)
 }
-const chips=stakes.map((stake,i)=>{
-    const btn=el('button','','chip')
-    const canvas=el('canvas','')
-    chip(canvas,i)
-    btn.append(canvas,el('span',stake),el('b',''))
-    btn.setAttribute('aria-label',stake+' coins toevoegen')
-    btn.onclick=()=>{
-        stack.push(stake)
-        tone(480+70*i)
-        betting(current())
+function restore(kind) {
+    const saved=resume(kind)
+    if(!saved) {
+        free()
+        notify('Deze partij kan niet meer worden hervat.')
+    } else install(saved.table,saved.run,kind==='cup'?'local':'solo',saved.table.players[0].id)
+}
+function local(players,rules) {
+    install(new Table(players,false,rules),{kind:rules.rounds?'cup':'party'},'local',players[0].id)
+}
+
+function startHost(id,code,name,rules) {
+    install(new Table([player(id,name)],true,rules),{kind:rules.rounds?'cup':'party'},'host',id,code)
+}
+function startGuest(id,code) {
+    install(null,{kind:'party'},'guest',id,code)
+}
+function receive(snapshot) {
+    if(app.mode!=='guest' || snapshot.revision<=app.state?.revision) return
+    app.run.kind=snapshot.rules.rounds?'cup':'party'
+    show(snapshot)
+}
+function join(id,nick) {return table.join(id,nick)}
+function leave(id) {table.leave(id);sync()}
+app.sync=sync
+app.incoming=(id,msg)=>{
+    if(guestAction(table,id,msg)) sync()
+    else link?.send({state:app.state})
+}
+
+function next() {
+    const r=app.run
+    if(r.kind==='tour') {
+        if(!r.stars) return start('tour',{index:r.index})
+        if(r.index===tour.length-1) return menus.tourResult()
+        return start('tour',{index:r.index+1})
     }
-    $('chips').append(btn)
-    return btn
+    if(['daily','duel','boss','practice'].includes(r.kind)) {
+        if(r.complete) return menus.result()
+        const run=advanceRun(r)
+        return install(specialTable(run),run)
+    }
+    act(app.state.finished?'rematch':'next')
+}
+
+function secondary() {
+    if(app.run.kind==='tour') {
+        if(app.run.stars) return start('tour',{index:app.run.index})
+        return menus.tourHint()
+    }
+    if(app.run.kind==='cup') return social.open()
+    if(app.run.kind==='practice') return menus.practice(app.run)
+    free()
+}
+
+function context() {
+    if(app.mode!=='solo') return social.open()
+    if(app.run.kind==='tour') return menus.tourHint()
+    if(app.run.complete) return menus.result()
+    menus.details()
+}
+
+$('modes').onclick=()=>app.mode==='solo'?menus.modes():social.open()
+$('pause').onclick=()=>menus.pause()
+$('quickTour').onclick=()=>menus.tour()
+$('quickDaily').onclick=()=>menus.daily()
+$('club').onclick=$('wallet').onclick=()=>{checkDate(app.profile);menus.club()}
+$('style').onclick=()=>menus.settings()
+$('help').onclick=()=>menus.rules()
+$('reward').onclick=()=>menus.rewards()
+$('friends').onclick=()=>social.open()
+document.querySelectorAll('.close').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close())
+window.addEventListener('pagehide',()=>{if(link) free()})
+window.addEventListener('pageshow',e=>{
+    if(e.persisted && !app.online()) {
+        app.profile=loadProfile()
+        board.appearance()
+    }
 })
-function betting(p) {
-    const multi=mode!=='solo'
-    const waiting=online() && state.players.length<2
-    document.querySelector('h1').hidden=multi
-    $('lobby').hidden=!multi
-    if(multi) {
-        $('roomTitle').textContent=online()?'Tafel '+roomCode:'Op één scherm'
-        $('seats').replaceChildren(...state.players.map(other=>{
-            const seat=el('div','',other.bet?'ready':'')
-            seat.append(el('strong',other.name+(online()&&other===p?' (jij)':'')),other.bet?'Inzet '+other.bet:fmt(other.money)+' coins')
-            return seat
-        }))
-    }
-    const empty=p.money<stakes[0]
-    const selected=stack.reduce((sum,stake)=>sum+stake,0)
-    const locked=empty || waiting || !!p.bet
-    $('chips').hidden=empty
-    $('undo').disabled=$('clear').disabled=locked || !selected
-    chips.forEach((btn,i)=>{
-        const count=stack.filter(stake=>stake===stakes[i]).length
-        btn.disabled=locked || stakes[i]>p.money-selected
-        btn.querySelector('b').textContent=count?'×'+count:''
-    })
-    $('choice').textContent=empty?'Coins op!':waiting?'Nodig iemand uit':p.bet?'Wachten op de rest…':
-        (mode==='local'?p.name+' · ':'')+(selected?'Inzet '+fmt(selected):'Stapel fiches')
-    const deal=$('deal')
-    deal.disabled=!locked && !selected
-    deal.textContent=empty?'+1.000 coins':waiting?'Deel link':p.bet?'Annuleer':multi?'Zet in':'DEAL!'
-    if(!multi&&!empty) deal.insertAdjacentHTML('beforeend','<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M0 0h3v2h3v2h3v2h3v2H9v2H6v2H3v2H0z"/></svg>')
-    deal.onclick=()=>{
-        if(empty) act('refill')
-        else if(waiting) {openMenu();copyInvite()}
-        else act(p.bet?'cancel':'bet',selected)
-    }
+free()
+const invite=location.hash.slice(1).toUpperCase()
+const duel=/^DUEL-([A-Z2-9]{6})(?:-([0-9]{1,4}))?$/.exec(invite)
+const shared={DAGDEAL:menus.daily,SPRINT21:menus.sprint,BOSSRUSH:menus.boss,TOUR:menus.tour}
+if(duel || Object.hasOwn(shared,invite) || /^[A-Z2-9]{6}$/.test(invite)) {
+    history.replaceState(null,'',location.pathname+location.search)
+    if(duel) menus.duel(duel[1],duel[2]===undefined?null:Number(duel[2]))
+    else if(shared[invite]) shared[invite]()
+    else social.invitation(invite)
 }
-
-function hand(moves,name,cards,active,previous=[],extra='') {
-    const title=el('div','','caption')
-    const points=el('b',score(cards))
-    title.append(el('span',name),points)
-    const row=el('div','','cards')
-    const count=cards.length
-    const width=main.clientWidth
-    const house=cards===state.dealer
-    const seats=house?1:state.players.length
-    // Leave room for the deck next to the dealer, including on narrow screens.
-    const available=house?Math.min(width*.53,Math.max(640,main.clientHeight)*.5,460)
-        :Math.min(width*.92/seats,seats===1?460:270)
-    const size=Math.min(width*(seats>2 && width<=760 ? .105 : .16),Math.max(640,main.clientHeight)*.1,130)
-    const step=Math.min(.91,(available/size-1)/Math.max(count-1,1))
-    row.style.setProperty('--overlap',(Math.max(.32,step)-1)+'em')
-    if(1+(count-1)*.32>available/size) row.style.fontSize=available/(1+.32*(count-1))+'px'
-    cards.forEach((value,i)=>{
-        const node=card(value)
-        if(previous[i]!==value) moves.push({
-            node,i,points,flip:previous[i]===null,
-            before:score(previous),total:score(cards.slice(0,i+1))
-        })
-        row.append(node)
-    })
-    const group=el('div','','hand'+(active?' current':''))
-    group.append(title,row)
-    if(extra) group.append(el('small',extra))
-    return group
-}
-
-function animateCards(moves,opening) {
-    if(!moves.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return 0
-    // Two passes around the table, with the dealer last on each pass.
-    if(opening) moves.sort((a,b)=>a.i-b.i)
-    const duration=360
-    const gap=opening?Math.min(170,1080/Math.max(1,moves.length-1)):230
-    const start=shoe.getBoundingClientRect()
-    const size=shoe.offsetWidth
-    const targets=moves.map(({node})=>node.getBoundingClientRect())
-    const controls=$('controls'),status=$('status')
-    const message=status.textContent
-    controls.inert=true
-    status.textContent=opening?'Kaarten delen…':''
-    if(opening) $('quip').textContent=pick('deal')
-    moves.forEach(({node,flip,points,before,total},index)=>{
-        const end=targets[index]
-        const x=start.left+start.width/2-end.left-end.width/2
-        const y=start.top+start.height/2-end.top-end.height/2
-        const timing={delay:index*gap,duration,fill:'backwards'}
-        const closed=node.classList.contains('back')
-        const from=flip?'':`translate(${x}px,${y}px) rotate(-12deg) scale(${size/end.width})`
-        const arc=flip?'scale(1.08)':`translate(${x*.25}px,${y*.25-18}px) rotate(5deg) scale(1.04)`
-        if(!closed) {
-            const cover=card(null)
-            cover.setAttribute('aria-hidden','true')
-            node.prepend(cover)
-            cover.animate([{opacity:1},{opacity:1,offset:.49},{opacity:0,offset:.5},{opacity:0}],{...timing,fill:'both'})
-        }
-        points.textContent=before || '–'
-        const flight=node.animate([
-            {transform:from+(closed?'':' rotateY(180deg)'),zIndex:2,easing:'cubic-bezier(.25,.4,.65,.8)'},
-            {transform:arc+(closed?'':' rotateY(90deg)'),zIndex:2,easing:'ease-out'},
-            {transform:'none',zIndex:2}
-        ],timing)
-        flight.onfinish=()=>{
-            if(!node.isConnected || $('play').hidden) return
-            node.querySelector('.back')?.remove()
-            points.textContent=total
-            if(index===moves.length-1) {
-                controls.inert=false
-                status.textContent=message
-                if(opening) $('quip').textContent=currentQuip
-            }
-        }
-    })
-    return duration+gap*(moves.length-1)
-}
-
-function play(p,previous) {
-    const {turn,phase,players,dealer}=state
-    const local=mode==='local'
-    const done=phase==='done'
-    const mine=turn===p.id
-    const controls=$('controls')
-    if(previous===state && controls.inert) $('quip').textContent=currentQuip
-    const moves=[]
-    $('hands').replaceChildren(...players.map(other=>{
-        const extra=done && players.length>1 ?other.result[0]+' '+delta(other.result[1]):'Inzet '+other.bet+(other.stood?' · Pas':'')
-        return hand(moves,other===p&&!local?'Jij':other.name,other.cards,other.id===turn,
-            previous?.players.find(old=>old.id===other.id)?.cards,extra)
-    }))
-    $('house').replaceChildren(...hand(moves,'Dealer',dealer,false,previous?.dealer).children)
-    controls.inert=false
-    controls.replaceChildren()
-    if(done) {
-        const [result,win]=p.result
-        $('status').textContent=local?'Uitslag ronde '+state.round:result+'  '+delta(win)+' coins'
-        controls.append(mode==='guest'?el('span','Wachten op de host…'):button('Volgende ronde','gold',()=>act('next')))
-        if(previous?.phase!=='done') {
-            const won=local?players.some(o=>o.result[1]>0):win>0
-            tone(won?550:280,.38,won?1350:85)
-            if(won) celebrate()
-        }
-    } else if(phase==='dealer') {
-        $('status').textContent='Dealer aan zet'
-        tone(395,.1,240)
-    } else {
-        const who=players.find(o=>o.id===turn)
-        $('status').textContent=mine&&!local?'Jij bent aan zet':who.name+' is aan zet'
-        if(mine) {
-            const double=button('Dubbel','',()=>act('double'))
-            double.disabled=p.money<p.bet||p.cards.length!==2
-            controls.append(button('Kaart','gold',()=>act('hit')),button('Pas','violet',()=>act('stand')),double)
-        } else controls.append(el('span','Even wachten…'))
-    }
-    return animateCards(moves,previous?.phase==='bet')
-}
-function celebrate() {
-    if(matchMedia('(prefers-reduced-motion: reduce)').matches) return
-    for(let i=0;i<32;i++) {
-        const part=el('div','','confetti')
-        main.append(part)
-        part.style.background=['#ffe65c','#ff538e','#5fffd7','#d996ff'][i%4]
-        const x=(i%2?1:-1)*(12+Math.random()*45)
-        const y=20+Math.random()*40
-        const animation=part.animate([
-            {transform:'translate(0,0)',opacity:0},
-            {transform:'translate('+x*.6+'vw,-'+y*.45+'vh) rotate(250deg)',opacity:1,offset:.3},
-            {transform:'translate('+x+'vw,'+y+'vh) rotate(720deg)',opacity:0}
-        ],{duration:900+Math.random()*580,easing:'ease-out'})
-        animation.onfinish=()=>part.remove()
-    }
-}
-function render(snapshot) {
-    const previous=state
-    state=snapshot
-    const p=current()
-    if(!p) return
-    if(mode==='solo') save('money',p.money)
-    $('money').textContent=fmt(p.money)
-    const bettingNow=state.phase==='bet'
-    if(!bettingNow || stackOwner!==p.id) stack.length=0
-    stackOwner=p.id
-    $('bets').hidden=!bettingNow
-    $('play').hidden=bettingNow
-    $('friends').disabled=mode==='solo'&&!bettingNow&&state.phase!=='done'
-    $('friends').querySelector('span').textContent=mode==='solo'?'Samen spelen':online()?roomCode:'Tafel'
-    $('friends').setAttribute('aria-label',mode==='solo'?'Samen spelen':'Tafel beheren')
-    main.classList.toggle('playing',!bettingNow)
-    main.classList.toggle('multi',mode!=='solo')
-    const shocked=state.phase==='done' && (mode==='local'?state.players.some(o=>o.result[1]>0):p.result[1]>0)
-    $('dealer').classList.toggle('shocked',shocked)
-    currentQuip=pick(situation(state,mode,p))
-    $('quip').textContent=currentQuip
-    if(bettingNow) betting(p)
-    else return play(p,previous)
-}
-window.addEventListener('resize',()=>{if(state?.phase!=='bet') play(current(),state)})
-
-const modal=$('together')
-function openMenu(message='') {
-    $('notice').textContent=message
-    $('connected').hidden=mode==='solo'
-    $('setup').hidden=mode!=='solo'
-    $('copy').hidden=!online()
-    $('url').hidden=true
-    $('details').textContent=online()?'Kamercode '+roomCode+'. '+(mode==='host'?'Als je vertrekt, sluit de tafel voor iedereen.':'De host start de volgende ronde.'):'Geef het scherm door als de beurt wisselt.'
-    modal.showModal()
-}
-$('friends').onclick=()=>openMenu()
-$('help').onclick=()=>$('rules').showModal()
-document.querySelectorAll('.close,.closeRules').forEach(btn=>btn.onclick=()=>btn.closest('dialog').close())
-$('leave').onclick=()=>{solo();modal.close()}
-async function copyInvite() {
-    const url=location.origin+location.pathname+'#'+roomCode
-    $('url').value=url
-    $('url').hidden=false
-    try {
-        await navigator.clipboard.writeText(url)
-        $('notice').textContent='Link gekopieerd!'
-    } catch {
-        $('url').select()
-        $('notice').textContent='Kopieer deze link en deel hem met je vrienden.'
-    }
-}
-$('copy').onclick=copyInvite
-for(const count of [2,3,4]) {
-    $('local').append(button(count+'P','',()=>{
-        mode='local'
-        table=new Table(Array.from({length:count},(_,i)=>player(i+1,'Speler '+(i+1))))
-        sync()
-        modal.close()
-    }))
-}
-function busy(value) {
-    $('setup').querySelectorAll('button,input').forEach(node=>node.disabled=value)
-}
-modal.onclose=()=>{
-    if(mode==='solo' && link) {link.close();link=null;busy(false)}
-}
-$('name').value=get('name','')
-function connect(code) {
-    const name=cleanName($('name').value.trim() || (code?'Sigma'+Math.floor(10+Math.random()*90):'Sigma'))
-    save('name',name)
-    busy(true)
-    $('notice').textContent='Verbinden…'
-    link=room(code,name,{
-        start(id,key) {
-            me=id
-            roomCode=key
-            mode=code?'guest':'host'
-            if(!code) {
-                table=new Table([player(me,name)],true)
-                sync()
-            }
-            busy(false)
-            modal.close()
-        },
-        error(message) {
-            solo()
-            busy(false)
-            openMenu(message)
-        },
-        join:(id,nick)=>table.join(id,nick),
-        leave(id) {table.leave(id);sync()},
-        action(id,msg) {
-            // Other players can place their bets simultaneously. Hits must match the exact hand.
-            const betting=table.phase==='bet' && msg.round===table.round
-            if((betting || msg.revision===table.revision) && table.act(id,msg.action,msg.amount)) sync()
-            else link.send({state})
-        },
-        state:render,sync
-    })
-}
-$('host').onclick=()=>connect('')
-$('join').onsubmit=e=>{
-    e.preventDefault()
-    const code=$('code').value.trim().toUpperCase()
-    if(/^[A-Z2-9]{6}$/.test(code)) connect(code)
-    else $('notice').textContent='Vul de zes tekens van de kamercode in.'
-}
-solo()
-if(/^#[a-z2-9]{6}$/i.test(location.hash)) {
-    $('code').value=location.hash.slice(1).toUpperCase()
-    history.replaceState(null,'',location.pathname)
-    openMenu('Je bent uitgenodigd! Kies een bijnaam en druk op Meedoen.')
-    $('name').focus()
-}
-
-window.addEventListener('pagehide',()=>{if(link) solo()})
