@@ -12,6 +12,7 @@ import { Rush } from './rush.js';
 import { Ring, preview } from './ring.js';
 import { View } from './view.js';
 import { Hud } from './hud.js';
+import { OfflineGame } from './offline.js';
 import { Input } from './input.js';
 import { Sound } from './sound.js';
 import { Profile, dayKey, dailyLevels } from './storage.js';
@@ -32,6 +33,9 @@ let mode='home', previous='home', page=0, day=null, currentDay=null;
 let run, pausedRun, demoInput, choices, result, transition=0;
 let stored=!!storage, activeFrame=0, lastTime=0, elapsed=0, sceneTime=0;
 let toastTimer;
+const offline=new OfflineGame(()=>{
+  if(mode==='settings') show('settings',panels.settingsPanel(profile,stored,offline),'[data-action="offline"]:enabled');
+});
 const input = new Input(command,()=>mode);
 const hud = new Hud(input);
 const view = new View(screen,$('backdrop'));
@@ -80,6 +84,7 @@ function setup() {
   syncOptions();
   mainMenu();
   openChallenge();
+  offline.check();
   wake();
 }
 
@@ -701,12 +706,13 @@ function command(action,value) {
       day={...currentDay,position:0,time:0,score:0,gems:0};
       start(day.levels[0]);
       break;
+    case 'offline': offline.toggle(); break;
     case 'option':
       if (typeof options[value]==='boolean') {
         options[value]=!options[value];
         syncOptions();
         save();
-        show('settings',panels.settingsPanel(profile,stored),'[data-value="'+value+'"]');
+        show('settings',panels.settingsPanel(profile,stored,offline),'[data-value="'+value+'"]');
       }
       break;
     case 'sound':
@@ -715,13 +721,13 @@ function command(action,value) {
       syncOptions();
       sound.play('click');
       save();
-      if(mode==='settings') show('settings',panels.settingsPanel(profile,stored));
+      if(mode==='settings') show('settings',panels.settingsPanel(profile,stored,offline));
       break;
     case 'full': fullscreen(); break;
     case 'settings':
     case 'help':
       previous=mode;
-      show(action,action==='help'?panels.helpPanel(input.touch):panels.settingsPanel(profile,stored));
+      show(action,action==='help'?panels.helpPanel(input.touch):panels.settingsPanel(profile,stored,offline));
       break;
     case 'back': case 'pause': case 'blur': back(); break;
     case 'home': mainMenu(); break;

@@ -27,6 +27,7 @@ test('Overzicht en spel wijzen naar elkaar en alle lokale afbeeldingen, letterty
 test('De Pages-versiecode bereikt het startscript, alle imports en alle stylesheets',()=>{
   const map=JSON.parse(index.match(/<script type="importmap">([\s\S]+?)<\/script>/)[1]).imports;
   for(const file of files) {
+    if(file==='offline-worker.js') continue; // Draait zelfstandig buiten de importmap.
     if(file.endsWith('.css') || file==='game.js') {
       assert.ok(index.includes('./'+file+'?v=dev'),file);
     } else if(file.endsWith('.js')) {
@@ -38,6 +39,6 @@ test('De Pages-versiecode bereikt het startscript, alle imports en alle styleshe
       assert.equal(map[path],path+'?v=dev');
     }
   }
-  const modules=files.filter(f=>f.endsWith('.js')&&f!=='game.js');
+  const modules=files.filter(f=>f.endsWith('.js')&&!['game.js','offline-worker.js'].includes(f));
   assert.equal(Object.keys(map).length,modules.length);
 });

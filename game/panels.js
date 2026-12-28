@@ -122,7 +122,7 @@ export function dailyPanel(profile,day) {
     tagline('Deze scores tellen apart. Je avontuur blijft bewaard.');
 }
 
-export function settingsPanel(profile,storageOK) {
+export function settingsPanel(profile,storageOK,offline) {
   const control = (key,name,detail) =>
     '<button class="setting" data-action="option" data-value="'+key+'" aria-pressed="'+profile.options[key]+'">'+
       '<span><strong>'+name+'</strong><small>'+detail+'</small></span><i>'+(profile.options[key]?'Aan':'Uit')+'</i></button>';
@@ -133,6 +133,10 @@ export function settingsPanel(profile,storageOK) {
     control('slow','Rustig spelen','Speel op 75% van de normale snelheid')+
     control('ghost','Persoonlijk spook','Race tegen je snelste run tot 3 minuten')+
     control('reduced','Minder beweging','Geen schermschokken en losse deeltjes')+
+    (offline?.supported?'<button class="setting" data-action="offline" aria-pressed="'+offline.enabled+'" '+(offline.busy?'disabled':'')+'>'+
+      '<span><strong>Offline spelen</strong><small role="status">'+(offline.message||(offline.enabled?
+        'Verwijder de download en behoud je spelstand.':'Bewaar de hele game op dit apparaat (circa 5 MB).'))+'</small></span>'+
+      '<i>'+(offline.busy?'…':offline.enabled?'Aan':'Uit')+'</i></button>':'')+
     '</div>'+tagline(storageOK?'Je voortgang en instellingen staan in deze browser.':'Opslag is geblokkeerd of vol. Je voortgang blijft alleen in deze sessie bewaard.');
 }
 
