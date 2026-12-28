@@ -149,13 +149,13 @@ export class Input {
     const mode=this.mode();
     // Pauzeer bij loskoppelen. Zo verhuist de invoer van de tweede speler
     // nooit midden in een duel ongemerkt naar de eerste speler.
-    if(this.pad.connected && (pad?.index!==this.pad.index ||
-      duo(mode) && this.pad.second!=null && second?.index!==this.pad.second)) {
+    const changed=this.pad.connected && (pad?.index!==this.pad.index ||
+      duo(mode) && this.pad.second!=null && second?.index!==this.pad.second);
+    if(changed) this.blur();
+    if(!pad) {
       this.pad={};
-      this.blur();
       return;
     }
-    if(!pad) return;
     const button = i => !!pad.buttons[i]?.pressed;
     const current = {
       index:pad.index, second:second?.index,
@@ -169,6 +169,12 @@ export class Input {
       up:button(12)||pad.axes[1]<-.6, down:button(13)||pad.axes[1]>.6,
       jump:button(0), power:button(3), dash:button(2)||button(5), back:button(1), start:button(9),
     };
+    // Blijf na loskoppelen luisteren naar de overgebleven controller. Neem
+    // de huidige toetsen over zonder daarmee meteen de pauze te sluiten.
+    if(changed) {
+      this.pad=current;
+      return;
+    }
     const tapped = action => current[action] && !this.pad[action];
     if ((duo(mode)||mode==='ring-pause'||mode==='race-pause') && tapped('twoPause')) this.command('back');
     else if (tapped('back') || tapped('start') && mode!=='home') this.command('back');

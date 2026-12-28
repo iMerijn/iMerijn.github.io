@@ -153,7 +153,7 @@
 .tour-setup b { display:block; color:var(--mint); font-weight:750 }
 @media(max-width:600px) {
   .tour-setup { gap:8px }
-  .tour-setup .swap { min-width:116px; padding-inline:2px }
+  .tour-setup .swap { min-width:clamp(121px,38vw,151px); padding-inline:2px; font-size:clamp(13px,3.8vw,16px) }
   .tour-setup>span { font-size:13px }
   .bio small { font-size:12px }
 }
@@ -197,4 +197,31 @@
 }
 @media(aspect-ratio > 9/10) and (max-height:590px) {
   .hero-scene { height:60%; top:36% }
+}
+
+#panel .buttons .surprise { flex:none; width:clamp(42px,8vw,58px) }
+@media(max-width:480px) {
+  #panel[data-mode=crew] .buttons .primary { font-size:clamp(15px,4.4vw,19px) }
+  #panel[data-mode=crew] .buttons .primary .icon { width:.85em }
+}
+@media(max-width:539px) and (max-height:680px) {
+  #panel[data-mode=crew] { padding-block:12px 16px }
+  #panel[data-mode=crew] header { margin-bottom:8px }
+  .seats { margin-bottom:9px; padding:3px }
+  .seats button { font-size:12px; line-height:1.04; padding:3px }
+  .bio { padding:7px }
+  #panel .bio h3 { font-size:18px; margin-bottom:3px }
+  .bio p,.bio b { font-size:13px }
+  .bio small { margin-top:4px }
+  .lineup { gap:8px }
+  .roster button { padding:4px 0 }
+  .roster canvas { max-width:58px }
+  [data-mode=crew] .tagline { display:none }
+  [data-mode=crew] .buttons { margin-top:8px }
+}
+@media(max-width:740px) {
+  [data-mode=arena] .match-options { gap:7px; margin-top:10px }
+  [data-mode=arena] .match-options button { gap:4px 10px; padding-block:9px; line-height:1.28 }
+  [data-mode=arena] .match-options .preview { margin-block:-9px }
+  [data-mode=arena] .match-options small { font-size:12px }
 }

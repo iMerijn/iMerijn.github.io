@@ -27,7 +27,7 @@ export function changeHero(profile,second=false) {
   return button('crew',mini(id)+(second?'2P · ':'1P · ')+crew[id].short+icon('right'),'','swap',second?'partner':'hero');
 }
 
-export function crewPanel(profile,slot,saved) {
+export function crewPanel(profile,slot,saved,fromHome=false) {
   const id=profile.options[slot], hero=crew[id];
   const seat=(key,name)=>'<button data-action="seat" data-value="'+key+'" aria-pressed="'+(slot===key)+'">'+
     name+' · '+crew[profile.options[key]].short+'</button>';
@@ -45,7 +45,11 @@ export function crewPanel(profile,slot,saved) {
         return '<button data-action="hero" data-value="'+key+'" aria-pressed="'+chosen+'" aria-label="'+crew[key].name+'">'+
           mini(key)+'<span>'+crew[key].short+'</span>'+(chosen?icon('check'):'')+(profile.crowned(key)?icon('crown'):'')+'</button>';
       }).join('')+'</div></div>'+
-    actions(button('random','Verras me','reset'),button('back','Klaar','check',focus))+
+    (fromHome?
+      actions('<button class="pixel-btn surprise" data-action="random" title="Verras me" aria-label="Verras me">'+icon('reset')+'</button>',
+        button('back','Klaar','check','default'),
+        slot==='hero'?button('tour','Naar Tour','bolt','primary'):button('arena','Arena','bolt','primary')):
+      actions(button('random','Verras me','reset'),button('back','Klaar','check',focus)))+
     tagline(!saved?'Je keuze blijft alleen deze sessie bewaard.':slot==='partner'?
       'Speler 2 doet mee in Kantoorduel, Pareljacht en Sprint. Bij een race tegen de computer kies je hier je tegenstander.':
       'Je kunt overal met je held spelen. Gebruik de speciale kracht in de Tour, de Heldenstrijd, Sprint, Eindeloos en je eigen levels.');
@@ -258,15 +262,15 @@ export function arenaPanel(profile,touch) {
     '<span class="preview"><canvas width="114" height="74" data-preview="'+action+'" aria-hidden="true"></canvas></span>'+
     '<b>'+name+icon('right')+'</b><span>'+description+'</span><small>'+hint+'</small></button>';
   return title('Arena')+actions(changeHero(profile),changeHero(profile,true))+'<div class="match-options">'+
-    card('solo',2,'Solo','Spring tegen het juiste woord. Na drie goede antwoorden gaat het tempo omhoog. Je hebt drie hartjes.',
+    card('solo',2,'Solo','Spring tegen het juiste woord. Drie hartjes, steeds sneller.',
       profile.soloBest?'Record · '+points(profile.soloBest)+' punten':touch?'Lopen en springen':'← → en spatie of A D en W')+
-    card('duel',3,'Kantoorduel','Spring als eerste tegen het juiste woord. Mis? De ander scoort. Tot vijf punten of twaalf rondes.',
+    card('duel',3,'Kantoorduel','Raak als eerste het juiste woord. Tot 5 punten of 12 rondes.',
       touch?'Speler 1 links · Speler 2 rechts':'1P · A D W &nbsp; / &nbsp; 2P · ← → ↑')+
-    card('hunt',7,'Pareljacht','Vang parels, pak de gouden quotes en ontwijk de bommen. Speel alleen, samen of tegen elkaar.',
+    card('hunt',7,'Pareljacht','Vang parels en ontwijk bommen. Solo, samen of in een duel.',
       '60 seconden · 3 speelvelden')+
-    card('rush',5,'Bazenstrijd','Ga voor de klassieke reeks van zes of versla alle negen bazen met je speciale kracht. Oefen ook tegen één baas.',
+    card('rush',5,'Bazenstrijd','Klop zes of negen bazen. Oefen ook tegen één baas.',
       'Klassiek · Heldenstrijd · Training')+
-    card('race',6,'Sprint','Race naast elkaar op één scherm of versla de computer. Deel je rit en laat iemand je tijd kloppen.',
+    card('race',6,'Sprint','Race tegen elkaar of de computer. Deel je rit met vrienden.',
       '27 banen · 3 snelheden · 1 of 2 spelers')+
     '</div>'+tagline('48 EXIT Toys-quotes. Je scores staan los van je avontuur.');
 }

@@ -80,6 +80,14 @@ function setup() {
   window.addEventListener('resize',resize);
   window.visualViewport?.addEventListener('resize',resize);
   window.addEventListener('gamepadconnected',wake);
+  window.addEventListener('hashchange',()=>{
+    if(!stage.hidden || !ring.el.hidden || !$('racetrack').hidden) {
+      toast('Je ronde loopt nog. Open de link na afloop opnieuw.');
+      return;
+    }
+    mainMenu();
+    openChallenge();
+  });
   syncFull();
   syncOptions();
   mainMenu();
@@ -144,7 +152,7 @@ function drawPortraits(root) {
 }
 
 function showCrew(focus) {
-  show('crew',panels.crewPanel(profile,slot,stored),focus);
+  show('crew',panels.crewPanel(profile,slot,stored,crewOrigin==='home'),focus);
   showcase($('featured'),options,slot==='partner');
 }
 
@@ -395,6 +403,8 @@ function start(i,demo=false) {
   transition=sceneTime=elapsed=0;
   const level=rush ? rush.level : typeof i==='object'?i:levels[i];
   run=new Run(level,onEvent,rush,options.hero);
+  screen.setAttribute('aria-label','Quote Rush met '+crew[run.hero].name+'. Lopen met de pijltjes, springen met spatie en dashen met Shift.'+
+    (run.power?' Gebruik '+crew[run.hero].power+' met C.':''));
   if(series) run.hearts=series.hearts;
   view.load(run,options,demo || day || rush || level.custom ? null : profile.ghost(i),profile.crowned(run.hero));
   hud.load(run,demo,day);
