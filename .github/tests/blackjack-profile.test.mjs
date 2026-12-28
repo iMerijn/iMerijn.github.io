@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {freshProfile,recordRound,recordSprint,trackRewards,collect,missions,checkDate,earned,level,readProfile,unlocked,themes} from '../../gokken/profile.js'
+import {freshProfile,recordRound,recordSprint,trackRewards,collect,favorite,missions,checkDate,earned,level,readProfile,unlocked,themes} from '../../gokken/profile.js'
 import {Table,player} from '../../gokken/table.js'
 import {startRun,settleRun,specialTable,today,openingDeck,seeded} from '../../gokken/challenges.js'
 import {checkpoint,resume,freeTable,balance,save,backup,parseBackup} from '../../gokken/storage.js'
@@ -194,4 +194,16 @@ test('Als de browser opslag weigert blijven spel en saldo beschikbaar in hetzelf
         save('money',null)
         save('resume-free',null)
     }
+})
+
+test('Alleen gehoorde uitspraken zijn favorieten. Oudere profielen en dubbele favorieten worden ondersteund',()=>{
+    const p=freshProfile()
+    assert.ok(!favorite(p,'Onbekende quote'))
+    assert.ok(collect(p,'Zet in, sigma!'))
+    assert.ok(favorite(p,'Zet in, sigma!'))
+    assert.deepEqual(readProfile(p).favorites,['Zet in, sigma!'])
+    p.favorites.push('Onbekende quote','Zet in, sigma!')
+    assert.deepEqual(readProfile(p).favorites,['Zet in, sigma!'])
+    delete p.favorites
+    assert.deepEqual(readProfile(p).favorites,[])
 })

@@ -1,4 +1,4 @@
-import {backs,themes,badges,earned,level,missions,quotes,tourCount,starCount,unlocked,checkDate} from './profile.js'
+import {backs,themes,badges,earned,level,missions,quotes,tourCount,starCount,unlocked,checkDate,favorite} from './profile.js'
 import {balance,backup,parseBackup,resume} from './storage.js'
 import {scenery} from './art.js'
 import {modes} from './challenges.js'
@@ -110,6 +110,10 @@ export function club(app,page,tab='Profiel') {
             const item=row(el('span',label),el('b',n===target?'✓ 40 XP':n+' / '+target))
             item.classList.add('mission')
             if(n===target) item.classList.add('achieved')
+            else if(app.mode==='solo' && ['tour','daily','boss','stacks','sprint'].includes(key)) {
+                const shortcut=labeled(label,'play','mini',()=>app.menus()[key]())
+                item.firstChild.replaceWith(shortcut)
+            }
             body.append(item)
         }
         body.append(el('small','Iedere dag drie nieuwe missies om 00.00 uur in Nederland. Per missie verdien je 40 XP.'),
@@ -142,14 +146,33 @@ export function club(app,page,tab='Profiel') {
         search.placeholder='Zoek een quote'
         search.setAttribute('aria-label',search.placeholder)
         const list=el('div','','album')
+        let favorites=false
+        const filter=labeled('','star','mini',()=>{
+            favorites=!favorites
+            show()
+        })
         function show() {
-            const found=p.album.filter(q=>q.toLowerCase().includes(search.value.trim().toLowerCase())).reverse()
-            list.replaceChildren(...found.map(text=>el('div',text)))
-            if(!found.length) list.append(el('p','Geen quotes gevonden.'))
+            filter.setAttribute('aria-pressed',favorites)
+            filter.replaceChildren(icon('star'),String(p.favorites.length))
+            filter.setAttribute('aria-label','Alleen favorieten · '+p.favorites.length)
+            const found=(favorites?p.favorites:p.album).filter(q=>q.toLowerCase().includes(search.value.trim().toLowerCase())).reverse()
+            list.replaceChildren(...found.map(text=>{
+                const liked=p.favorites.includes(text)
+                const b=button(text,'quote',()=>{
+                    favorite(p,text)
+                    app.settings()
+                    show()
+                    if(!favorites) Array.from(list.children).find(other=>other.textContent===text)?.focus({preventScroll:true})
+                })
+                b.setAttribute('aria-pressed',liked)
+                b.prepend(icon('star'))
+                return b
+            }))
+            if(!found.length) list.append(el('p',favorites?'Geen favorieten gevonden.':'Geen quotes gevonden.'))
         }
         search.oninput=show
         show()
-        body.append(search,list)
+        body.append(el('small','Tik op de robot voor een quote. Tik op zijn tekstballon of op een quote hieronder om een favoriet te bewaren.'),row(search,filter),list)
     } else {
         body.append(el('h3','Laatste 30 rondes'))
         if(!p.history.length) body.append(el('p','Na je eerste ronde kun je hier per kaart terugkijken.'))

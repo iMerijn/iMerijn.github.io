@@ -202,6 +202,10 @@ export function createMenus(app) {
         const body=page('Dagdeal',showModes)
         const day=app.profile.day
         body.append(note(day.best===null?'Nog geen score vandaag':'Beste score vandaag · '+fmt(day.best)),text('De vijf handen van '+today().split('-').reverse().join('-')+'. Om middernacht in Nederland komt er een nieuwe serie.'))
+        if(day.best!==null) {
+            const marks=day.results.map(n=>n>0?'🟩':n<0?'🟥':'🟨').join('')
+            body.append(shareButton('Kopieer beste score en link','Dagdeal '+day.date+' · '+day.best+' coins · '+marks+' '+link('dagdeal')))
+        }
         seriesOverview(body,'daily')
         startOrResume(body,'daily','Start de Dagdeal',()=>app.start('daily'),daily)
     }

@@ -2,7 +2,7 @@ import {logo,piles,scenery,chip,bossArt} from './art.js'
 import {hands,actions,score,stakes,validStack,chipCounts,variants} from './table.js'
 import {modes,tour,bosses,lives,objectives,seriesRules} from './challenges.js'
 import {leaders} from './competition.js'
-import {level,starCount} from './profile.js'
+import {level,starCount,favorite,collect} from './profile.js'
 import {lessons,lessonStep} from './training.js'
 import {tone,slide} from './sound.js'
 import {$,el,button,fmt,delta,icon,card,starRow} from './ui.js'
@@ -20,6 +20,14 @@ export function createBoard(app) {
     const sky=$('sky')
     const redraw=()=>scenery(sky,main.dataset.theme)
     new ResizeObserver(redraw).observe(sky)
+    for(let i=0;i<16;i++) {
+        const particle=el('i')
+        particle.style.left=(i*41+5)%100+'%'
+        particle.style.top=(i*71+7)%96+'%'
+        particle.style.animationDelay=-(i*2.7)+'s'
+        particle.style.animationDuration=(4+(i*3)%7)+'s'
+        $('weather').append(particle)
+    }
     document.querySelectorAll('.fan').forEach((fan,i)=>fan.append(...(i?[38,13]:[51,0]).map(card)))
     document.querySelectorAll('[data-icon]').forEach(node=>node.prepend(icon(node.dataset.icon)))
     $('pause').append(icon('pause'))
@@ -30,10 +38,24 @@ export function createBoard(app) {
     $('play').prepend(shoe)
     const chatter=['deal','play','group','bet']
     let chatterIndex=0
+    function showQuote(text) {
+        const speech=$('quip')
+        const liked=app.profile.favorites.includes(text)
+        speech.textContent=text
+        speech.setAttribute('aria-pressed',liked)
+        speech.title=liked?'Verwijder uit favoriete quotes':'Bewaar als favoriete quote'
+    }
+    $('quip').onclick=()=>{
+        const text=$('quip').textContent
+        collect(app.profile,text)
+        favorite(app.profile,text)
+        showQuote(text)
+        app.saveProgress()
+    }
     $('robot').onclick=()=>{
         if(!app.profile.settings.showQuotes || (!$('play').hidden && $('controls').inert)) return
         app.currentQuip=app.quote(chatter[chatterIndex++%chatter.length])
-        $('quip').textContent=app.currentQuip
+        showQuote(app.currentQuip)
         tone(410,.11,740)
         if(app.motion()) $('robot').animate([
             {transform:'none'},{transform:'translateY(-3%) rotate(-5deg)'},{transform:'none'}
@@ -53,6 +75,7 @@ export function createBoard(app) {
         document.documentElement.classList.toggle('still',settings.speed==='off')
         $('quip').hidden=!settings.showQuotes
         $('robot').disabled=!settings.showQuotes
+        if(settings.showQuotes) showQuote($('quip').textContent)
         const lv=level(app.profile.xp)
         $('level').textContent='LV '+lv.number
         $('xp').style.width=100*lv.progress/150+'%'
@@ -289,7 +312,7 @@ export function createBoard(app) {
         const message=status.textContent
         controls.inert=true
         status.textContent=opening?'Kaarten delen…':''
-        if(opening) $('quip').textContent=app.quote('deal')
+        if(opening) showQuote(app.quote('deal'))
         moves.forEach(({node,flip,points,before,total},index)=>{
             const end=targets[index]
             const x=start.left+start.width/2-end.left-end.width/2
@@ -318,7 +341,7 @@ export function createBoard(app) {
                 if(index===moves.length-1) {
                     controls.inert=false
                     status.textContent=message
-                    if(opening) $('quip').textContent=app.currentQuip
+                    if(opening) showQuote(app.currentQuip)
                 }
             }
         })
@@ -436,7 +459,7 @@ export function createBoard(app) {
         const controls=$('controls')
         const done=phase==='done'
         const moves=[]
-        if(previous===state && controls.inert) $('quip').textContent=app.currentQuip
+        if(previous===state && controls.inert) showQuote(app.currentQuip)
         playersView(moves,previous,p)
         $('house').replaceChildren(...hand(moves,'Dealer',dealer,false,previous?.dealer).children)
         controls.inert=false
@@ -512,7 +535,7 @@ export function createBoard(app) {
         main.classList.toggle('settled',state.phase==='done')
         const shocked=state.phase==='done' && (app.personal()?p.result[1]>0:state.players.some(o=>o.result[1]>0))
         $('dealer').classList.toggle('shocked',shocked)
-        $('quip').textContent=app.currentQuip
+        showQuote(app.currentQuip)
         appearance()
         context()
         if(bet) betting(p)

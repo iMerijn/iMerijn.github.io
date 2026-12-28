@@ -103,7 +103,7 @@ export function trackRewards(profile,action) {
 
 export function freshProfile(date=today()) {
     return {
-        version:1,xp:0,stars:tour.map(()=>0),lessons:[],album:[],history:[],
+        version:1,xp:0,stars:tour.map(()=>0),lessons:[],album:[],favorites:[],history:[],
         stats:{rounds:0,wins:0,ties:0,losses:0,streak:0,bestStreak:0,blackjacks:0,
             busts:0,doubles:0,splits:0,twins:0,fives:0,long21:0,sixSeven:0,
             missions:0,dailies:0,cups:0,duels:0,bestProfit:0},
@@ -163,6 +163,14 @@ export function collect(p,text) {
     if(p.album.includes(text) || !quotes.includes(text)) return false
     p.album.push(text)
     return true
+}
+
+export function favorite(p,text) {
+    if(!p.album.includes(text)) return false
+    const index=p.favorites.indexOf(text)
+    if(index<0) p.favorites.push(text)
+    else p.favorites.splice(index,1)
+    return index<0
 }
 
 export function recordRound(profile,state,p,run,date=today()) {
@@ -272,6 +280,7 @@ export function readProfile(data) {
         hands:hands.map(h=>({cards:h.cards.slice(),net:h.net,bet:h.bet,double:h.double===true,fold:h.fold===true}))
     }))
     out.album=[...new Set(data.album.filter(text=>quotes.includes(text)))]
+    if(Array.isArray(data.favorites)) out.favorites=[...new Set(data.favorites.filter(text=>out.album.includes(text)))]
     const s=data.settings
     if(themes.some(item=>item.theme===s?.theme && unlocked(out,item))) out.settings.theme=s.theme
     if(backs.some(item=>item.id===s?.back && unlocked(out,item))) out.settings.back=s.back

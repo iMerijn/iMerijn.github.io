@@ -2,7 +2,7 @@ import {cleanName,room} from './online.js'
 import {player,variants,hands,score,standings} from './table.js'
 import {bots,leaders} from './competition.js'
 import {get,save} from './storage.js'
-import {$,el,button,fmt,delta,row,options,notify,clearDialogs} from './ui.js'
+import {$,el,button,fmt,delta,row,options,notify} from './ui.js'
 
 export const variantOptions=Object.entries(variants).map(([id,v])=>[id,v.name])
 export const lengths=[[3,'3 rondes'],[5,'5 rondes'],[10,'10 rondes'],[15,'15 rondes']]
