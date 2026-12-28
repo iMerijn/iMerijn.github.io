@@ -1,0 +1,109 @@
+import {Table,player,variants} from './table.js'
+import {freshProfile,readProfile} from './profile.js'
+import {advanceRun,specialTable,tour,bosses,today} from './challenges.js'
+
+export function get(key,fallback) {
+    try {return localStorage.getItem('bj-'+key)??fallback} catch {return fallback}
+}
+
+export function save(key,value) {
+    try {
+        if(value===null) localStorage.removeItem('bj-'+key)
+        else localStorage.setItem('bj-'+key,value)
+        return true
+    } catch {return false}
+}
+
+export function loadProfile() {
+    try {return readProfile(JSON.parse(get('profile','null')))} catch {return freshProfile()}
+}
+
+const amount=n=>Number.isSafeInteger(n) && n>=0
+export function balance() {
+    const n=Number(get('money',1000))
+    return amount(n)?n:1000
+}
+
+export function freeTable(variant='classic') {
+    const p=player('solo','Jij',balance())
+    const last=Number(get('last',0))
+    if(amount(last)) p.lastBet=last
+    return new Table([p],false,{variant})
+}
+
+export const slotKinds=['free','tour','daily','duel','boss','cup']
+const slotKey=kind=>'resume-'+kind
+export const clearSlot=kind=>save(slotKey(kind),null)
+
+// Never persist peer state. Only the local solo/cup player can resume a table.
+export function checkpoint(table,run) {
+    const kind=run.kind
+    if(table.online || !slotKinds.includes(kind)) return true
+    if(kind==='cup' && table.players.filter(p=>!p.bot).length!==1) return true
+    let record
+    if(table.phase==='done') {
+        if(run.complete || table.finished || kind==='free') return clearSlot(kind)
+        if(kind==='cup') {
+            const next=Object.assign(new Table([],false),table)
+            next.next(false)
+            record={run,table:next}
+        } else record={run:advanceRun(run)}
+    } else if(kind==='free' && table.phase==='bet') return clearSlot(kind)
+    else record={run,table}
+    return save(slotKey(kind),JSON.stringify({version:1,...record}))
+}
+
+function validRun(r,kind) {
+    if(r?.kind!==kind || !slotKinds.includes(kind)) return false
+    if(kind==='free' || kind==='cup') return true
+    if(!Number.isSafeInteger(r.round) || r.round<1) return false
+    if(kind==='tour') return amount(r.index) && r.index<tour.length
+    if(kind==='boss') return amount(r.index) && r.index<bosses.length && amount(r.hp) && r.hp>0 && amount(r.enemy) && r.enemy>0
+    return (kind==='daily'?r.key===today():/^[A-Z2-9]{6}$/.test(r.key)) && amount(r.balance) &&
+        r.round<=5 && Array.isArray(r.results) && r.results.length===r.round-1 && r.results.every(Number.isSafeInteger)
+}
+function validTable(t,kind) {
+    if(t.online || !['bet','play','dealer'].includes(t.phase) ||
+        !Object.hasOwn(variants,t.rules.variant) || !Number.isSafeInteger(t.round) || t.round<1) return false
+    if(!Array.isArray(t.players) || t.players.length<1 || t.players.length>4 || t.players[0].bot ||
+        !t.players.every(p=>amount(p.money) && amount(p.bet) && typeof p.name==='string' && Array.isArray(p.cards))) return false
+    if(kind==='cup') {
+        if(t.players.length<2 || !t.players.slice(1).every(p=>p.bot) || !t.rules.rounds) return false
+    } else if(t.players.length!==1 || t.players[0].id!=='solo') return false
+    if(kind==='free' && (t.players[0].money!==balance() || t.rules.fixed || t.rules.rounds)) return false
+    if(t.phase==='bet') return t.players.every(p=>!p.bet && !p.cards.length)
+    const dealt=[...t.dealer,...t.deck]
+    if(t.dealer.length<2) return false
+    for(const p of t.players) {
+        if(p.split && p.split.length!==2) return false
+        for(const h of p.split||[p]) {
+            if(!amount(h.bet) || !h.bet || !Array.isArray(h.cards) || h.cards.length<2) return false
+            dealt.push(...h.cards)
+        }
+        if(p.removed!==undefined) dealt.push(p.removed)
+    }
+    if(t.phase==='play' && !t.players.some(p=>p.id===t.turn && (p.split||[p])[t.hand])) return false
+    return dealt.length===52 && new Set(dealt).size===52 && dealt.every(c=>amount(c) && c<52)
+}
+
+export function resume(kind) {
+    const raw=get(slotKey(kind),'')
+    if(!raw) return null
+    try {
+        const {version,run,table}=JSON.parse(raw)
+        if(version!==1 || !validRun(run,kind)) return null
+        if(!table && ['free','cup'].includes(kind)) return null
+        if(table && !validTable(table,kind)) return null
+        const base=['free','cup'].includes(kind)?new Table([]):specialTable(run)
+        return {run,table:Object.assign(base,table)}
+    } catch {return null}
+}
+
+export function backup(profile) {
+    return JSON.stringify({game:'brainrot-blackjack',version:1,profile,money:balance()},null,2)
+}
+export function parseBackup(text) {
+    const data=JSON.parse(text)
+    if(data?.game!=='brainrot-blackjack' || data.version!==1 || !amount(data.money)) throw Error('Onbekend bestand')
+    return {profile:readProfile(data.profile),money:data.money}
+}
