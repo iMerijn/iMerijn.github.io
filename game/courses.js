@@ -106,7 +106,7 @@ export function course(level, battleOnly = false) {
 
   path.push(platform(0, 284, level.index === 0 ? 240 : 283));
   end = path[0].w;
-  for (const token of routes[level.index].split(' ')) {
+  for (const token of (level.route ?? routes[level.index]).split(' ')) {
     const [, prefix, height, code] = token.match(/^([=+>~]?)([0-5])([a-zG]?)$/);
     const gap = distances[prefix] ?? (level.world === 0 ? 49 : 61);
     const y = 284 - Number(height) * 28;

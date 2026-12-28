@@ -12,7 +12,7 @@ export class Run {
   constructor(level, emit = () => {}, rush = null, hero='jekko') {
     this.level = level;
     this.hero=hero;
-    this.power=level.tour ? new Power(hero) : null;
+    this.power=level.tour || level.custom ? new Power(hero) : null;
     this.emit = emit;
     this.rush = rush;
     this.map = course(level, !!rush);
@@ -61,7 +61,7 @@ export class Run {
       this.sparks++;
       this.power?.fill(.6);
       this.emit(kind, x, y, this.combo);
-      if (this.sparks % 15 === 0 && this.hearts < 3) {
+      if (!this.level.round && this.sparks % 15 === 0 && this.hearts < 3) {
         this.hearts++;
         this.emit('heal', x, y);
       }
@@ -82,7 +82,7 @@ export class Run {
     this.combo = this.streak = 0;
     this.hearts--;
     this.emit('hurt', p.x, p.y - 16);
-    if (this.rush && !this.hearts) {
+    if ((this.rush || this.level.round) && !this.hearts) {
       this.finished = true;
       this.emit('out', p.x, p.y);
       return;
@@ -143,7 +143,7 @@ export class Run {
       if (!flag.active && flag.x <= p.x + 10) {
         flag.active = true;
         this.flag = flag;
-        this.hearts = 3;
+        if(!this.level.round) this.hearts = 3;
         this.emit('flag', flag.x, flag.y - 32);
       }
     }
@@ -151,7 +151,7 @@ export class Run {
     if (p !== this.p) return;
     updateArena(this, STEP, previousY);
     if (this.finished) return;
-    if (!this.rush && this.ghost.length < 3 * GHOST_FPS * 180 && this.ghost.length <= 3 * Math.floor(this.t * GHOST_FPS)) {
+    if (!this.rush && !this.level.custom && this.ghost.length < 3 * GHOST_FPS * 180 && this.ghost.length <= 3 * Math.floor(this.t * GHOST_FPS)) {
       const pose = p.dash ? 3 : p.ground ? Math.abs(p.vx) < 10 ? 1 : 2 : 4;
       this.ghost.push(Math.round(p.x), Math.round(p.y), pose * p.dir);
     }

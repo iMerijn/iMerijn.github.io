@@ -10,16 +10,16 @@ const stars = n => '<span class="stars" aria-label="'+n+' van 3 sterren">'+
 const total = (n,max=72) => '<span class="total">'+icon('star')+n+'/'+max+'</span>';
 const banner = world => 'style="--image:url(./art/'+world.id+'.webp);--accent:'+world.color+'"';
 const close = '<button class="pixel-btn soft square" data-action="back" aria-label="Sluiten">'+icon('close')+'</button>';
-const title = (text,extra='') => '<header><h2 id="dialog-title">'+text+'</h2>'+extra+close+'</header>';
-const button = (action,text,symbol='',style='',value='') =>
+export const title = (text,extra='') => '<header><h2 id="dialog-title">'+text+'</h2>'+extra+close+'</header>';
+export const button = (action,text,symbol='',style='',value='') =>
   '<button class="pixel-btn '+style+'" data-action="'+action+'" data-value="'+value+'">'+
   (symbol?icon(symbol):'')+text+'</button>';
 const home = () => button('home','Hoofdmenu','home');
 const copy = () => button('copy','Score kopiëren','share');
 const focus = 'primary default';
 const label = text => '<div class="label">'+text+'</div>';
-const actions = (...buttons) => '<div class="buttons">'+buttons.join('')+'</div>';
-const tagline = text => '<p class="tagline">'+text+'</p>';
+export const actions = (...buttons) => '<div class="buttons">'+buttons.join('')+'</div>';
+export const tagline = text => '<p class="tagline">'+text+'</p>';
 
 const mini = id => '<canvas data-hero="'+id+'" aria-hidden="true"></canvas>';
 export function changeHero(profile,second=false) {
@@ -75,7 +75,8 @@ export function levelPanel(profile,page) {
     ).join('')+'</div><div class="levels-grid">'+cards+'</div>'+
     (isTour?'<div class="tour-setup buttons">'+changeHero(profile)+
       '<span><b>'+icon('bolt')+' '+hero.power+'</b>'+hero.detail+'</span></div>':'')+
-    tagline(profile.unlocked(page*4) ? w.intro : 'Haal eerst level '+levels[page*4-1].number+' om deze wereld te openen.');
+    tagline(profile.unlocked(page*4) ? w.intro : 'Haal eerst level '+levels[page*4-1].number+' om deze wereld te openen.')+
+    actions(button('studio','Levelstudio','map'),button('marathon','Eindeloos','bolt'));
 }
 
 export function collectionPanel(profile,tab) {
@@ -156,20 +157,22 @@ export function helpPanel(touch) {
 
 export function pausePanel(run,day) {
   const {level,rush}=run;
-  const prefix=rush?'Bazenstrijd · '+(rush.cleared+1)+'/6':(day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number;
+  const prefix=level.custom?level.number:rush?'Bazenstrijd · '+(rush.cleared+1)+'/6':(day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number;
   return title('Pauze')+
     '<div class="pause-banner" '+banner(worlds[level.world])+'>'+label(prefix)+
     '<h3>'+(rush?worlds[level.world].boss:level.title)+'</h3></div>'+
     actions(button('resume','Verder spelen','play',focus))+
-    actions(button('retry',rush?'Hele serie':'Opnieuw','reset'),button('demo','Voorbeeld','play'))+
+    (level.custom?actions(button('retry',level.round?'Hele reeks':'Opnieuw','reset'),
+      level.round?button('share-route','Deel link','share'):button('studio','Bewerk','map')):
+      actions(button('retry',rush?'Hele serie':'Opnieuw','reset'),button('demo','Voorbeeld','play')))+
     actions(button('settings','Instellingen','gear'),button('help','Uitleg','help'))+
     actions(home());
 }
 
 export function quizPanel(level,answers,rush) {
   const quiz = level.a+level.b+'<span class="blank">…</span>'+level.tail;
-  const heading=rush?'Bazenstrijd · '+worlds[level.world].boss:'Level '+level.number+' · '+level.title;
-  const hint=rush?'Meteen goed? Dan krijg je een hartje terug als je er een mist.':'Kies het ontbrekende stukje uit de originele quote.';
+  const heading=level.custom?level.number+' · '+level.title:rush?'Bazenstrijd · '+worlds[level.world].boss:'Level '+level.number+' · '+level.title;
+  const hint=rush||level.round?'Meteen goed? Dan krijg je een hartje terug als je er een mist.':'Kies het ontbrekende stukje uit de originele quote.';
   return label(heading)+'<h2 id="dialog-title">Maak de quote af</h2>'+
     '<blockquote>'+quiz+'</blockquote><div class="answers">'+answers.map((answer,i)=>
       '<button class="pixel-btn" data-action="answer" data-value="'+i+'"><kbd>'+(i+1)+'</kbd><span>'+answer+'</span></button>'

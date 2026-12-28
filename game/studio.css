@@ -1,0 +1,63 @@
+#panel[data-mode=studio] { width:min(820px,94vw); padding:clamp(15px,2.1vw,27px) }
+#panel[data-mode=studio] header { margin-bottom:13px }
+.studio-top,.rail,.edit-row,.studio-tools { display:flex; align-items:center; gap:9px }
+.rail {
+  background:#180f35; border-radius:8px; padding:3px;
+  justify-content:space-between; min-width:0; flex:1;
+}
+.rail strong { font:700 20px/1.1 Pixel,monospace }
+.rail q { margin:auto; font-size:15px; text-wrap:balance }
+.rail .pixel-btn:first-child .icon { transform:scaleX(-1) }
+.studio-top .toggle-boss { min-width:136px }
+[data-mode=studio] .pixel-btn { font-size:18px; padding:8px 11px 11px }
+.blueprint {
+  display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); gap:5px;
+  margin:12px auto; padding:10px;
+  border-radius:9px; border:2px solid var(--ink);
+  background:linear-gradient(#1b123455,#130c35a1),var(--image) center / cover;
+}
+.blueprint button {
+  position:relative; border:2px solid #e6deff52; border-radius:7px; background:#14123d77;
+  min-width:0; display:grid; place-items:center;
+}
+.blueprint button[aria-pressed=true] { border-color:var(--mint); background:#103958 }
+.blueprint button:hover { border-color:white }
+.blueprint small {
+  position:absolute; top:1px; left:3px; font-size:12px; font-weight:750;
+  color:#fff9cf; text-shadow:0 1px 3px #100f39;
+}
+.blueprint canvas { width:100%; max-width:76px; height:auto; image-rendering:pixelated }
+.edit-row .part { flex:1; background:var(--ink); border-radius:9px; min-width:0 }
+.part strong { display:block; font:700 19px/1.2 Pixel,monospace; color:var(--mint); margin:auto }
+.part small { display:block; margin-top:3px; font-size:13px; color:var(--lilac) }
+.part .rail { padding-top:0 }
+.edit-row .pixel-btn:not(.square) { min-width:21% }
+.editor-hint { color:#e4dcfa; margin:9px 0; font-size:15px; text-wrap:balance }
+.studio-tools { margin-top:12px }
+.studio-tools button { flex:1; padding-inline:2px; min-width:0 }
+.studio-tools button:disabled { opacity:.53 }
+[data-mode=studio] .buttons { margin-top:11px }
+[data-mode=studio] .buttons .pixel-btn { min-height:46px; font-size:20px }
+@media(max-width:640px) {
+  #panel[data-mode=studio] { padding:14px 10px 18px }
+  .blueprint { grid-template-columns:repeat(6,minmax(0,1fr)); padding:5px; gap:4px; margin:9px auto }
+  .blueprint canvas { max-width:64px }
+  .blueprint small { font-size:10px }
+  .edit-row,.studio-top,.studio-tools,.rail { gap:4px }
+  .rail strong,.part strong { font-size:clamp(13px,3.8vw,18px) }
+  .rail q { font-size:13px }
+  .part small { font-size:11px }
+  .editor-hint { font-size:13px }
+  .studio-top .toggle-boss { min-width:26% }
+  [data-mode=studio] .pixel-btn { font-size:clamp(13px,3.6vw,16px); min-height:40px; padding:6px 4px 9px; gap:3px }
+  [data-mode=studio] .buttons .pixel-btn { font-size:16px }
+  #panel[data-mode=studio] .square { width:32px; min-width:32px; height:36px; min-height:36px }
+  .edit-row .icon:not(.i-right),.toggle-boss .icon { display:none }
+}
+@media(min-width:641px) and (max-height:620px) {
+  .blueprint { gap:3px; padding:4px; margin:7px auto }
+  .blueprint canvas { max-width:54px }
+  .editor-hint { margin:6px 0; font-size:14px }
+  [data-mode=studio] .pixel-btn { min-height:39px; padding-block:5px 8px; font-size:16px }
+  #panel[data-mode=studio] .square { min-height:35px; height:35px }
+}

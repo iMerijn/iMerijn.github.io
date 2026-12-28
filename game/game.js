@@ -4,6 +4,8 @@ import { Run } from './run.js';
 import { playback } from './guides.js';
 import { Hunt, huntWorlds, huntModes } from './hunt.js';
 import { Match } from './match.js';
+import { Editor, invitePanel, marathonPanel, remixResult } from './studio.js';
+import { challenge, encode, Marathon, remixLevel } from './remix.js';
 import { Rush } from './rush.js';
 import { Ring, preview } from './ring.js';
 import { View } from './view.js';
@@ -33,6 +35,7 @@ const hud = new Hud(input);
 const view = new View(screen,$('backdrop'));
 const ring = new Ring();
 let match, rush, huntStage=0;
+let editor=new Editor(profile), series=null;
 let slot='hero', crewOrigin='home';
 const inMatch = () => mode==='solo'||mode==='duel';
 const active = () => mode==='playing'||mode==='demo';
@@ -72,6 +75,7 @@ function setup() {
   syncFull();
   syncOptions();
   mainMenu();
+  openChallenge();
   wake();
 }
 
@@ -156,7 +160,7 @@ function mainMenu() {
   hidePanel();
   mode='home';
   input.reset();
-  run=pausedRun=day=match=rush=null;
+  run=pausedRun=day=match=rush=series=null;
   ring.el.hidden=true;
   sound.stop();
   stage.hidden=true;
@@ -181,6 +185,33 @@ function showDaily() {
   const date=dayKey();
   currentDay={date,levels:dailyLevels(date)};
   show('daily',panels.dailyPanel(profile,currentDay));
+}
+
+function openChallenge() {
+  if(location.hash==='#tour') return showLevels(profile.nextTour);
+  if(location.hash==='#personages') {
+    crewOrigin='home';
+    slot='hero';
+    return showCrew();
+  }
+  const invite=challenge(location.hash);
+  if(invite?.plan) {
+    editor=new Editor(profile,invite.plan);
+    show('invite',invitePanel(profile,editor.plan));
+  } else if(invite?.seed) showSeries(new Marathon(invite.seed));
+  else if(/^#(baan|reeks)=/.test(location.hash)) toast('Deze link is ongeldig. Kies een nieuw level.');
+}
+
+function showEditor(focus,message) {
+  if(mode!=='studio') mainMenu();
+  show('studio',editor.panel(profile,message),focus);
+  editor.draw(panel);
+}
+
+function showSeries(next=new Marathon()) {
+  mainMenu();
+  series=next;
+  show('marathon',marathonPanel(profile,series));
 }
 
 function showHunt(focus) {
@@ -271,9 +302,10 @@ function start(i,demo=false) {
   stage.classList.toggle('demo',demo);
   input.reset();
   transition=sceneTime=elapsed=0;
-  const level=rush ? rush.level : levels[i];
+  const level=rush ? rush.level : typeof i==='object'?i:levels[i];
   run=new Run(level,onEvent,rush,options.hero);
-  view.load(run,options,demo || day || rush ? null : profile.ghost(i),profile.crowned(run.hero));
+  if(series) run.hearts=series.hearts;
+  view.load(run,options,demo || day || rush || level.custom ? null : profile.ghost(i),profile.crowned(run.hero));
   hud.load(run,demo,day);
   view.draw(0,0);
   screen.focus({preventScroll:true});
@@ -328,6 +360,13 @@ function answer(index) {
     return;
   }
 
+  if(run.level.custom) {
+    series?.complete(run);
+    result=series?profile.finishMarathon(series):null;
+    if(result) stored=result.saved;
+    sound.play('win');
+    return show('remix-end',remixResult(run,series,result));
+  }
   if(rush) {
     rush.complete(run);
     result=profile.finishFight(rush);
@@ -368,6 +407,11 @@ function next() {
 
 function retry() {
   if(mode!=='won' && mode!=='pause') return;
+  if(series) {
+    series=new Marathon(series.seed);
+    return start(series.level);
+  }
+  if(run.level.custom) return start(run.level);
   if(rush) return startRush();
   if(day && mode==='won') {
     // De zojuist voltooide ronde vervangen, nooit twee keer optellen.
@@ -380,6 +424,8 @@ function retry() {
 
 function back() {
   if(mode==='crew') {
+    if(crewOrigin==='marathon') return showSeries(series);
+    if(crewOrigin==='invite') return show('invite',invitePanel(profile,editor.plan));
     if(crewOrigin==='hunt') return showHunt();
     if(crewOrigin==='arena') return command('arena');
     if(crewOrigin==='levels') return showLevels(page*4);
@@ -387,6 +433,7 @@ function back() {
     home.querySelector('[data-action="crew"]').focus({preventScroll:true});
     return;
   }
+  if(mode==='studio'||mode==='marathon') return showLevels(page*4);
   if(mode==='hunt') return command('arena');
   if (inMatch()) {
     sound.stop();
@@ -414,7 +461,18 @@ async function copyResult() {
   const text='Quote Rush · '+(total ? day?'Dagrun '+day.date:run.level.tour?'Brainrot Tour · 12 quotes gered':'24 quotes gered' :
     'Level '+run.level.number+' in '+preciseTime(run.time)+' · '+run.stars+'/3 sterren')+
     ' · '+panels.points(score)+' punten\nhttps://doetdednssechetnogwel.nl/game/';
-  const b=panel.querySelector('[data-action="copy"]');
+  await copyText('copy',text);
+}
+
+async function shareRoute() {
+  const hash=series?'#reeks='+series.seed:'#baan='+encode(editor.plan);
+  const link='https://doetdednssechetnogwel.nl/game/'+hash;
+  await copyText('share-route',link);
+}
+
+async function copyText(action,text) {
+  const b=panel.querySelector('[data-action="'+action+'"]');
+  if(!b) return;
   try {
     await navigator.clipboard.writeText(text);
     b.textContent='Gekopieerd!';
@@ -422,7 +480,7 @@ async function copyResult() {
     const field=document.createElement('textarea');
     field.value=text;
     field.readOnly=true;
-    field.ariaLabel='Kopieer je score';
+    field.ariaLabel=action==='copy'?'Kopieer je score':'Kopieer de link';
     b.replaceWith(field);
     field.select();
   }
@@ -451,6 +509,31 @@ function command(action,value) {
       showCrew(action==='random'?'[data-action="random"]':'[data-action="hero"][data-value="'+id+'"]');
       break;
     }
+    case 'studio': showEditor(); break;
+    case 'slot': case 'piece': case 'gap': case 'elevation': case 'theme':
+    case 'boss': case 'question': case 'shuffle': case 'undo':
+      if(mode==='studio') {
+        sound.play('click');
+        editor.change(action,value);
+        const selector='[data-action="'+action+'"]'+(value?'[data-value="'+value+'"]':'');
+        showEditor(selector);
+      }
+      break;
+    case 'load-route':
+      editor.load(profile.studio);
+      showEditor('[data-action="save-route"]','Je bewaarde baan is geladen.');
+      break;
+    case 'save-route':
+      profile.studio=encode(editor.plan);
+      save();
+      showEditor('[data-action="save-route"]',stored?'Opgeslagen in deze browser.':'Alleen deze sessie bewaard. Kopieer de link om je level te bewaren.');
+      break;
+    case 'share-route': shareRoute(); break;
+    case 'studio-play': start(remixLevel(editor.plan)); break;
+    case 'marathon': case 'series-new': showSeries(); break;
+    case 'series-best': showSeries(new Marathon(profile.marathon.seed)); break;
+    case 'series-retry': series=new Marathon(series.seed); start(series.level); break;
+    case 'series-start': case 'series-next': start(series.level); break;
     case 'play': day=null; start(profile.next); break;
     case 'tour': showLevels(profile.nextTour); break;
     case 'levels': showLevels(run?.level.index ?? profile.next); break;
@@ -521,7 +604,7 @@ function command(action,value) {
     case 'home': mainMenu(); break;
     case 'resume': resume(); break;
     case 'retry': retry(); break;
-    case 'demo': if(mode==='pause') start(run.level.index,true); break;
+    case 'demo': if(mode==='pause' && !run.level.custom) start(run.level.index,true); break;
     case 'demo-end': stopDemo(); break;
     case 'answer': answer(Number(value)); break;
     case 'next': next(); break;
@@ -556,6 +639,11 @@ function frame(now) {
     sound.tick();
     if(run.finished && (transition-=dt)<=0) {
       if(mode==='demo') stopDemo();
+      else if(series && !run.hearts) {
+        sound.stop();
+        sound.play('wrong');
+        show('remix-end',remixResult(run,series));
+      }
       else if(rush && !run.hearts) endRush();
       else quiz();
     }

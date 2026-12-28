@@ -48,6 +48,8 @@ export class Hud {
       const world=worlds[level.world];
       const name=rush ? 'Baas '+(rush.cleared+1)+' · '+world.boss : level.number+' · '+world.name;
       const intro = rush ? 'Spring op de baas of dash erdoorheen. Eén keer goed antwoorden levert een hartje op.' :
+        level.round ? 'Behoud je hartjes. Een direct goed antwoord geeft één hartje terug.' :
+        level.custom ? 'Pak beide quotedelen en test je eigen route. Je kracht is opgeladen!' :
         level.index===0 ? 'Pak beide gouden quotedelen en ren naar de brievenbus.' :
         level.boss ? 'Versla '+worlds[level.world].boss+' met dashes of door erop te springen.' :
         level.index%4===0 ? worlds[level.world].intro : 'Red de quote. Vind jij ook de drie blauwe parels?';
@@ -74,7 +76,7 @@ export class Hud {
       case 'quote':
         this.say(run,'“'+(run.level.a+(value ? run.level.b : '')).trim()+' …”',2.55);
         break;
-      case 'flag': this.say(run,'Tussenpunt · alle hartjes terug',1.25); break;
+      case 'flag': this.say(run,run.level.round?'Tussenpunt':'Tussenpunt · alle hartjes terug',1.25); break;
       case 'heal': this.say(run,'15 vonken · hartje erbij!',1); break;
       case 'coffee': this.say(run,'Koffieschild · één treffer gratis'); break;
       case 'respawn':
@@ -88,7 +90,7 @@ export class Hud {
 
   instruction(run) {
     if (this.demo || !run.started) return '';
-    if (run.t<this.assistUntil) return 'Tip · Kies Voorbeeld in het pauzemenu om de route te zien.';
+    if (!run.level.custom && run.t<this.assistUntil) return 'Tip · Kies Voorbeeld in het pauzemenu om de route te zien.';
     const {p, map, boss, level} = run;
     if(boss?.active && boss.hp) return 'Spring op de baas of dash erdoorheen.';
     if(map.finish-p.x < 330 && !boss?.hp) return 'Naar de rode brievenbus!';

@@ -55,6 +55,11 @@ export class Profile {
     const r=raw.rushBest;
     this.rushBest=Number.isInteger(r?.cleared) && r.cleared>=1 && r.cleared<=6 && valid(r.score) && valid(r.time)
       ? {cleared:r.cleared,time:r.time,score:r.score} : null;
+    const series=raw.marathon;
+    this.marathon=Number.isSafeInteger(series?.cleared) && series.cleared>0 && valid(series.score) &&
+      Number.isInteger(series.seed) && series.seed>=1 && series.seed<=999999 ?
+      {cleared:series.cleared,score:series.score,seed:series.seed} : null;
+    this.studio=typeof raw.studio==='string' && raw.studio.length<60?raw.studio:null;
     this.daily = {};
     for (const [key,record] of Object.entries(raw.daily || {})) {
       if (/^\d{4}-\d{2}-\d{2}$/.test(key) && valid(record?.score) && valid(record?.time)) {
@@ -98,8 +103,8 @@ export class Profile {
 
   save() {
     try {
-      const { options, records, daily, soloBest, rushBest, huntBest } = this;
-      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest, huntBest }));
+      const { options, records, daily, soloBest, rushBest, huntBest, studio, marathon } = this;
+      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest, huntBest, studio, marathon }));
       return true;
     } catch { return false; }
   }
@@ -142,6 +147,13 @@ export class Profile {
     return { saved:this.save(), high:!old || score>old.score };
   }
 
+  finishMarathon({cleared,score,seed}) {
+    const best=this.marathon;
+    const high=cleared>0 && (!best || cleared>best.cleared || cleared===best.cleared && score>best.score);
+    if(high) this.marathon={cleared,score,seed};
+    return {high,saved:this.save()};
+  }
+
   finishHunt(match) {
     const {hunt,stage,total}=match;
     if(!match.finished || hunt==='versus' || total<=this.huntBest[hunt][stage]) return {high:false};
@@ -179,6 +191,7 @@ export class Profile {
       ['Volle bezetting','Haal met alle acht helden een Tourlevel.',heroes.every(id=>this.heroWins(id)>0)],
       ['Parelduiker','Pak 3.000 punten in je eentje in Pareljacht.',this.huntBest.solo.some(n=>n>=3000)],
       ['Tandem','Verzamel samen 5.000 punten in Pareljacht.',this.huntBest.team.some(n=>n>=5000)],
+      ['Lange adem','Haal zes rondes in Eindeloos.',this.marathon?.cleared>=6],
       ['Tour de force','Pak alle 36 sterren van de Tour.',this.tourStars===tour.length*3],
     ];
   }
