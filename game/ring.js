@@ -1,4 +1,4 @@
-import { cat } from './cat.js';
+import { drawHero } from './cat.js';
 import { worlds } from './data.js';
 import { icon } from './icons.js';
 import { paintTile } from './scenery.js';
@@ -9,17 +9,17 @@ import { monster } from './monsters.js';
 const $ = id=>document.getElementById(id);
 const colors=['#4affca','#ff9ddd'];
 
-export function preview(canvas,skin) {
+export function preview(canvas,options) {
   const mode=canvas.dataset.preview;
   const c=canvas.getContext('2d');
   if(mode==='rush') {
     monster(c,{id:5,hp:4,x:57,y:32,next:2,shots:[]},.3);
   } else if(mode==='duel') {
-    cat(c,{dir:1,x:32,y:62,ground:true,vx:150,gait:1},0,0);
-    cat(c,{dir:-1,x:82,y:62,ground:true,vx:150,gait:1},3,0);
+    drawHero(c,{dir:1,x:32,y:62,ground:true,vx:150,gait:1},options,0);
+    drawHero(c,{dir:-1,x:82,y:62,ground:true,vx:150,gait:1},options,0,true);
     sparkle(c,57,25,'#ffec5d',4);
   } else {
-    cat(c,{dir:1,x:59,y:62,vy:-30},skin,0);
+    drawHero(c,{dir:1,x:59,y:62,vy:-30},options,0);
     for (const [x,y] of [[19,38],[92,22],[78,7]]) sparkle(c,x,y,'#ffea55',3);
   }
 }
@@ -106,8 +106,7 @@ export class Ring {
         line(c,color,x-5,yy+5,x,yy,2);
         line(c,color,x+5,yy+5,x,yy,2);
       }
-      const skin=m.duo?(i===0?0:3):this.options.skin;
-      cat(c,p,skin,m.t);
+      drawHero(c,p,this.options,m.t,i===1);
       if(m.duo){
         box(c,ink,x-12,y+5,24,14);
         block(c,color,x-10,y+7,20,10);

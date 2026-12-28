@@ -23,6 +23,7 @@ const paths = {
 
 const star = 'M9 1h2v2h1v2h1v2h6v3h-2v2h-2v3h1v4h-3v-2h-2v-1H9v1H7v2H4v-4h1v-3H3v-2H1V7h6V5h1V3h1z';
 const art = {
+  crown:['M1 4h3v2h2v2h1V6h1V4h1V2h2v2h1v2h1v2h1V6h2V4h3v6h-1v6H2v-6H1z','#ffc63c','M3 13h14v2H3zM9 5h2v4H9z','#fff595','M9 10h2v2H9z','#ff3d61'],
   bolt: ['M10 1h8v2h-2v2h-2v2h-2v1h6v2h-2v2h-2v2h-2v2h-2v2H8v1H5v-2h1v-3h2v-2H2v-2h2V8h2V6h2V3h2z','#35ffd7','M11 2h3v2h-2v2h-2v2H8V6h2V4h1z','#e2ffff'],
   star: [star, '#ffcb28', 'M9 4h2v5H4v1H3V8h5V6h1z', '#fff6ad'],
   empty: [star, '#554882', 'M3 8h5V6h1V4h2v5H3z', '#766599'],

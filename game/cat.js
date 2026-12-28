@@ -1,3 +1,4 @@
+import { drawCrew } from './sprites.js';
 import { skins } from './data.js';
 import { ink, block, box, line, pixels, sparkle, surface } from './pixel.js';
 
@@ -85,7 +86,11 @@ const poses = {
 };
 
 const cache = new Map();
-function makeFrame(skin, pose, frame, blink) {
+function makeFrame(hero, skin, pose, frame, blink) {
+  if(hero!=='jekko') return surface(78,60,c=>{
+    c.translate(39,57);
+    drawCrew(c,hero,pose,frame,blink,poses[pose][frame]);
+  });
   const s = skins[skin];
   const colors = {
     '#': ink, F: s.fur, S: s.shade, P: '#ff91a9', W: '#fff9ee', L: '#d8d1f6', Y: '#ffe47f',
@@ -145,13 +150,16 @@ function makeFrame(skin, pose, frame, blink) {
   });
 }
 
-export function cat(c, p, skin, t, reduced=false) {
-  const pose = p.stun ? 'hurt' : p.dash ? 'dash' : !p.ground ? p.vy<=0 ? 'jump':'fall' :
+export function drawHero(c,p,options,t,second=false) {
+  const {reduced}=options;
+  const hero=second?options.partner:options.hero;
+  const skin=hero==='jekko'?options.skin:0;
+  const pose = p.stun ? 'hurt' : p.dash || p.swing ? 'dash' : !p.ground ? p.vy<=0 ? 'jump':'fall' :
     Math.abs(p.vx)>8 ? 'run' : 'idle';
   const frame = pose === 'run' ? Math.floor(p.gait) % 8 : pose === 'idle' ? Math.floor(t * 2.8) % 2 : 0;
   const blink = pose === 'idle' && (t % 4) > 3.86;
-  const key = [skin,pose,frame,blink].join(':');
-  if (!cache.has(key)) cache.set(key,makeFrame(skin,pose,frame,blink));
+  const key = [hero,skin,pose,frame,blink].join(':');
+  if (!cache.has(key)) cache.set(key,makeFrame(hero,skin,pose,frame,blink));
   c.save();
   c.translate(Math.round(p.x), Math.round(p.y));
   c.scale(p.dir, 1);
@@ -163,9 +171,33 @@ export function cat(c, p, skin, t, reduced=false) {
   c.restore();
 }
 
-export function portrait(canvas, skin) {
+export function portrait(canvas, hero, skin=0) {
   canvas.width = 64;
   canvas.height = 52;
   const c = canvas.getContext('2d');
-  cat(c,{x:36,y:48,dir:1,vx:0,ground:true},skin,0);
+  drawHero(c,{x:34,y:48,dir:1,vx:0,ground:true},{hero,skin},0);
+}
+
+// Speel een korte loopcyclus op de sokkel. De dialoog ruimt zijn eigen
+// animatie op door het canvas te verwijderen zodra de selectie verandert.
+export function showcase(canvas,options,second) {
+  const c=canvas.getContext('2d');
+  const start=performance.now();
+  function paint(now) {
+    if(!canvas.isConnected) return;
+    const t=Math.max(0,now-start)/1000, run=!options.reduced && t%5>1.5 && t%5<3.4;
+    c.clearRect(0,0,112,70);
+    box(c,ink,18,57,76,15,5);
+    box(c,'#604791',20,59,72,12,4);
+    block(c,'#ffe97b',24,59,64,2);
+    block(c,'#2d1f58',21,64,70,6);
+    for(let i=0;i<5;i++) block(c,'#53e1ea',27+i*13,65,6,2);
+    for(let i=0;i<6;i++) {
+      const r=2+Math.round(Math.cos(i*3+t*4));
+      sparkle(c,(i%2?92:16)+i%3*3,11+i%3*15,'#fff6af',r);
+    }
+    drawHero(c,{x:56,y:58,dir:1,vx:run?160:0,gait:t*15,ground:true},options,t,second);
+    if(!options.reduced) requestAnimationFrame(paint);
+  }
+  paint(start);
 }

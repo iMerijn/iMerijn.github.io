@@ -1,3 +1,4 @@
+import { Power } from './powers.js';
 import { course } from './courses.js';
 import { STEP, clamp, runner, move, updateTiles } from './motion.js';
 import { updateHazards } from './hazards.js';
@@ -8,8 +9,10 @@ export const GHOST_FPS = 15;
 // Geen browserklok, opslag of rendering in de simulatie. Invoer per tijdstap
 // bepaalt de route. De weergave luistert naar korte gebeurtenissen.
 export class Run {
-  constructor(level, emit = () => {}, rush = null) {
+  constructor(level, emit = () => {}, rush = null, hero='jekko') {
     this.level = level;
+    this.hero=hero;
+    this.power=level.tour ? new Power(hero) : null;
     this.emit = emit;
     this.rush = rush;
     this.map = course(level, !!rush);
@@ -56,6 +59,7 @@ export class Run {
       this.add(10);
       this.points += (this.combo - 1) * 5;
       this.sparks++;
+      this.power?.fill(.6);
       this.emit(kind, x, y, this.combo);
       if (this.sparks % 15 === 0 && this.hearts < 3) {
         this.hearts++;
@@ -67,7 +71,7 @@ export class Run {
   damage(fall = false) {
     if (this.finished) return;
     const p = this.p;
-    if (!fall && (p.dash > 0 || p.immunity > 0)) return;
+    if (!fall && (this.power?.contact || p.dash > 0 || p.immunity > 0)) return;
     if (!fall && p.shield) {
       p.shield = false;
       p.immunity = 1.3;
@@ -107,14 +111,16 @@ export class Run {
 
   step(input) {
     if (this.finished) return;
-    if (!this.started && !input.axis && !input.jump && !input.dash) return;
+    if (!this.started && !input.axis && !input.jump && !input.dash && !(this.power && input.power)) return;
     this.started = true;
     this.t += STEP;
     this.streak = Math.max(0, this.streak - STEP);
     const { map, p } = this;
     const previousY = p.y;
     updateTiles(map.tiles, this.t, STEP);
+    this.power?.beforeMove(this,input);
     move(p, map.tiles, input, STEP, this.level.world === 5, this.emit);
+    this.power?.afterMove(this);
     p.x = clamp(p.x, 15, map.finish + 36);
     if (p.y > 368) {
       this.damage(true);
@@ -129,7 +135,8 @@ export class Run {
         if (dx <= 29) this.collect(item);
       } else {
         const reach = item.kind === 'spark' ? 24 : 23;
-        if (Math.abs(dx) < reach && Math.abs(item.y - p.y + 17) < reach + 6) this.collect(item);
+        if (this.power?.magnet && Math.hypot(dx,item.y-p.y+17)<138) this.collect(item);
+        else if (Math.abs(dx) < reach && Math.abs(item.y - p.y + 17) < reach + 6) this.collect(item);
       }
     }
     for (const flag of map.flags) {

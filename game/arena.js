@@ -1,7 +1,7 @@
 import { clamp, launch } from './motion.js';
 
 export function bossFor(level, left) {
-  const max = level.world < 3 ? 3 : 4;
+  const max = level.world < 3 || level.world===6 ? 3 : level.world===8 ? 5 : 4;
   return {
     id: level.world, max, hp: max, active: false, age: 0,
     x: left + 255, y: 216, next: 2, volley: 0, cooldown: 0, shots: [],
@@ -38,9 +38,25 @@ function attack(b, p, left) {
       } else {
         for (const d of [-.38, 0, .38]) radial(angle + d, 152);
       }
+      break;
+    case 6: // slagen van de gong lopen over de vloer en het bordes
+      for(const sign of [-1,1]) {
+        shot(b.x,272,sign*122,0);
+        if(b.volley%2) shot(b.x,202,sign*116,0);
+      }
+      break;
+    case 7: // stuiterende parels
+      for(const speed of [-121,-68,68,121]) shot(b.x,b.y,speed,-148,244);
+      break;
+    case 8: // afwisselend een waaier en een regen van kristallen
+      if(b.volley%2) {
+        for(const x of b.targets) shot(x,69,0,114,135);
+      } else {
+        for(const d of [-.68,-.34,0,.34,.68]) radial(angle+d,137);
+      }
   }
   b.volley++;
-  b.next = 2.45 - b.id * .12 - (b.max - b.hp) * .13;
+  b.next = b.id>=6 ? 2.35-(b.max-b.hp)*.16 : 2.45 - b.id * .12 - (b.max - b.hp) * .13;
   b.targets = null;
 }
 
@@ -61,6 +77,7 @@ export function updateArena(run, dt, previousY) {
   b.next -= dt;
   if (b.next < .66 && !b.targets) {
     b.targets = [clamp(p.x, left + 10, left + 350), clamp(p.x + (p.x < left + 180 ? 86 : -86), left, left + 360)];
+    if(b.id===8) b.targets.push(clamp(p.x+(p.x<left+180?172:-172),left+8,left+352));
     run.emit('warning', b.x, b.y);
   }
   if (b.next <= 0) attack(b, p, left);
@@ -69,6 +86,10 @@ export function updateArena(run, dt, previousY) {
     s.vy += s.gravity * dt;
     s.x += s.vx * dt;
     s.y += s.vy * dt;
+    if(b.id===7 && s.y>275 && s.vy>0) {
+      s.y=275;
+      s.vy=-176;
+    }
     if (Math.abs(s.x - p.x) < 14 && Math.abs(s.y - p.y + 16) < 19) {
       s.age = 10;
       if (p.dash) run.emit('block', s.x, s.y);
@@ -79,18 +100,24 @@ export function updateArena(run, dt, previousY) {
   b.shots = b.shots.filter(s => s.age < 4 && s.x > left - 18 && s.x < left + 380 && s.y < 296 && s.y > 44);
   if (b.cooldown > 0) return;
   if (Math.abs(b.x - p.x) > 31 || p.y < b.y - 23 || p.y > b.y + 49) return;
-  if (p.dash || (p.vy >= 0 && previousY <= b.y - 9)) {
-    b.hp--;
-    b.cooldown = 1.05;
-    b.shots.length = 0;
-    b.next = Math.max(b.next, 1.2);
-    b.targets = null;
-    run.add(b.hp ? 250 : 1000);
-    run.emit(b.hp ? 'strike' : 'defeat', b.x, b.y, b.hp ? '+250' : '+1000');
+  if (p.dash || run.power?.contact || (p.vy >= 0 && previousY <= b.y - 9)) {
+    hitBoss(run);
     launch(p, 337);
     p.vx = p.x < b.x ? -143 : 143;
     p.stun = .11;
     p.immunity = .63;
     p.cooldown = 0;
   } else run.damage();
+}
+
+export function hitBoss(run) {
+  const b=run.boss;
+  if(!b?.active || !b.hp || b.cooldown) return;
+  b.hp--;
+  b.cooldown = 1.05;
+  b.shots.length = 0;
+  b.next = Math.max(b.next, 1.2);
+  b.targets = null;
+  run.add(b.hp ? 250 : 1000);
+  run.emit(b.hp ? 'strike' : 'defeat', b.x, b.y, b.hp ? '+250' : '+1000');
 }

@@ -179,7 +179,82 @@ export function hazard(c,h,t) {
   const { kind } = h;
   c.save();
   c.translate(Math.round(h.x),Math.round(h.y));
-  if (kind === 'spring') {
+  if(kind==='hoop' || kind==='portal' || kind==='exit' || kind==='bubble') {
+    const bubble=kind==='bubble', hoop=kind==='hoop';
+    const color=hoop?'#ffbf2c':kind==='portal'?'#ff72f5':'#58faff';
+    const w=bubble?18:hoop?12:16, height=bubble?18:hoop?23:27;
+    if(bubble && h.pressed && t-h.pressed<.24) c.globalAlpha=.38;
+    glow(c,0,0,color,34);
+    for(const [tone,r] of [[ink,6],[color,3]]) {
+      for(let i=0;i<60;i++) {
+        const a=i/30*Math.PI;
+        block(c,tone,w*Math.cos(a)-r/2,height*Math.sin(a)-r/2,r,r);
+      }
+    }
+    for(let i=0;i<5;i++) {
+      const a=i*1.257+t*2.7;
+      sparkle(c,w*Math.cos(a),height*Math.sin(a),'#fffad9',2);
+    }
+    if(bubble) {
+      block(c,'#fff',-11,-11,5,3);
+      block(c,'#fff',-13,-8,3,3);
+    }
+    for(const s of [-1,1]) {
+      const x=bubble?6*s:-3, y=bubble?3:s*7;
+      line(c,ink,x,y,bubble?0:4,bubble?-4:0,5);
+      line(c,color,x,y,bubble?0:4,bubble?-4:0,2);
+    }
+  } else if(kind==='crystals') {
+    box(c,ink,-36,-5,72,8);
+    block(c,h.active||h.warning?'#ff396e':'#47eeba',-34,-4,68,3);
+    for(let i=-2;i<=2;i++) {
+      const x=i*13, height=h.active?36+(i%2===0?8:0):h.warning?10:4;
+      for(let j=0;j<height;j++) {
+        const r=Math.min(6,Math.floor(j/2)+1);
+        block(c,ink,x-r,j-height,r*2+1,1);
+        if(r>=2) block(c,h.active?'#ff225a':'#ab72c1',x-r+2,j-height,r*2-3,1);
+        if(r>3) block(c,'#ffb3da',x-3,j-height,2,1);
+      }
+    }
+    if(h.warning) {
+      box(c,ink,-5,-34,11,18);
+      block(c,'#ffdf40',-1,-31,3,8);
+      block(c,'#ffdf40',-1,-21,3,3);
+    }
+  } else if(kind==='fire') {
+    const y=h.oy-h.y;
+    box(c,ink,-12,y-8,25,9);
+    block(c,'#c43c43',-9,y-6,19,4);
+    glow(c,0,0,'#ff5119',24);
+    for(let i=-2;i<=2;i++) {
+      const height=Math.round(11+(Math.sin(i*17+t*21)+1)*5);
+      block(c,'#fe383e',i*3-1,-height,3,height);
+    }
+    box(c,ink,-10,-10,21,21,7);
+    box(c,'#ff352d',-8,-9,17,18,6);
+    box(c,'#ffb928',-6,-7,13,13,4);
+    box(c,'#fff795',-3,-3,7,9,3);
+  } else if(kind==='crab') {
+    for(const s of [-1,1]) {
+      for(let i=0;i<3;i++) {
+        const y=8+Math.sin(t*14+i*2)*2;
+        line(c,ink,s*(i*4+4),3,s*(i*4+8),y,4);
+        line(c,'#ff6941',s*(i*4+4),3,s*(i*4+8),y,2);
+      }
+      const y=Math.sin(t*7*s)*2;
+      box(c,ink,s*15-6,y-11,13,13,4);
+      box(c,'#ff4a42',s*15-4,y-10,9,10,3);
+      block(c,ink,s*15,y-11,2,5);
+    }
+    box(c,ink,-13,-8,27,15,4);
+    box(c,'#ff5935',-11,-6,23,11,3);
+    block(c,'#ffb758',-8,1,16,3);
+    for(const s of [-1,1]) {
+      box(c,ink,s*5-4,-13,9,11,3);
+      block(c,'#fffcef',s*5-2,-11,5,6);
+      block(c,ink,s*5,-9,2,4);
+    }
+  } else if (kind === 'spring') {
     const dy = h.pressed && t-h.pressed < .11 ? 5 : 0;
     box(c,ink,-20,-6,40,7,1);
     for (let i=-1;i<=1;i++) {

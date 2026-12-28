@@ -2,6 +2,7 @@
 // hoogte in treden van 28 px. Voorvoegsels =, +, > en ~ bepalen de afstand.
 // q quote, g parel, G parel op zijpad, c checkpoint, p koffie, s springveer,
 // e envelop, d drone, x punten, l laser, k zaag, t wind, n smalle richel,
+// o vuurring, f vuurbol, u bubbel, m krab, z portaal, i kristallen.
 // a/b lopende banden, r broos, v/h lift. De doorgang naar de arena of
 // brievenbus wordt aan het einde van de route toegevoegd.
 export const routes = [
@@ -40,14 +41,32 @@ export const routes = [
   '1b ~3g 2v 1x +2q >2r 1k 0p 1h >2G 1c 0s ~4d 3r 2l +3q 2a 1r >2g 1k 0',
   '1d 1l +2g 2h >2q 1k 0s ~4r 3v 2p 1c 1G 0b ~2r +3d 2h 1l 0t >4q 3k 2r >2g 1x 0',
   '1v +2g >2r 1k 0q 1l 2h +3d 2p 2c 1r +2g 1b ~3q 2k 1l 0G 1e 0p',
+
+  // Nachtmarkt. De ringen belonen een hoge route over de vuurpotten.
+  '=0q 1o +2g 1e 0f 0c 1s >4G 2q 2o +3g 2f 1p 0',
+  '1g 2f 1q 1b ~2o +3n 2G 1r 0c 1v 1f 0p 0s >4q 3g 2d 2o +2f 0',
+  '1h 2o +3g 2f 1q 0s >3r 2r 1G 1c 0f 1b ~2g 1e 1v 2q 1f 0o +2n 1',
+  '1o +2g 1e 0f 1s >4q 3G 2d 1c 2r 2f 1v 2q 1g 0o +1p',
+
+  // Ruisrif. Bubbels stuwen je omhoog, krabben bewaken de steigers.
+  '0u >4g 3q 2m 1o +2G 1c 0u ~4n 3v 2q 1m 1g 0s +2h 1',
+  '1m 1g 0u ~4q 3r 2x 2o >3h 2c 1G 0m 0u >4r 3d 2q 1g 1m 0',
+  '0b ~2g 1u >5r 4m 3q 2v 1p 1k 0G 1c 1m 0u ~4h 3g 2r 2q 1o +2m 0',
+  '1m 0u >4g 3r 2q 1G 1h 2c 1k 0u ~4q 3m 2g 1d 0p',
+
+  // Glitchpaleis. Via een hoog portaal sla je één gevaar over.
+  '1g 1z 1i 2q 1r 0s >3g 2i 1c 1h 2o +2G 1z 0k 1q 0i 1v 1p',
+  '0i 1o >3q 2r 1u >4g 3z 3f 2m 1c 0G 1i 2h 1q 1d 1b ~2g 1l 0',
+  '1z 0l 1g 1f 0u >4q 3i 2h 1G 1c 2v 2m 1o +2r 1z 1k 2q 1i 0s >4g 2n 0',
+  '1i 1g 1b ~2q 1z 1f 2h 1G 0c 1m 0u ~4g 3i 2o +3q 2r 1l 0p',
 ];
 
 const distances = { '=': 0, '+': 100, '>': 135, '~': 159 };
 const platformTypes = {
   n: 'ledge', r: 'crumble', b: 'forward', a: 'reverse', v: 'lift', h: 'shuttle',
 };
-const hazardTypes = { x: 'spikes', e: 'mail', d: 'drone', k: 'saw', l: 'laser', t: 'wind', s: 'spring' };
-const widths = { n: 69, r: 86, h: 92, v: 92, b: 189, a: 158, c: 179, e: 180, d: 153,
+const hazardTypes = { o:'hoop', f:'fire', u:'bubble', m:'crab', z:'portal', i:'crystals', x: 'spikes', e: 'mail', d: 'drone', k: 'saw', l: 'laser', t: 'wind', s: 'spring' };
+const widths = { o:152, f:163, u:148, m:193, z:178, i:178, n: 69, r: 86, h: 92, v: 92, b: 189, a: 158, c: 179, e: 180, d: 153,
   k: 172, x: 176, s: 141, l: 187, G: 195, t: 149, q: 159 };
 
 export function course(level, battleOnly = false) {
@@ -108,10 +127,21 @@ export function course(level, battleOnly = false) {
     if (code === 'q') pickup('quote', cx, y - 35, quote++);
     if (code === 'c') flags.push({ x: cx, y, active: false, tile });
     if (hazardTypes[code]) hazards.push({
-      kind: hazardTypes[code], x: code === 's' || code === 't' ? x + w - 42 : cx,
+      kind: hazardTypes[code], x: ['s','t','u'].includes(code) ? x + w - 42 : cx,
       y, ox: cx, oy: y, phase: (x % 197) * 0.03, dead: false,
     });
     end = x + w;
+  }
+
+  // Het blauwe portaal komt boven de veilige voorrand twee platforms verder uit.
+  for(const h of hazards) {
+    if(h.kind==='hoop') h.y-=74;
+    if(h.kind==='bubble') h.y-=23;
+    if(h.kind==='portal') {
+      const exit=path[path.findIndex(p=>p.x+p.w/2===h.x)+2];
+      h.y-=84;
+      h.exit={x:exit.x+14,y:exit.y-46};
+    }
   }
 
   const arena = level.boss ? end + 116 : null;

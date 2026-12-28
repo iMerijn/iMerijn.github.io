@@ -1,4 +1,5 @@
-import { levels, skins } from './data.js';
+import { validHero, heroes } from './crew.js';
+import { chapter, adventure, tour, TOUR_START, levels, skins } from './data.js';
 
 const prefix = 'quote-rush.v1';
 const ghostKey = i => prefix+'.ghost.'+i;
@@ -30,6 +31,7 @@ export function dailyLevels(date) {
 function cleanRecord(v) {
   if (!v || !valid(v.time) || !valid(v.score)) return null;
   return { score:v.score, time:v.time, gems:!!v.gems, clean:!!v.clean, first:!!v.first,
+    heroes:heroes.filter(id=>Array.isArray(v.heroes) && v.heroes.includes(id)),
     wins:valid(v.wins)?v.wins:1 };
 }
 
@@ -55,19 +57,31 @@ export class Profile {
       sound:options.sound!==false, music:options.music!==false, effects:options.effects!==false,
       reduced:typeof options.reduced==='boolean' ? options.reduced : reduceMotion,
       slow:options.slow===true, ghost:options.ghost===true,
+      hero:validHero(options.hero)?options.hero:'jekko',
+      partner:validHero(options.partner)?options.partner:'tung',
       skin:Number.isInteger(options.skin) && skins[options.skin]?.cost <= this.stars ? options.skin : 0,
     };
   }
 
-  get stars() { return this.records.reduce((n,r) => n+countStars(r),0); }
-  get completed() { return this.records.filter(Boolean).length; }
-  get next() {
-    const i = this.records.findIndex(r=>!r);
-    return i===-1 ? 0 : i;
+  get stars() { return adventure.reduce((n,l)=>n+countStars(this.records[l.index]),0); }
+  get tourStars() { return tour.reduce((n,l)=>n+countStars(this.records[l.index]),0); }
+  get completed() { return adventure.filter(l=>this.records[l.index]).length; }
+  get tourCompleted() { return tour.filter(l=>this.records[l.index]).length; }
+  get next() { return adventure.find(l=>!this.records[l.index])?.index ?? 0; }
+  get nextTour() { return tour.find(l=>!this.records[l.index])?.index ?? TOUR_START; }
+
+  totalFor(level,key) {
+    return chapter(level).reduce((sum,l)=>sum+(this.records[l.index]?.[key]||0),0);
   }
 
+  heroWins(id) {
+    return tour.filter(l=>this.records[l.index]?.heroes.includes(id)).length;
+  }
+
+  crowned(id) { return this.heroWins(id)>=3; }
+
   unlocked(i) {
-    return Number.isInteger(i) && i>=0 && i<levels.length && (i===0 || !!this.records[i-1]);
+    return Number.isInteger(i) && i>=0 && i<levels.length && (i===0 || i===TOUR_START || !!this.records[i-1]);
   }
 
   read(key) {
@@ -97,6 +111,7 @@ export class Profile {
       gems:old?.gems || run.gems===3,
       clean:old?.clean || run.misses===0 && run.wrong===0,
       first:old?.first || run.wrong===0,
+      heroes:heroes.filter(id=>old?.heroes.includes(id) || id===run.hero),
       wins:(old?.wins||0)+1,
     };
     this.records[i]=record;
@@ -129,19 +144,25 @@ export class Profile {
   }
 
   badges() {
-    const count = key => this.records.filter(r => r?.[key]).length;
+    const count = key => adventure.filter(l=>this.records[l.index]?.[key]).length;
     return [
       ['Ingecheckt','Red je eerste quote.',this.completed>=1],
       ['Spamfilter','Versla Spamzilla.',!!this.records[3]],
       ['Parelvisser','Pak alle parels in zes levels.',count('gems')>=6],
       ['Geen typefout','Vul tien quotes direct goed aan.',count('first')>=10],
-      ['Jekko','Haal een level binnen 25 seconden.',this.records.some(r=>r && r.time<25)],
+      ['Jekko','Haal een level binnen 25 seconden.',adventure.some(l=>this.records[l.index]?.time<25)],
       ['Nachtdienst','Rond een dagrun af.',Object.keys(this.daily).length>0],
       ['Ongrijpbaar','Speel zes levels foutloos uit.',count('clean')>=6],
-      ['Houston','Versla alle zes de eindbazen.',levels.filter(l=>l.boss).every(l=>this.records[l.index])],
+      ['Houston','Versla alle zes de eindbazen.',adventure.filter(l=>l.boss).every(l=>this.records[l.index])],
       ['Overuren','Win de Bazenstrijd met één voorraad hartjes.',this.rushBest?.cleared===6],
       ['De volledige collectie','Red alle 24 quotes.',this.completed===24],
       ['200% zeker','Verdien alle 72 sterren.',this.stars===72],
+      ['Nachtritme','Versla Gongzilla op de nachtmarkt.',!!this.records[27]],
+      ['Schaakmat','Versla Kapitein Krab op het rif.',!!this.records[31]],
+      ['Glitchvrij','Red alle twaalf quotes uit de Tour.',this.tourCompleted===tour.length],
+      ['Gekroond','Haal met dezelfde held drie verschillende Tourlevels.',heroes.some(id=>this.crowned(id))],
+      ['Volle bezetting','Haal met alle acht helden een Tourlevel.',heroes.every(id=>this.heroWins(id)>0)],
+      ['Tour de force','Pak alle 36 sterren van de Tour.',this.tourStars===tour.length*3],
     ];
   }
 }

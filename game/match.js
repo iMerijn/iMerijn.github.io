@@ -1,4 +1,4 @@
-import { levels } from './data.js';
+import { adventure, tour } from './data.js';
 import { STEP, clamp, runner, move, idle } from './motion.js';
 
 // De arena leent de 24 hoofdvragen en heeft twaalf korte bonusquotes.
@@ -17,13 +17,17 @@ const bonus = [
   ['Met groene |groet|,', 'vingers', 'thee'],
 ];
 
+const toQuestion=({a,b,answer,tail,quote,decoys})=>({lead:a+b,answer,tail,quote,decoys});
 export const questions = [
-  ...levels.map(({a,b,answer,tail,quote,decoys})=>({lead:a+b,answer,tail,quote,decoys})),
+  ...adventure.map(toQuestion),
   ...bonus.map(([script,...decoys])=>{
     const [lead,answer,tail]=script.split('|');
     return {lead,answer,tail,quote:lead+answer+tail,decoys};
   }),
 ];
+
+// De volgorde in 'questions' bepaalt ook de vragen per baas in de Bazenstrijd.
+export const arenaQuestions=[...questions,...tour.map(toQuestion)];
 
 function shuffle(list,random) {
   const shuffled=[...list];
@@ -55,7 +59,7 @@ export class Match {
 
   beginRound() {
     this.round++;
-    if (!this.deck.length) this.deck=shuffle(questions,this.random);
+    if (!this.deck.length) this.deck=shuffle(arenaQuestions,this.random);
     this.question=this.deck.pop();
     const {answer,decoys}=this.question;
     this.answers=shuffle([answer,...decoys],this.random);

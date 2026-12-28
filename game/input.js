@@ -3,7 +3,7 @@ import { idle } from './motion.js';
 const keys = {
   ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right',
   KeyW: 'jump', ArrowUp: 'jump', Space: 'jump', KeyZ: 'jump',
-  KeyX: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
+  KeyC:'power', KeyQ:'power', KeyX: 'dash', ShiftLeft: 'dash', ShiftRight: 'dash',
 };
 
 const duelKeys = {
@@ -93,6 +93,7 @@ export class Input {
     if (action==='jump') this.jump=true;
     if (action==='twoJump') this.twoJump=true;
     if (action==='dash') this.dash=true;
+    if (action==='power') this.power=true;
     this.sync();
   }
 
@@ -111,14 +112,14 @@ export class Input {
 
   reset() {
     this.held.clear();
-    this.jump = this.dash = this.twoJump = false;
+    this.jump = this.dash = this.power = this.twoJump = false;
     this.sync();
   }
 
   sample() {
-    if (!this.jump && !this.dash && !this.axis && !this.hold) return idle;
-    const input = { axis:this.axis, jump:this.jump, dash:this.dash, hold:this.hold };
-    this.dash = this.jump = false;
+    if (!this.jump && !this.dash && !this.power && !this.axis && !this.hold) return idle;
+    const input = { axis:this.axis, jump:this.jump, dash:this.dash, power:this.power, hold:this.hold };
+    this.dash = this.jump = this.power = false;
     return input;
   }
 
@@ -145,13 +146,13 @@ export class Input {
     const current = {
       connected:true, left:button(14)||pad.axes[0]<-.38, right:button(15)||pad.axes[0]>.38,
       up:button(12)||pad.axes[1]<-.6, down:button(13)||pad.axes[1]>.6,
-      jump:button(0), dash:button(2)||button(5), back:button(1), start:button(9),
+      jump:button(0), power:button(3), dash:button(2)||button(5), back:button(1), start:button(9),
     };
     const tapped = action => current[action] && !this.pad[action];
     const mode = this.mode();
     if (tapped('back') || tapped('start') && mode!=='home') this.command('back');
     else if (moving(mode)) {
-      for (const action of ['left','right','jump','dash']) {
+      for (const action of ['left','right','jump','dash','power']) {
         if (current[action]) this.press('pad-'+action, action);
         else this.release('pad-'+action);
       }

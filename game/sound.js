@@ -7,6 +7,9 @@ const tracks = [
   { bpm:146, key:58, chords:[0,5,7,0], tune:[7,12,16,19,16,12,14,17,21,19,16,12,7,9,11,12] },
   { bpm:116, key:56, chords:[0,-4,3,-2], tune:[12,7,3,5,10,7,3,0,10,12,14,15,14,12,7,5] },
   { bpm:140, key:60, chords:[0,-2,-4,-5], tune:[12,15,19,22,24,22,19,17,19,15,14,10,12,15,17,19] },
+  { bpm:128, key:58, chords:[0,5,3,-2], tune:[15,19,12,10,7,10,12,7,15,19,22,17,15,12,10,7] },
+  { bpm:136, key:60, chords:[0,2,7,-3], tune:[16,19,14,9,12,14,16,19,21,14,19,12,16,9,7,14] },
+  { bpm:152, key:55, chords:[0,3,-2,-5], tune:[12,19,10,15,7,14,12,10,15,22,19,14,10,7,12,15] },
 ];
 const hz = note => 440 * 2**((note-69)/12);
 
@@ -114,6 +117,12 @@ export class Sound {
     const tone=(a,b,len=.16,volume=.21,type='square')=>this.note(this.fx,type,a,now,len,volume,b);
     const chord=(notes,spacing=.067) => notes.forEach((v,i)=>this.note(this.fx,'triangle',v,now+i*spacing,.31,.52));
     switch(name) {
+      case 'power': chord([64,71,79,83],.04); break;
+      case 'slam': tone(47,25,.22,.46,'triangle'); this.hiss(this.fx,now,.095,.25,510); break;
+      case 'seed': tone(78,66,.08,.105); break;
+      case 'bubble': tone(49,87,.24,.35,'sine'); break;
+      case 'hoop': chord([72,79,84],.033); break;
+      case 'warp': tone(55,94,.31,.16,'triangle'); break;
       case 'click': tone(69,78,.087,.17); break;
       case 'start': chord([60,67,72,76,79]); break;
       case 'jump': tone(54,73,.16,.12); break;

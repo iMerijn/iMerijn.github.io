@@ -1,3 +1,4 @@
+import { crew } from './crew.js';
 import { worlds, clock } from './data.js';
 import { icon } from './icons.js';
 import { points } from './panels.js';
@@ -18,12 +19,21 @@ export class Hud {
       this[id]=byId(id);
     }
     this.boss=byId('boss-meter');
+    this.power=byId('power-meter');
+    this.powerButton=document.querySelector('[data-hold="power"]');
     this.hearts.innerHTML=icon('heart').repeat(3);
   }
 
   load(run,demo,day) {
     const { level, rush }=run;
     this.demo=demo;
+    this.power.hidden=this.powerButton.hidden=demo || !run.power;
+    byId('stage').classList.toggle('has-power',!this.power.hidden);
+    this.lastCharge='';
+    if(run.power) {
+      this.power.style.setProperty('--hero',crew[run.hero].color);
+      this.powerButton.setAttribute('aria-label','Kracht · '+crew[run.hero].power);
+    }
     this.msgUntil = this.assistUntil = 0;
     this.lastHeart=this.lastHP=-1;
     this.tutorial.hidden=this.message.hidden=this.hint.hidden=this.boss.hidden=true;
@@ -43,7 +53,8 @@ export class Hud {
         level.index%4===0 ? worlds[level.world].intro : 'Red de quote. Vind jij ook de drie blauwe parels?';
       const controls = touch ? '<span>'+icon('leftKey')+' Lopen</span><span>'+icon('jump')+' 2× springen</span><span>'+icon('dash')+' Dash</span>' :
         '<span><kbd>←</kbd><kbd>→</kbd> Lopen</span><span><kbd>Spatie</kbd> 2× springen</span><span><kbd>Shift</kbd> Dash</span>';
-      this.tutorial.innerHTML='<strong>'+name+'</strong>'+intro+'<div class="intro-controls">'+controls+'</div>';
+      const power=run.power?'<span>'+(touch?icon('bolt'):'<kbd>C</kbd>')+' '+crew[run.hero].power+'</span>':'';
+      this.tutorial.innerHTML='<strong>'+name+'</strong>'+intro+'<div class="intro-controls">'+controls+power+'</div>';
       this.tutorial.hidden=false;
     }
     this.draw(run);
@@ -57,6 +68,9 @@ export class Hud {
 
   event(run,name,value) {
     switch (name) {
+      case 'power': this.say(run,value+'!',1); break;
+      case 'hoop': this.say(run,'Vuurring · dash en luchtsprong terug!',1); break;
+      case 'warp': this.say(run,'Door het portaal! +175',1); break;
       case 'quote':
         this.say(run,'“'+(run.level.a+(value ? run.level.b : '')).trim()+' …”',2.55);
         break;
@@ -87,6 +101,12 @@ export class Hud {
       if(p.x>1880 && p.x<2230) return 'De groene veer lanceert je vanzelf.';
     }
     if (!h) return '';
+    if(h.kind==='hoop') return 'Door de ring krijg je je dash en luchtsprong terug.';
+    if(h.kind==='fire') return 'Spring over de vuurbal of dash erdoor.';
+    if(h.kind==='bubble') return 'Stap in de bubbel om omhoog te schieten.';
+    if(h.kind==='crab') return 'Spring op de krab of dash door zijn scharen.';
+    if(h.kind==='portal') return 'Spring door het roze portaal voor een kortere route.';
+    if(h.kind==='crystals') return 'Pas op! Bij rood schieten de kristallen omhoog.';
     if (h.kind==='laser') return 'Wacht op groen of dash door de laser.';
     if (h.kind==='wind') return 'Laat je optillen en spring in de lucht nog eens.';
     if (h.kind==='spikes' && level.world===0) return 'Spring of dash over de punten.';
@@ -96,6 +116,19 @@ export class Hud {
 
   draw(run) {
     if (run.started && !this.tutorial.hidden) this.tutorial.hidden=true;
+    if(run.power && !this.demo) {
+      const power=run.power;
+      const ratio=power.active?power.left/power.duration:power.charge;
+      const state=power.active?'active':power.ready?'ready':'charging';
+      const label=(this.input.touch?'':'C · ')+crew[run.hero].power+
+        (power.ready?'':power.active?' · '+Math.ceil(power.left)+'s':' · '+Math.floor(100*ratio)+'%');
+      if(label!==this.lastCharge) {
+        this.lastCharge=label;
+        text(this.power.querySelector('span'),label);
+        this.power.dataset.state=this.powerButton.dataset.state=state;
+      }
+      this.power.lastElementChild.style.transform='scaleX('+ratio.toFixed(3)+')';
+    }
     text(this.parts,run.parts+'/2');
     text(this.gems,run.gems+'/3');
     text(this.clock,clock(run.time+(run.rush?.time||0)));

@@ -40,6 +40,7 @@ function windowPane(c,x,y,w,h,theme,rand) {
 
 // Middelste laag scrolt trager dan de baan. De laag wordt één keer getekend.
 export function skyline(theme, index) {
+  if(['market','reef','crystal'].includes(theme.floor)) return null;
   return surface(1176, 480, c => {
     const rand = randomFor(8734+index);
     const color = theme.deep;
@@ -78,7 +79,43 @@ function pillar(c,theme,tile,base,rand) {
   const bottom = c.canvas.height;
   block(c,ink,1,base,w-2,bottom);
   block(c,deep,5,base,w-10,bottom);
-  if(floor==='roof' || floor==='office') {
+  if(floor==='market') {
+    for(let x=6;x<w-8;x+=13) {
+      block(c,side,x,base,6,bottom);
+      block(c,'#e06246',x,base+9,2,26);
+    }
+    for(let y=base+22;y<bottom;y+=47) {
+      block(c,ink,4,y,w-8,8);
+      block(c,'#793455',4,y+2,w-8,4);
+      for(let x=18;x<w-11;x+=36) {
+        box(c,ink,x-8,y+7,17,20,5);
+        box(c,'#e74042',x-6,y+9,13,15,4);
+        block(c,'#ffaf53',x-3,y+10,7,12);
+        glow(c,x,y+17,'#ff7625',14);
+      }
+    }
+  } else if(floor==='reef') {
+    for(let x=5;x<w-8;x+=14) {
+      const h=Math.round(20+rand()*18);
+      block(c,'#854447',x,base,12,h);
+      block(c,'#ef9955',x,base,9,h-7);
+      block(c,'#f8cb74',x+1,base,3,h-14);
+    }
+    for(let y=base+40;y<bottom;y+=17) {
+      for(let x=7;x<w-9;x+=12) {
+        if(rand()<.45) block(c,rand()<.8?side:light,x,y,9,3);
+      }
+    }
+    for(const x of [7,w-15]) block(c,ink,x,base+12,6,bottom);
+  } else if(floor==='crystal') {
+    for(let x=7;x<w-14;x+=15) {
+      const depth=Math.floor(15+rand()*50);
+      box(c,side,x,base+8,12,depth,4);
+      block(c,ink,x+5,base+9,6,depth-6);
+      block(c,x%2?light:'#7afdf1',x+4,base+9,2,depth-9);
+      block(c,light,x+5,base+depth+20,3,8);
+    }
+  } else if(floor==='roof' || floor==='office') {
     for(let y=base+19; y<bottom;y+=36) {
       block(c,side,5,y-3,w-10,2);
       for(let x=12; x<w-19; x+=23) windowPane(c,x,y,17,28,theme,rand);
@@ -153,6 +190,32 @@ function ledge(c,theme,tile,base) {
 
 function decoration(c,tile,theme,base) {
   const x = 14;
+  if(theme.floor==='market') {
+    block(c,ink,x,base-47,5,47);
+    block(c,ink,x-4,base-48,31,5);
+    for(const y of [base-37,base-19]) {
+      box(c,ink,x+9,y-4,17,19,4);
+      box(c,'#f24832',x+11,y-3,13,16,5);
+      block(c,'#ffb448',x+15,y,6,10);
+      glow(c,x+17,y+4,'#ff7024',16);
+    }
+    return;
+  }
+  if(theme.floor==='reef') {
+    for(const [color,size] of [[ink,21],['#ff4c54',17],['#fff9d8',10],[ink,6]]) {
+      box(c,color,x+13-size/2,base-12-size/2,size,size,Math.floor(size*.3));
+    }
+    return;
+  }
+  if(theme.floor==='crystal') {
+    for(let i=0;i<3;i++) {
+      const h=i===1?35:18;
+      box(c,ink,x+i*11,base-h,14,h,7);
+      box(c,i===1?'#b159ed':'#5bdedd',x+i*11+2,base-h+3,10,h-6,5);
+      block(c,'#ffeaff',x+i*11+4,base-h+8,2,h-12);
+    }
+    return;
+  }
   if (theme.floor==='rock') {
     fern(c,x+6,base,tile.ox);
     return;

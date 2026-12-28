@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#191039">
   <title>Quote Rush – De EXIT Toys game</title>
-  <meta name="description" content="Ren, spring en dash met Jekko door zes werelden. Red 24 EXIT Toys-quotes, verzamel parels en versla de eindbazen.">
+  <meta name="description" content="Kies Jekko, Tung Tung Tung Sahur, Tralalero Tralala of een van de vijf andere helden. Red 36 quotes, versla negen bazen en speel samen in de arena.">
   <meta property="og:title" content="Quote Rush">
   <meta property="og:description" content="We gaan als een Jekko! Een pixelavontuur met de echte EXIT Toys-quotes.">
   <meta property="og:image" content="https://doetdednssechetnogwel.nl/game/art/cover.webp">
@@ -16,6 +16,7 @@
   <link rel="stylesheet" href="./stage.css?v=dev">
   <link rel="stylesheet" href="./panels.css?v=dev">
   <link rel="stylesheet" href="./ring.css?v=dev">
+  <link rel="stylesheet" href="./crew.css?v=dev">
   <script type="importmap">
     {
       "imports": {
@@ -24,11 +25,14 @@
         "./courses.js": "./courses.js?v=dev",
         "./hazards.js": "./hazards.js?v=dev",
         "./arena.js": "./arena.js?v=dev",
+        "./powers.js": "./powers.js?v=dev",
         "./run.js": "./run.js?v=dev",
         "./guides.js": "./guides.js?v=dev",
         "./pixel.js": "./pixel.js?v=dev",
         "./celebration.js": "./celebration.js?v=dev",
         "./icons.js": "./icons.js?v=dev",
+        "./sprites.js": "./sprites.js?v=dev",
+        "./crew.js": "./crew.js?v=dev",
         "./cat.js": "./cat.js?v=dev",
         "./objects.js": "./objects.js?v=dev",
         "./monsters.js": "./monsters.js?v=dev",
@@ -62,6 +66,7 @@
         <h1><img id="title" src="./art/title.svg?v=dev" alt="Quote Rush" draggable="false"></h1>
         <div class="actions">
           <button class="pixel-btn primary start" data-action="play"><i data-icon="play"></i><span id="play-label">Laden…</span></button>
+          <button class="pixel-btn tour-btn" data-action="tour"><canvas data-hero="tung" aria-hidden="true"></canvas>Brainrot Tour<canvas data-hero="tralalero" aria-hidden="true"></canvas></button>
           <div class="sub-actions">
             <button class="pixel-btn" data-action="levels"><i data-icon="map"></i>Levels</button>
             <button class="pixel-btn" data-action="collection"><i data-icon="book"></i>Collectie</button>
@@ -72,6 +77,10 @@
           </div>
         </div>
       </div>
+      <button class="pixel-btn choose-hero" data-action="crew">
+        <canvas id="current-hero" aria-hidden="true"></canvas>
+        <span>Kies personage<small id="hero-name"></small></span><i data-icon="right"></i>
+      </button>
       <div class="home-utils">
         <button class="pixel-btn soft square" data-action="sound" aria-label="Geluid uit" title="Geluid aan of uit (M)"><i data-icon="sound"></i></button>
         <button class="pixel-btn soft square" data-action="help" aria-label="Uitleg en besturing" title="Uitleg en besturing"><i data-icon="help"></i></button>
@@ -111,6 +120,7 @@
           <button class="pixel-btn soft square" data-action="pause" aria-label="Pauze" title="Pauze (Esc)"><i data-icon="pause"></i></button>
         </div>
       </div>
+      <div id="power-meter" hidden><i data-icon="bolt"></i><span></span><b></b></div>
       <div id="boss-meter" hidden><span></span><div></div></div>
       <div id="message" aria-live="polite" hidden></div>
       <div id="hint" hidden></div>
@@ -121,6 +131,7 @@
           <button class="touch" data-hold="right" aria-label="Rechts"><i data-icon="leftKey"></i></button>
         </div>
         <div>
+          <button class="touch" data-hold="power" aria-label="Speciale kracht" hidden><i data-icon="bolt"></i></button>
           <button class="touch" data-hold="dash" aria-label="Dash"><i data-icon="dash"></i></button>
           <button class="touch" data-hold="jump" aria-label="Springen"><i data-icon="jump"></i></button>
         </div>

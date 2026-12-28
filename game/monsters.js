@@ -28,6 +28,65 @@ function flame(c,x,y,t) {
 function machine(c, b, t) {
   const pulse = Math.sin(t*6);
   switch (b.id) {
+    case 6: // Gongzilla
+      for(const s of [-1,1]) {
+        const x=s*33,y=-8+s*pulse*9;
+        line(c,ink,s*27,18,x,y,9);
+        line(c,'#c46938',s*27,18,x,y,5);
+        box(c,ink,x-8,y-8,17,17,6);
+        box(c,'#e32848',x-6,y-6,13,13,4);
+        block(c,'#ffb867',x-3,y-4,6,2);
+      }
+      for(const [r,color] of [[31,ink],[28,'#b34132'],[25,'#ffc347'],[22,'#89392a'],[19,'#eb7832']]) {
+        box(c,color,-r,-r,r*2+1,r*2+1,Math.floor(r*.6));
+      }
+      for(let i=0;i<12;i++) {
+        const angle=i*Math.PI/6+t*.6;
+        sparkle(c,24*Math.cos(angle),24*Math.sin(angle),'#fff2a1',3);
+      }
+      break;
+    case 7: // Kapitein Krab
+      for(const s of [-1,1]) {
+        for(let i=0;i<3;i++) {
+          const x=s*(23-i*7), y=17+i*3;
+          line(c,ink,x,y-9,x+s*10,y+pulse*5,9);
+          line(c,'#de3541',x,y-9,x+s*10,y+pulse*5,5);
+        }
+        const u=s*35,v=-4+s*pulse*7;
+        box(c,ink,u-12,v-14,25,28,8);
+        box(c,'#ff4838',u-10,v-12,21,23,7);
+        block(c,'#ff9956',u-7,v,15,5);
+        block(c,ink,u-2,v-14,6,14);
+      }
+      box(c,ink,-28,-19,57,38,12);
+      box(c,'#fe5a44',-25,-16,51,32,9);
+      block(c,'#ff9b50',-18,11,37,4);
+      box(c,ink,-22,-31,45,17,6);
+      block(c,ink,-29,-20,59,6);
+      block(c,'#ffce54',-20,-19,41,3);
+      sparkle(c,0,-25,'#fff9e0',4);
+      break;
+    case 8: // Koning Glitch
+      for(let i=-3;i<=3;i++) {
+        const x=i*8, y=18+Math.sin(t*4+i)*4;
+        block(c,ink,x-4,-19,9,Math.round(y+25));
+        block(c,i%2?'#773be5':'#bf52fa',x-2,-18,6,Math.round(y+21));
+        block(c,'#72fff5',x-2,y-3,5,5);
+      }
+      for(let i=-2;i<=2;i++) {
+        const y=i%2?-29:-36;
+        box(c,ink,i*10-6,y,13,-y-9);
+        block(c,'#ffc344',i*10-3,y+3,7,-y-13);
+        block(c,'#fffcae',i*10-2,y+3,3,6);
+      }
+      block(c,'#ff9d45',-23,-21,47,7);
+      box(c,ink,-5,-23,11,11,4);
+      box(c,'#48ffe1',-3,-21,7,7,2);
+      for(let i=0;i<9;i++) {
+        const y=Math.floor((t*37+i*21)%60)-32;
+        block(c,i%3?'#49ffd4':'#ff75ce',i%2?-37:28,y,6+i,2);
+      }
+      break;
     case 0:
       for (const dir of [-1,1]) {
         for(let i=0;i<3;i++) {
@@ -124,7 +183,7 @@ function machine(c, b, t) {
 
 export function monster(c,b,t,reduced=false) {
   if (!b?.hp) return;
-  if (b.targets && b.id===1) {
+  if (b.targets && (b.id===1 || b.id===8 && b.volley%2)) {
     for(const x of b.targets) {
       block(c,'#ff3b5f40',x-10,81,20,203);
       block(c,'#ff304b',x-10,281,20,3);
@@ -136,7 +195,15 @@ export function monster(c,b,t,reduced=false) {
     glow(c,x,y,'#ff3d61',16);
     if (b.id===0) paper(c,x,y);
     else if (b.id===1) parcel(c,x,y,9);
-    else if (b.id===3) {
+    else if(b.id===7) {
+      box(c,ink,x-8,y-8,17,17,6);
+      box(c,'#ff529c',x-6,y-6,13,13,4);
+      block(c,'#fff',x-3,y-5,6,3);
+    } else if(b.id===6) {
+      box(c,ink,x-8,y-8,17,17,6);
+      box(c,'#ffa435',x-6,y-6,13,13,5);
+      box(c,ink,x-3,y-3,7,7,3);
+    } else if (b.id===3 || b.id===8) {
       sparkle(c,x,y,'#ff2967',9);
       sparkle(c,x,y,'#fff386',6);
     } else {

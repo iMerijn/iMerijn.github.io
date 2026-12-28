@@ -1,4 +1,4 @@
-import { levels, skins, worlds, preciseTime } from './data.js';
+import { adventure, worldPages, isFinale, levels, skins, worlds, preciseTime } from './data.js';
 import { STEP } from './motion.js';
 import { Run } from './run.js';
 import { playback } from './guides.js';
@@ -11,7 +11,8 @@ import { Input } from './input.js';
 import { Sound } from './sound.js';
 import { Profile, dayKey, dailyLevels } from './storage.js';
 import { icon, supplyIcons } from './icons.js';
-import { portrait } from './cat.js';
+import { crew, heroes, validHero } from './crew.js';
+import { portrait, showcase } from './cat.js';
 import { celebrate } from './celebration.js';
 import * as panels from './panels.js';
 
@@ -31,11 +32,13 @@ const hud = new Hud(input);
 const view = new View(screen,$('backdrop'));
 const ring = new Ring();
 let match, rush;
+let slot='hero', crewOrigin='home';
 const inMatch = () => mode==='solo'||mode==='duel';
 const active = () => mode==='playing'||mode==='demo';
 
 function setup() {
   supplyIcons();
+  drawPortraits(home);
   // Haal alleen de eerstvolgende achtergrond op als de speler werkelijk
   // naar de startknop gaat. De arena en dagrun hebben een eigen route.
   const play=home.querySelector('[data-action="play"]');
@@ -119,13 +122,25 @@ function hidePanel() {
   panel.replaceChildren();
 }
 
+function drawPortraits(root) {
+  for(const canvas of root.querySelectorAll('[data-hero]')) {
+    portrait(canvas,canvas.dataset.hero,options.skin);
+  }
+}
+
+function showCrew(focus) {
+  show('crew',panels.crewPanel(profile,slot,stored),focus);
+  showcase($('featured'),options,slot==='partner');
+}
+
 function show(name,content,selector) {
   input.reset();
   mode=name;
   panel.dataset.mode=mode;
   panel.innerHTML=content;
-  for(const canvas of panel.querySelectorAll('[data-skin]')) portrait(canvas,Number(canvas.dataset.skin));
-  for(const canvas of panel.querySelectorAll('[data-preview]')) preview(canvas,options.skin);
+  drawPortraits(panel);
+  for(const canvas of panel.querySelectorAll('[data-skin]')) portrait(canvas,'jekko',Number(canvas.dataset.skin));
+  for(const canvas of panel.querySelectorAll('[data-preview]')) preview(canvas,options);
   if(!panel.open) panel.showModal();
   if(!options.reduced) {
     const target=panel.querySelector('.ending,.reward,[data-celebrate]');
@@ -145,7 +160,9 @@ function mainMenu() {
   sound.stop();
   stage.hidden=true;
   home.hidden=false;
-  $('play-label').textContent=profile.completed && profile.completed<levels.length ? 'Verder' : 'Spelen';
+  portrait($('current-hero'),options.hero,options.skin);
+  $('hero-name').textContent=crew[options.hero].name;
+  $('play-label').textContent=profile.completed && profile.completed<adventure.length ? 'Verder' : 'Spelen';
   $('twinkles').style.display=options.reduced?'none':'';
 }
 
@@ -242,8 +259,8 @@ function start(i,demo=false) {
   input.reset();
   transition=sceneTime=elapsed=0;
   const level=rush ? rush.level : levels[i];
-  run=new Run(level,onEvent,rush);
-  view.load(run,options,demo || day || rush ? null : profile.ghost(i));
+  run=new Run(level,onEvent,rush,options.hero);
+  view.load(run,options,demo || day || rush ? null : profile.ghost(i),profile.crowned(run.hero));
   hud.load(run,demo,day);
   view.draw(0,0);
   screen.focus({preventScroll:true});
@@ -259,7 +276,7 @@ function stopDemo() {
   transition=elapsed=0;
   sceneTime=run.t;
   stage.classList.remove('demo');
-  view.load(run,options,day || rush ? null : profile.ghost(run.level.index));
+  view.load(run,options,day || rush ? null : profile.ghost(run.level.index),profile.crowned(run.hero));
   hud.load(run,false,day);
   view.draw(1,sceneTime);
   showPause();
@@ -313,7 +330,9 @@ function answer(index) {
   } else {
     const before=profile.stars;
     const badges=profile.badges();
+    const wasCrowned=profile.crowned(run.hero);
     result=profile.finish(run);
+    result.crown=!wasCrowned && profile.crowned(run.hero);
     result.unlock=skins.find(s=>s.cost>before && s.cost<=profile.stars)?.name;
     result.badge=profile.badges().find((b,i)=>b[2] && !badges[i][2])?.[0];
   }
@@ -325,9 +344,9 @@ function answer(index) {
 function next() {
   if(mode!=='won') return;
   if(rush) return rush.done ? endRush() : start(rush.level.index);
-  if(day ? day.position===2 : run.level.index===levels.length-1) {
+  if(day ? day.position===2 : isFinale(run.level)) {
     sound.play('final');
-    show('victory',panels.victoryPanel(profile,day));
+    show('victory',panels.victoryPanel(profile,day,run.level));
     return;
   }
   if(day) day.position++;
@@ -347,6 +366,13 @@ function retry() {
 }
 
 function back() {
+  if(mode==='crew') {
+    if(crewOrigin==='arena') return command('arena');
+    if(crewOrigin==='levels') return showLevels(page*4);
+    mainMenu();
+    home.querySelector('[data-action="crew"]').focus({preventScroll:true});
+    return;
+  }
   if (inMatch()) {
     sound.stop();
     return show('ring-pause',panels.matchPausePanel(match));
@@ -369,8 +395,8 @@ function focusNext(direction) {
 
 async function copyResult() {
   const total=mode==='victory';
-  const score=total ? day ? day.score : profile.records.reduce((s,r)=>s+(r?.score||0),0) : run.score;
-  const text='Quote Rush · '+(total ? day?'Dagrun '+day.date:'24 quotes gered' :
+  const score=total ? day ? day.score : profile.totalFor(run.level,'score') : run.score;
+  const text='Quote Rush · '+(total ? day?'Dagrun '+day.date:run.level.tour?'Brainrot Tour · 12 quotes gered':'24 quotes gered' :
     'Level '+run.level.number+' in '+preciseTime(run.time)+' · '+run.stars+'/3 sterren')+
     ' · '+panels.points(score)+' punten\nhttps://doetdednssechetnogwel.nl/game/';
   const b=panel.querySelector('[data-action="copy"]');
@@ -389,23 +415,46 @@ async function copyResult() {
 
 function command(action,value) {
   if (action!=='blur' && action!=='focus') sound.unlock();
-  if (['levels','page','world','collection','settings','tab','help','daily','option','skin'].includes(action)) sound.play('click');
+  if (['levels','page','world','collection','settings','tab','help','daily','option','skin','crew','hero','random','seat','tour'].includes(action)) sound.play('click');
   switch(action) {
+    case 'crew':
+      slot=value==='partner'?'partner':'hero';
+      crewOrigin=mode;
+      showCrew();
+      break;
+    case 'seat':
+      slot=value==='partner'?'partner':'hero';
+      showCrew('[data-action="seat"][data-value="'+slot+'"]');
+      break;
+    case 'random':
+    case 'hero': {
+      const pool=heroes.filter(id=>id!==options[slot]);
+      const id=action==='random'?pool[Math.floor(Math.random()*pool.length)]:value;
+      if(mode!=='crew'||!validHero(id)) break;
+      options[slot]=id;
+      save();
+      showCrew(action==='random'?'[data-action="random"]':'[data-action="hero"][data-value="'+id+'"]');
+      break;
+    }
     case 'play': day=null; start(profile.next); break;
+    case 'tour': showLevels(profile.nextTour); break;
     case 'levels': showLevels(run?.level.index ?? profile.next); break;
     case 'start':
       if (mode==='levels' && profile.unlocked(Number(value))) start(Number(value));
       break;
     case 'page':
-    case 'world':
-      page=action==='page' ? (page+Number(value)+6)%6 : Number(value);
+    case 'world': {
+      const pages=worldPages(page);
+      page=action==='page' ? pages[(pages.indexOf(page)+Number(value)+pages.length)%pages.length] : Number(value);
       show('levels',panels.levelPanel(profile,page),'[data-action="'+action+'"][data-value="'+value+'"]');
       break;
+    }
     case 'collection': mainMenu(); showCollection(0); break;
     case 'tab': showCollection(Number(value),'[data-action="tab"][data-value="'+value+'"]'); break;
     case 'skin':
       if(skins[value]?.cost<=profile.stars) {
         options.skin=Number(value);
+        options.hero='jekko';
         save();
         showCollection(1,'[data-action="skin"][data-value="'+value+'"]');
       }

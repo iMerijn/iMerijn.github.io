@@ -1,14 +1,17 @@
+import { crew } from './crew.js';
 import { worlds } from './data.js';
 import { GHOST_FPS } from './run.js';
 import { clamp } from './motion.js';
 import { ink, block, box, line, sparkle } from './pixel.js';
-import { cat } from './cat.js';
+import { drawHero } from './cat.js';
 import { flag, glow, hazard, mailbox, pickup } from './objects.js';
 import { monster } from './monsters.js';
 import { atmosphere, paintTile, skyline, tileLayer } from './scenery.js';
 import { distant } from './ambient.js';
 
 const bursts = {
+  hoop:['#ffbd42',20],portal:['#ff46de',28],warp:['#85ffff',30],bubble:['#b9ffff',22],
+  power:['#fffba8',20],slam:['#ffb937',22],seed:['#b7ff54',4],
   land: ['#eadbfd',4], jump: ['#ffeab7',6], double: ['#b2ffff',14], dash: ['#76ffff',13],
   wind: ['#6be8ff',9], spring: ['#58ffc9',17], quote: ['#ffd23e',24], gem: ['#54eeff',18],
   coffee: ['#ffcc7b',12], spark: ['#ffdd65',4], flag: ['#54ffc0',16], heal: ['#ff5876',10],
@@ -51,7 +54,8 @@ export class View {
     }
   }
 
-  load(run, options, ghost) {
+  load(run, options, ghost, crowned=false) {
+    this.crowned=crowned;
     this.run = run;
     this.theme = worlds[run.level.world];
     this.options = options;
@@ -67,8 +71,9 @@ export class View {
   }
 
   event(type,x,y,value) {
-    if (type==='respawn') this.cam = Math.max(0,x-this.w*.32);
+    if (type==='respawn' || type==='warp') this.cam = Math.max(0,x-this.w*.32);
     if (this.options.reduced) return;
+    if(type==='slam') this.fx.push({x,y,vx:0,vy:0,life:.36,max:.36,ring:true});
     if (type==='hurt' || type==='strike') this.shake = .17;
     if (type==='defeat') this.shake = .28;
     if (!bursts[type]) return;
@@ -85,7 +90,7 @@ export class View {
     // vonken in een fractie van een seconde worden opgepakt.
     const combo=type==='spark' && value===5 && !this.fx.some(f=>f.combo);
     const text=combo?'Combo +30':type==='quote'?'+300':typeof value==='string'?value:null;
-    if(text) this.fx.push({x,y:y-18,vx:0,vy:-42,life:.66,max:.66,color,text,combo});
+    if(text && type!=='power') this.fx.push({x,y:y-18,vx:0,vy:-42,life:.66,max:.66,color,text,combo});
   }
 
   effects(c,dt) {
@@ -94,7 +99,13 @@ export class View {
       f.x+=f.vx*dt;
       f.y+=f.vy*dt;
       c.globalAlpha = Math.min(1,f.life/f.max*2);
-      if (f.text) {
+      if(f.ring) {
+        const radius=114*(1-(f.life/f.max)**2);
+        for(let i=0;i<96;i++) {
+          const a=i/48*Math.PI;
+          block(c,i%3?'#ffbf3b':'#fffee0',f.x+radius*Math.cos(a),f.y+radius*Math.sin(a),5,4);
+        }
+      } else if (f.text) {
         c.textAlign='center';
         c.font='bold 14px Pixel, monospace';
         c.lineWidth=3;
@@ -111,14 +122,14 @@ export class View {
   }
 
   drawPlayer(c,p,t,dt) {
-    const {skin,reduced,ghost} = this.options;
+    const {reduced,ghost} = this.options;
     if (this.ghost && ghost) {
       const n = Math.floor(this.run.t*GHOST_FPS)*3;
       const [x,y,a] = this.ghost.slice(n,n+3);
       if (a && Math.abs(x-p.x)>13) {
         c.globalAlpha = .35;
-        cat(c,{ x,y,dir:Math.sign(a),dash:Math.abs(a)===3,ground:Math.abs(a)<3,
-          vx:Math.abs(a)===2?181:0,gait:t*21,vy:1 },skin,t);
+        drawHero(c,{ x,y,dir:Math.sign(a),dash:Math.abs(a)===3,ground:Math.abs(a)<3,
+          vx:Math.abs(a)===2?181:0,gait:t*21,vy:1 },this.options,t);
         c.globalAlpha = 1;
         sparkle(c,x,y-50,'#ceffff',3);
       }
@@ -132,13 +143,13 @@ export class View {
       this.past = this.past.filter(s=>(s.life-=dt)>0);
       for(const s of this.past) {
         c.globalAlpha = s.life*2;
-        cat(c,s,skin,t);
+        drawHero(c,s,this.options,t);
       }
       c.globalAlpha = 1;
       if(p.dash) {
         for(let i=0;i<5;i++) {
           const y=p.y-5-i*7;
-          line(c,i%2 ? '#f5ffff':'#74fbff',p.x-p.dir*10,y,p.x-p.dir*(48+Math.sin(t*23+i)*24),y,2);
+          line(c,i%2 ? '#f5ffff':crew[this.options.hero].color,p.x-p.dir*10,y,p.x-p.dir*(48+Math.sin(t*23+i)*24),y,2);
         }
       }
     }
@@ -149,7 +160,38 @@ export class View {
         block(c,'#c7ffff',p.x+28*Math.cos(a),p.y-21+28*Math.sin(a),2,2);
       }
     }
-    cat(c,p,skin,t,reduced);
+    const power=this.run.power;
+    if(power) {
+      for(const seed of power.seeds) {
+        box(c,ink,seed.x-5,seed.y-5,11,11,4);
+        box(c,'#d7ff32',seed.x-3,seed.y-3,7,7,2);
+        block(c,'#fff',seed.x,seed.y-2,2,2);
+      }
+      if(power.active) {
+        const color=crew[this.run.hero].color;
+        glow(c,p.x,p.y-21,color,38);
+        if(power.id==='tralalero') {
+          for(let i=0;i<18;i++) {
+            const x=p.x+(15-i*3)*p.dir, y=p.y+Math.sin(i*.6+t*12)*2;
+            block(c,'#178bfa',x,y,4,8);
+            block(c,i%2?color:'#e4ffff',x,y,4,4);
+          }
+        }
+        if(!reduced) for(let j=0;j<7;j++) {
+          const a=j*6.28/7+t*4, r=power.magnet?44+16*Math.sin(a+t):30;
+          sparkle(c,p.x+r*Math.cos(a),p.y-21+r*Math.sin(a),color,2);
+        }
+      }
+    }
+    const swing=power?.id==='tung' && power.active && power.next>.4;
+    drawHero(c,swing?{...p,swing}:p,this.options,t);
+    if(this.crowned) {
+      const x=p.x, y=p.y-54-(reduced?0:Math.sin(t*5));
+      box(c,ink,x-8,y-4,17,10);
+      block(c,'#ffb031',x-6,y,13,4);
+      for(const u of [-5,0,5]) block(c,'#fff387',x+u-1,y-2,3,4);
+      block(c,'#e64268',x-1,y+1,3,2);
+    }
     if (!p.ground && p.jumps > 0 && !p.dash) {
       block(c,ink,p.x-6,p.y+4,13,4);
       block(c,'#54ffdf',p.x-5,p.y+5,11,2);
@@ -179,7 +221,9 @@ export class View {
     if (this.shake) c.translate(Math.round((Math.random()-.5)*this.shake*27),Math.round((Math.random()-.5)*this.shake*22));
     if (!reduced) distant(c,level,w,this.raised+this.lift*.36,cam,t);
     c.globalAlpha = this.theme.floor==='rock' ? .61 : .71;
-    for(let i=-(Math.floor(cam*.28)%this.mid.width);i<w;i+=this.mid.width) c.drawImage(this.mid,i,top+172);
+    if(this.mid) {
+      for(let i=-(Math.floor(cam*.28)%this.mid.width);i<w;i+=this.mid.width) c.drawImage(this.mid,i,top+172);
+    }
     c.globalAlpha=1;
     if (!reduced) atmosphere(c,level.world,w,h,cam,t);
     c.translate(-cam,top);
@@ -191,7 +235,11 @@ export class View {
     for(const f of map.flags) if(visible(f.x)) flag(c,f,t);
     if(visible(map.finish)) mailbox(c,map.finish,284,t,this.run.parts===2 && !boss?.hp);
     for(const item of map.items) if(!item.taken && visible(item.x)) pickup(c,item,t,reduced);
-    for(const obj of map.hazards) if(!obj.dead && visible(obj.x)) hazard(c,obj,this.run.t);
+    for(const obj of map.hazards) {
+      if(obj.dead) continue;
+      if(visible(obj.x)) hazard(c,obj,this.run.t);
+      if(obj.exit && visible(obj.exit.x)) hazard(c,{...obj.exit,kind:'exit'},this.run.t);
+    }
     if(boss && visible(boss.x,95)) monster(c,boss,this.run.t,reduced);
     this.drawPlayer(c,p,t,dt);
     this.effects(c,dt);

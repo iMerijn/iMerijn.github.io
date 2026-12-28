@@ -1,13 +1,13 @@
-import { levels } from './data.js';
+import { adventure } from './data.js';
 import { questions } from './match.js';
 
 // Elke baas krijgt een van de vier wereldquotes of twee eigen bonusvragen.
 // Daardoor zit er nooit twee keer dezelfde vraag in een serie.
 export class Rush {
   constructor(random=Math.random) {
-    this.rounds=levels.filter(l=>l.boss).map(l=>{
+    this.rounds=adventure.filter(l=>l.boss).map(l=>{
       const choice=Math.floor(random()*6);
-      const index=choice<4 ? l.world*4+choice : levels.length+l.world*2+choice-4;
+      const index=choice<4 ? l.world*4+choice : adventure.length+l.world*2+choice-4;
       const q=questions[index];
       return {...l,...q,a:q.lead,b:''};
     });

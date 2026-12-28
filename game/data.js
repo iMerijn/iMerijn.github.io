@@ -18,6 +18,16 @@ export const worlds = [
   { id: 'lancering', name: 'Lanceerbasis', boss: 'Error 500', color: '#ff834f', sky: '#512d62',
     top: '#ffe2bb', side: '#7c5170', deep: '#251837', light: '#ff663d', floor: 'space',
     intro: 'Het internet is bijna gered. Nog één lancering en de DNSSEC doet het weer.' },
+
+  { id: 'markt', name: 'De nachtmarkt', boss: 'Gongzilla', color: '#ffc45c', sky: '#382464',
+    top: '#ffd084', side: '#a44a4d', deep: '#311736', light: '#ff8b38', floor: 'market',
+    intro: 'Gongzilla heeft de markt gewekt. Volg de lampionnen en spring door de vuurringen!' },
+  { id: 'rif', name: 'Het Ruisrif', boss: 'Kapitein Krab', color: '#65f5ff', sky: '#2987c7',
+    top: '#fff2ad', side: '#258995', deep: '#123d62', light: '#48e8ca', floor: 'reef',
+    intro: 'De krabben hebben de post gekaapt. Laat de bubbels je over de branding tillen.' },
+  { id: 'glitch', name: 'Het Glitchpaleis', boss: 'Koning Glitch', color: '#f399ff', sky: '#351559',
+    top: '#f6caff', side: '#834fc0', deep: '#300f5c', light: '#fd5ae7', floor: 'crystal',
+    intro: 'De laatste quotes verdwijnen in de storing. Spring door portalen en herstel het paleis.' },
 ];
 
 // De twee helften komen vrij in het level. Het woord tussen de laatste twee
@@ -53,16 +63,41 @@ const scripts = [
   ['Buiten de dampkring', 'Staan we liive| to |convert|?', 'launch', 'connect'],
   ['Geen weg terug', 'We moeten momentum behouden| zodat we niet de |window| verliezen', 'deadline', 'focus'],
   ['De lancering', "Houston...| We've got a |go|", 'problem', 'quote'],
+
+  ['Lichtjes aan', 'goedemorgen| tech-|wizards|!', 'reuzen', 'helden'],
+  ['Kraampjeskoorts', 'Ik begin hier te tweaken| zoveel |honger| heb ik', 'werk', 'stress'],
+  ['Spitsuur', 'Kunnen je stagairs lunch| en diner niet |betalen|?', 'halen', 'bestellen'],
+  ['De laatste gong', 'Als het jankt,| wordt je later |bedankt|', 'gebeld', 'beloond'],
+
+  ['Schuimkoppen', 'Voordat een| Dijk |overstroomt|...', 'breekt', 'lekt'],
+  ['Zee van tijd', 'Hoe gaat die CDON omzet| toch opeens zo |hard|?', 'goed', 'snel'],
+  ['Vliegende vissen', 'morning mr| Valentino |Rossi|!', 'Ravioli', 'Rosso'],
+  ['Schaargevaar', 'Kan ik net zo goed een hond nemen,| die is nog |loyaler| ook', 'sneller', 'goedkoper'],
+
+  ['In de lus', 'Dicode haalt het| maximale uit |internet|.', 'data', 'techniek'],
+  ['Pixelstorm', 'Ik behandel mijn leerlingen straks| als een soort |marketplace|', 'algoritme', 'testgroep'],
+  ['Kortsluiting', 'Soms als ze hun mond open trekken,| kunnen ze hem beter |dicht| houden', 'open', 'stil'],
+  ['De laatste glitch', 'vooral als we dingen gaan| coden-releasen-shippen. Dat moet in |control| zijn', 'orde', 'balans'],
 ];
 
+// De eerste 24 nummers blijven de sleutels van het originele avontuur en de dagrun.
+export const TOUR_START=24;
 export const levels = scripts.map(([title, script, ...decoys], index) => {
   const [a, b, answer, tail] = script.split('|');
   const world = Math.floor(index / 4);
   return {
-    index, world, title, boss: index % 4 === 3, number: (world + 1) + '-' + (index % 4 + 1),
+    index, world, title, boss: index % 4 === 3, tour:index>=TOUR_START,
+    number: (index>=TOUR_START?'T'+(world-TOUR_START/4+1):world+1) + '-' + (index % 4 + 1),
     a, b, tail, answer, decoys, quote: a + b + answer + tail,
   };
 });
+
+export const adventure=levels.slice(0,TOUR_START);
+export const tour=levels.slice(TOUR_START);
+
+export const chapter = level => level.tour ? tour : adventure;
+export const isFinale = level => level.index===chapter(level).at(-1).index;
+export const worldPages = page => Array.from(new Set(chapter(levels[page*4]).map(l=>l.world)));
 
 export const skins = [
   { name: 'Jekko', cost: 0, fur: '#ffa434', shade: '#dd5520', shirt: '#66ceff', tie: '#ff2546', phone: '#22edec' },
