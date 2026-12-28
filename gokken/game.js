@@ -70,6 +70,10 @@ piles($('left'))
 piles($('right'))
 new ResizeObserver(()=>scenery($('sky'))).observe($('sky'))
 document.querySelectorAll('.fan').forEach((fan,i)=>fan.append(...(i?[38,13]:[51,0]).map(card)))
+const shoe=card(null)
+shoe.id='shoe'
+shoe.setAttribute('aria-hidden','true')
+$('play').prepend(shoe)
 
 let mode='solo', me='solo', table, state, link, roomCode, timer
 const online=()=>mode==='host'||mode==='guest'
@@ -85,13 +89,14 @@ function solo() {
 
 function sync() {
     clearTimeout(timer)
-    const snapshot=table.snapshot()
+    // Keep the previous hands intact when the local table draws another card.
+    const snapshot=structuredClone(table.snapshot())
     link?.send({state:snapshot})
-    render(snapshot)
+    const dealTime=render(snapshot)
     if(snapshot.phase==='dealer') timer=setTimeout(()=>{
         table.dealerStep()
         sync()
-    },800)
+    },Math.max(800,dealTime+300))
 }
 
 function act(action,amount) {
@@ -168,21 +173,28 @@ function betting(p) {
     }
 }
 
-function hand(name,cards,active,previous=[],extra='') {
+function hand(moves,name,cards,active,previous=[],extra='') {
     const title=el('div','','caption')
-    title.append(el('span',name),el('b',score(cards)))
+    const points=el('b',score(cards))
+    title.append(el('span',name),points)
     const row=el('div','','cards')
     const count=cards.length
     const width=main.clientWidth
-    const seats=cards===state.dealer?1:state.players.length
-    const available=Math.min(width*.92/seats,seats===1?460:270)
+    const house=cards===state.dealer
+    const seats=house?1:state.players.length
+    // Leave room for the deck next to the dealer, including on narrow screens.
+    const available=house?Math.min(width*.53,Math.max(640,main.clientHeight)*.5,460)
+        :Math.min(width*.92/seats,seats===1?460:270)
     const size=Math.min(width*(seats>2 && width<=760 ? .105 : .16),Math.max(640,main.clientHeight)*.1,130)
     const step=Math.min(.91,(available/size-1)/Math.max(count-1,1))
     row.style.setProperty('--overlap',(Math.max(.32,step)-1)+'em')
     if(1+(count-1)*.32>available/size) row.style.fontSize=available/(1+.32*(count-1))+'px'
     cards.forEach((value,i)=>{
         const node=card(value)
-        if(previous[i]!==value) node.classList.add('new')
+        if(previous[i]!==value) moves.push({
+            node,i,points,flip:previous[i]===null,
+            before:score(previous),total:score(cards.slice(0,i+1))
+        })
         row.append(node)
     })
     const group=el('div','','hand'+(active?' current':''))
@@ -191,18 +203,69 @@ function hand(name,cards,active,previous=[],extra='') {
     return group
 }
 
+function animateCards(moves,opening) {
+    if(!moves.length || matchMedia('(prefers-reduced-motion: reduce)').matches) return 0
+    // Two passes around the table, with the dealer last on each pass.
+    if(opening) moves.sort((a,b)=>a.i-b.i)
+    const duration=360
+    const gap=opening?Math.min(170,1080/Math.max(1,moves.length-1)):230
+    const start=shoe.getBoundingClientRect()
+    const size=shoe.offsetWidth
+    const targets=moves.map(({node})=>node.getBoundingClientRect())
+    const controls=$('controls'),status=$('status')
+    const message=status.textContent,quip=$('quip').textContent
+    controls.inert=true
+    status.textContent=opening?'Kaarten delen…':''
+    if(opening) $('quip').textContent='Daar gaan we!'
+    moves.forEach(({node,flip,points,before,total},index)=>{
+        const end=targets[index]
+        const x=start.left+start.width/2-end.left-end.width/2
+        const y=start.top+start.height/2-end.top-end.height/2
+        const timing={delay:index*gap,duration,fill:'backwards'}
+        const closed=node.classList.contains('back')
+        const from=flip?'':`translate(${x}px,${y}px) rotate(-12deg) scale(${size/end.width})`
+        const arc=flip?'scale(1.08)':`translate(${x*.25}px,${y*.25-18}px) rotate(5deg) scale(1.04)`
+        if(!closed) {
+            const cover=card(null)
+            cover.setAttribute('aria-hidden','true')
+            node.prepend(cover)
+            cover.animate([{opacity:1},{opacity:1,offset:.49},{opacity:0,offset:.5},{opacity:0}],{...timing,fill:'both'})
+        }
+        points.textContent=before || '–'
+        const flight=node.animate([
+            {transform:from+(closed?'':' rotateY(180deg)'),zIndex:2,easing:'cubic-bezier(.25,.4,.65,.8)'},
+            {transform:arc+(closed?'':' rotateY(90deg)'),zIndex:2,easing:'ease-out'},
+            {transform:'none',zIndex:2}
+        ],timing)
+        flight.onfinish=()=>{
+            if(!node.isConnected || $('play').hidden) return
+            node.querySelector('.back')?.remove()
+            points.textContent=total
+            if(index===moves.length-1) {
+                controls.inert=false
+                status.textContent=message
+                if(opening) $('quip').textContent=quip
+            }
+        }
+    })
+    return duration+gap*(moves.length-1)
+}
+
 function play(p,previous) {
     const {turn,phase,players,dealer}=state
     const local=mode==='local'
     const done=phase==='done'
     const mine=turn===p.id
     const controls=$('controls')
-    $('house').replaceChildren(...hand('Dealer',dealer,false,previous?.dealer).children)
+    if(previous===state && controls.inert) $('quip').textContent=phrase(p)
+    const moves=[]
     $('hands').replaceChildren(...players.map(other=>{
         const extra=done && players.length>1 ?other.result[0]+' '+delta(other.result[1]):'Inzet '+other.bet+(other.stood?' · Pas':'')
-        return hand(other===p&&!local?'Jij':other.name,other.cards,other.id===turn,
+        return hand(moves,other===p&&!local?'Jij':other.name,other.cards,other.id===turn,
             previous?.players.find(old=>old.id===other.id)?.cards,extra)
     }))
+    $('house').replaceChildren(...hand(moves,'Dealer',dealer,false,previous?.dealer).children)
+    controls.inert=false
     controls.replaceChildren()
     if(done) {
         const [result,win]=p.result
@@ -225,6 +288,7 @@ function play(p,previous) {
             controls.append(button('Kaart','gold',()=>act('hit')),button('Pas','violet',()=>act('stand')),double)
         } else controls.append(el('span','Even wachten…'))
     }
+    return animateCards(moves,previous?.phase==='bet')
 }
 function celebrate() {
     if(matchMedia('(prefers-reduced-motion: reduce)').matches) return
@@ -278,7 +342,7 @@ function render(snapshot) {
     brain($('brain'),shocked)
     $('quip').textContent=phrase(p)
     if(bettingNow) betting(p)
-    else play(p,previous)
+    else return play(p,previous)
 }
 window.addEventListener('resize',()=>{if(state?.phase!=='bet') play(current(),state)})
 
