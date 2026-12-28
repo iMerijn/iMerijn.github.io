@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="2160" height="900" viewBox="0 0 2160 900">
+  <defs>
+    <linearGradient id="sky" x2="0" y2="1">
+      <stop stop-color="#159de9"/>
+      <stop offset=".25" stop-color="#59cef9"/>
+      <stop offset=".44" stop-color="#c5f3fc"/>
+      <stop offset=".6" stop-color="#e6fdff"/>
+      <stop offset="1" stop-color="#acf19d"/>
+    </linearGradient>
+    <radialGradient id="sun">
+      <stop stop-color="#fff4b0" stop-opacity=".85"/>
+      <stop offset="1" stop-color="#fffcc2" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="white" x2="0" y2="1">
+      <stop offset=".25" stop-color="white"/>
+      <stop offset="1" stop-color="#b6e4fc"/>
+    </linearGradient>
+    <linearGradient id="hill" x2="0" y2="1">
+      <stop stop-color="#79d9cc"/>
+      <stop offset=".61" stop-color="#c7f0f3"/>
+    </linearGradient>
+    <g id="cloud">
+      <path d="M0 81Q6 63 36 61Q41 29 78 39C95-16 182-8 193 40Q234 23 244 60Q286 56 293 81Z" fill="url(#white)"/>
+      <path d="M54 81Q63 69 83 68Q97 40 122 58C149 23 206 42 209 75L252 81Z" fill="white" opacity=".54"/>
+      <path d="M-25 85H310" stroke="#fff" opacity=".75" stroke-linecap="round" stroke-width="4"/>
+    </g>
+    <path id="bird" d="M0 0Q11-2 17 10Q19-5 33-9Q22 1 19 15L15 16Q12 7 0 0" fill="#227384"/>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h2160v900H0z"/>
+  <circle cx="850" cy="106" r="258" fill="url(#sun)" opacity=".51"/>
+  <g opacity=".95">
+    <use href="#cloud" x="90" y="215"/>
+    <use href="#cloud" transform="translate(392 15) scale(1.05)"/>
+    <use href="#cloud" transform="translate(645 88) scale(.71)"/>
+    <use href="#cloud" transform="translate(729 170) scale(.76)"/>
+    <use href="#cloud" transform="translate(1240 53) scale(.86)"/>
+    <use href="#cloud" transform="translate(1422 172) scale(1.52)"/>
+    <use href="#cloud" transform="translate(1845 64) scale(.93)"/>
+    <use href="#cloud" transform="translate(1051 222) scale(.44)"/>
+    <use href="#cloud" transform="translate(1158 182) scale(.78)"/>
+  </g>
+  <g opacity=".72">
+    <use href="#bird" transform="translate(810 55) scale(.61) rotate(15)"/>
+    <use href="#bird" transform="translate(842 72) scale(.43) rotate(-8)"/>
+    <use href="#bird" transform="translate(1206 134) scale(.46) rotate(13)"/>
+    <use href="#bird" transform="translate(1232 121) scale(.63)"/>
+  </g>
+  <path fill="#ade3f1" d="M0 337Q250 217 441 308T891 312Q972 263 1043 322Q1123 252 1266 335Q1559 174 1804 311L2160 234V480H0Z"/>
+  <path fill="url(#hill)" d="M0 373Q137 264 335 348T703 330Q871 262 989 335Q1072 291 1166 342Q1297 242 1475 343Q1582 317 1700 352Q1875 317 2160 326V531H0Z"/>
+  <path fill="#7ccf7e" d="M0 378Q350 325 653 380T1189 393T1750 360T2160 389V900H0Z"/>
+</svg>

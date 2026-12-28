@@ -10,7 +10,7 @@
   font-display: swap;
 }
 :root {
-  --ink: #112c54;
+  --ink: #103b33;
   --edge: clamp(14px, 2.7vmin, 32px);
   --size: clamp(43px, 6.45vmin, 63px);
 }
@@ -37,7 +37,7 @@ body {
   inset: 0;
   width: 100%;
   height: 100%;
-  background: linear-gradient(#14a9ff, #75dfff 27%, #dbffff 44%, #a7f393 60%);
+  background: #49c3fe url(./sky.svg) center top / max(100%, 240dvh) 100dvh no-repeat;
   touch-action: none;
 }
 header {
@@ -100,7 +100,7 @@ a svg,
   border: 3px solid var(--ink);
   border-radius: 29%;
   box-shadow:
-    inset 0 -4px #c5eeff,
+    inset 0 -4px #d7ecc9,
     0 4px var(--ink),
     0 6px 0 #014d8f44;
 }
@@ -113,10 +113,10 @@ a svg,
   font: 400 clamp(18px, 3vmin, 30px) Lilita;
   padding: 0 0.73em;
   color: white;
-  background: #143763;
+  background: #153e35;
   border-radius: calc(var(--size) * 0.29);
   box-shadow:
-    inset 0 3px #255082,
+    inset 0 3px #2b6453,
     0 3px var(--ink);
   pointer-events: none;
 }
@@ -138,16 +138,22 @@ main {
 h1 {
   position: absolute;
   margin: 0;
-  top: 6%;
+  top: 2.3%;
   left: 50%;
-  width: min(82vw, 72dvh);
-  transform: translateX(-50%) rotate(-4deg);
+  width: min(90vw, 60dvh);
+  transform: translateX(-50%);
   filter: drop-shadow(0 0.75vmin #00499944);
   font:
     400 1em Lilita,
     sans-serif;
 }
+#brand {
+  display: block;
+  width: 33.5%;
+  margin: 0 auto -2%;
+}
 h1 svg {
+  transform: rotate(-3deg);
   display: block;
   width: 100%;
   overflow: visible;
@@ -170,7 +176,7 @@ h1 svg {
     inset 0 -0.13em #ff9410,
     0 0.14em var(--ink),
     0 0.25em #06482f4a;
-  color: #142c51;
+  color: #153a31;
   font:
     400 clamp(30px, min(7.5vw, 5.6dvh), 68px)/1 Lilita,
     sans-serif;
@@ -263,7 +269,7 @@ kbd {
   transform: translateX(-50%);
   padding: 0.38em 0.8em;
   border-radius: 0.72em;
-  background: #112c54eb;
+  background: #103b33eb;
   color: white;
   font: 400 clamp(18px, 3.8vmin, 38px) Lilita;
   white-space: nowrap;
@@ -331,7 +337,7 @@ dialog .primary {
 }
 #score {
   display: block;
-  color: #1467bf;
+  color: #638c1c;
   margin: 0.28em auto;
 }
 @media (pointer: coarse), (max-width: 560px) {
@@ -347,8 +353,8 @@ dialog .primary {
 }
 @media (max-aspect-ratio: 1/1) {
   h1 {
-    width: min(94vw, 64dvh);
-    top: max(12%, 75px);
+    width: min(92vw, 45dvh);
+    top: max(9%, 62px);
   }
   #startbox {
     bottom: max(6%, env(safe-area-inset-bottom));
@@ -372,7 +378,7 @@ dialog .primary {
     font-size: 6.7dvh;
   }
   h1 {
-    top: 4%;
+    top: 2.3%;
   }
   #cue {
     top: 25%;
@@ -390,5 +396,188 @@ dialog .primary {
   }
   .controls {
     font-size: 13px;
+  }
+}
+
+#danger {
+  position: fixed;
+  top: var(--edge);
+  left: 50%;
+  transform: translateX(-50%);
+  overflow: hidden;
+  padding: 0.45em 1.05em 0.6em;
+  background: #b93314;
+  color: white;
+  font: 400 clamp(18px, 3.2vmin, 32px) Lilita;
+  border: 0.15em solid #fff9d6;
+  border-radius: 0.72em;
+  box-shadow: 0 3px #822912;
+  pointer-events: none;
+}
+#clock {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 0.2em;
+  background: #ffe21e;
+  transform-origin: left;
+}
+@media (max-width: 760px) {
+  #danger {
+    top: calc(var(--size) + 52px);
+  }
+  #danger:not([hidden]) + #cue {
+    top: calc(var(--size) + 105px);
+  }
+}
+
+#park.play {
+  background-position: center -15dvh;
+}
+
+#panel.finish {
+  position: fixed;
+  margin: auto auto max(3.2dvh, env(safe-area-inset-bottom)) auto;
+  width: min(92vw, 460px);
+  padding: clamp(12px, 2.1dvh, 23px) clamp(18px, 3.8vw, 40px);
+  max-height: 46dvh;
+  border-width: 4px;
+  border-radius: 26px;
+  box-shadow:
+    0 6px var(--ink),
+    0 8px 26px #0e3e1a63;
+}
+#panel.finish::backdrop {
+  backdrop-filter: none;
+  background: linear-gradient(transparent 37%, #00342766 100%);
+}
+.finish h2 {
+  font-size: clamp(26px, 4.6dvh, 45px);
+}
+.finish #score {
+  font-size: clamp(28px, 5.1dvh, 52px);
+  margin: 0.1em 0;
+}
+#summary {
+  font-size: clamp(15px, 2.35dvh, 21px);
+}
+#reason {
+  margin: 0.3em auto;
+  font-size: clamp(14px, 2.1dvh, 18px);
+}
+#panel.finish .primary {
+  font-size: clamp(22px, 3.4dvh, 33px);
+  margin: 1.55dvh auto 0.55em;
+  padding: 0.35em;
+}
+#panel.finish #home {
+  margin: 0 auto;
+  font-size: clamp(14px, 2.25dvh, 19px);
+}
+@media (max-height: 590px) and (min-aspect-ratio: 6/5) {
+  #panel.finish {
+    margin: auto 3vw auto auto;
+    width: 42vw;
+    padding: 12px;
+    max-height: 92dvh;
+  }
+  #panel.finish #reason {
+    font-size: 14px;
+  }
+}
+
+@media (max-height: 560px) and (min-aspect-ratio: 6/5) {
+  #panel:not(.finish) {
+    padding: 14px 18px;
+    width: min(94vw, 730px);
+    font-size: 15px;
+  }
+  #panel:not(.finish) h2 {
+    font-size: 28px;
+  }
+  #panel:not(.finish) .primary {
+    width: auto;
+    display: inline-flex;
+    font-size: 23px;
+    margin: 9px auto;
+    padding: 0.35em 1.2em;
+  }
+  #panel:not(.finish) #home {
+    display: inline-flex;
+    margin: 0 0 0 1em;
+  }
+  #guide p {
+    margin: 0.44em 0;
+    justify-content: center;
+  }
+  #guide .row {
+    display: inline-flex;
+    gap: 0.45em;
+    font-size: 14px;
+    margin: 0.2em 0.36em;
+  }
+  #guide .row b {
+    min-width: 2.7em;
+    padding: 3px;
+  }
+  #danger {
+    top: 10px;
+    font-size: 16px;
+  }
+  #danger:not([hidden]) + #cue {
+    top: 53px;
+  }
+  #cue {
+    top: 12px;
+  }
+}
+@media (max-width: 375px) and (max-height: 680px) {
+  h1 {
+    top: 62px;
+    width: min(90vw, 44dvh);
+  }
+  #panel {
+    padding: 14px;
+  }
+  #panel .primary {
+    margin-top: 12px;
+  }
+  #panel p {
+    margin: 0.7em 0;
+  }
+  #panel #home {
+    margin-top: 14px;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  #park {
+    transition: background-position 0.42s ease-in-out;
+  }
+}
+
+#start {
+  font-size: clamp(23px, min(7.25vw, 5.32dvh), 62px);
+  padding: 0.32em 0.85em 0.42em;
+  white-space: nowrap;
+}
+
+@media (min-width: 560px) and (max-aspect-ratio: 1/1) {
+  h1 {
+    top: 4.7%;
+    width: min(90vw, 53dvh);
+  }
+}
+@media (max-height: 360px) {
+  #panel:not(.finish) {
+    padding: 8px;
+    font-size: 14px;
+  }
+  #guide p {
+    margin: 0.31em 0;
+  }
+  #guide .row {
+    font-size: 13px;
+    margin: 0 0.2em;
   }
 }
