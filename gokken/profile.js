@@ -2,6 +2,7 @@ import {hands,score,rank,blackjack,totalBet,variants} from './table.js'
 import {today,tour,places,bosses,seeded,modes} from './challenges.js'
 import {leaders} from './competition.js'
 import {lines} from './quips.js'
+import {lessons,lessonStep,validTrail} from './training.js'
 
 export const quotes=Object.values(lines).flat()
 const ranks=['Rookie','Fichestapelaar','Kaartkenner','Pixelbaas','Aas in de mouw','Tafeltopper','Aura-expert','Sigma','Robotfluisteraar','Legende']
@@ -102,7 +103,7 @@ export function trackRewards(profile,action) {
 
 export function freshProfile(date=today()) {
     return {
-        version:1,xp:0,stars:tour.map(()=>0),album:[],history:[],
+        version:1,xp:0,stars:tour.map(()=>0),lessons:[],album:[],history:[],
         stats:{rounds:0,wins:0,ties:0,losses:0,streak:0,bestStreak:0,blackjacks:0,
             busts:0,doubles:0,splits:0,twins:0,fives:0,long21:0,sixSeven:0,
             missions:0,dailies:0,cups:0,duels:0,bestProfit:0},
@@ -165,7 +166,12 @@ export function collect(p,text) {
 }
 
 export function recordRound(profile,state,p,run,date=today()) {
-    if(state.phase!=='done' || !p.result || run.kind==='practice') return null
+    if(state.phase!=='done' || !p.result) return null
+    if(run.kind==='practice') {
+        if(lessons[run.lesson] && lessonStep(run.lesson,p)?.complete &&
+            !profile.lessons.includes(run.lesson)) profile.lessons.push(run.lesson)
+        return null
+    }
     checkDate(profile,date)
     const st=profile.stats,net=p.result[1],parts=hands(p)
     const natural=!p.split && blackjack(p.cards)
@@ -223,6 +229,7 @@ export function recordRound(profile,state,p,run,date=today()) {
     profile.history.unshift({
         date,kind:run.kind,variant:state.rules.variant,round:state.round,bet:totalBet(p),
         dealer:state.dealer.slice(),net,label:p.result[0],
+        ...(validTrail(p.trail,state.dealer,parts)?{trail:structuredClone(p.trail)}:{}),
         hands:parts.map(h=>({cards:h.cards.slice(),net:h.result[1],bet:h.bet,double:!!h.doubled,fold:!!h.surrendered}))
     })
     profile.history.length=Math.min(30,profile.history.length)
@@ -257,8 +264,11 @@ export function readProfile(data) {
         out[key][field]=n
     }
     out.stars=data.stars.slice()
-    out.history=data.history.map(({date,kind,variant,round,bet,dealer,net,label,hands})=>({
+    if(Array.isArray(data.lessons)) out.lessons=[...new Set(data.lessons.filter(n=>int(n,lessons.length-1)))]
+    out.history=data.history.map(({date,kind,variant,round,bet,dealer,net,label,hands,trail})=>({
         date,kind,variant,round,bet,dealer:dealer.slice(),net,label,
+        ...(validTrail(trail,dealer,hands)?{trail:{start:trail.start.slice(),moves:trail.moves.map(
+            ({action,hand,drawn})=>({action,hand,drawn:drawn.slice()}))}}:{}),
         hands:hands.map(h=>({cards:h.cards.slice(),net:h.net,bet:h.bet,double:h.double===true,fold:h.fold===true}))
     }))
     out.album=[...new Set(data.album.filter(text=>quotes.includes(text)))]

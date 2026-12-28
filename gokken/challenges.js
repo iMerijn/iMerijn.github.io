@@ -1,4 +1,5 @@
 import {Table,player,shuffle,score,points,hands,value} from './table.js'
+import {practiceDeck} from './training.js'
 
 export const places=[
     {name:'Palm Plaza',theme:'vegas'},
@@ -140,7 +141,11 @@ export function specialTable(run) {
         case 'practice':
             t.rules.noFold=false
             t.rules.variant=run.variant
-            t.deckFor=()=>openingDeck(run.opening,seeded(run.key))
+            if(run.powers) {
+                t.rules.powers=true
+                p.shield=p.swap=true
+            }
+            t.deckFor=()=>run.order?practiceDeck(run.order,seeded(run.key)):openingDeck(run.opening,seeded(run.key))
             break
         default:throw Error('Onbekende spelstand')
     }

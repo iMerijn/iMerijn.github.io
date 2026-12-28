@@ -2,7 +2,8 @@ import {backs,themes,badges,earned,level,missions,quotes,tourCount,starCount,unl
 import {balance,backup,parseBackup,resume} from './storage.js'
 import {scenery} from './art.js'
 import {modes} from './challenges.js'
-import {variants,score} from './table.js'
+import {variants,score,rank} from './table.js'
+import {practiceOrder,replayFrames} from './training.js'
 import {$,el,button,card,icon,meter,row,fmt,delta,options,labeled} from './ui.js'
 
 function statGrid(entries) {
@@ -53,25 +54,14 @@ export function rewards(app,page) {
         }
     }
     const r=p.history[0]
-    if(r) body.append(labeled('Kijk je hand terug','again','violet',()=>recap(page,r,()=>rewards(app,page))))
+    if(r) body.append(labeled('Kijk je hand terug','again','violet',()=>recap(app,page,r,()=>rewards(app,page))))
     body.append(button('Mijn club','',()=>club(app,page)),button('Terug naar de tafel','gold',()=>$('panel').close()))
 }
 
-function recap(page,r,back) {
+function recap(app,page,r,back) {
     const body=page('Ronde '+r.round,back,'recap')
     body.append(el('p',modes[r.kind]+' · '+variants[r.variant].name+' · '+r.date,'muted'))
-    const frames=[{name:'Uitgedeeld',dealer:[r.dealer[0],null],hands:[r.hands.map(h=>h.cards[0])]}]
-    if(r.hands.length===1) frames[0].hands=[r.hands[0].cards.slice(0,2)]
-    else frames.push({...frames[0],name:'Gesplitst',hands:r.hands.map(h=>h.cards.slice(0,2))})
-    r.hands.forEach((h,i)=>{
-        for(let j=2;j<h.cards.length;j++) {
-            const frame=structuredClone(frames.at(-1))
-            frame.name=(h.double?'Dubbel':'Kaart')+(r.hands.length>1?' · Hand '+(i+1):'')
-            frame.hands[i].push(h.cards[j])
-            frames.push(frame)
-        }
-    })
-    for(let i=2;i<=r.dealer.length;i++) frames.push({...frames.at(-1),name:i===2?'Kaart omgedraaid':'Dealer trekt',dealer:r.dealer.slice(0,i)})
+    const frames=replayFrames(r)
     const blocks=el('div','','review')
     let index=0
     const label=el('b')
@@ -94,7 +84,13 @@ function recap(page,r,back) {
     paint()
     body.append(blocks,row(prev,label,next),el('h3',r.label+' '+delta(r.net)),el('p','Totale inzet '+fmt(r.bet)+
         (r.kind==='boss' || r.kind==='tour'?' · Oefencoins':' coins')))
-    if(r.kind==='boss') body.append(el('small','Je ziet de hand na een eventuele ruil. Het saldo toont de handwaarde vóór een schild.'))
+    if(r.kind==='boss') body.append(el('small','Je ziet de handwaarde vóór een eventueel schild.'))
+    if(app.mode==='solo' && r.trail) {
+        const order=practiceOrder(r)
+        body.append(button('Probeer een andere zet','violet',()=>app.start('practice',{
+            variant:r.variant,opening:order.slice(0,3).map(rank).join(' '),order,key:'archief-'+order.join('-'),powers:r.kind==='boss'
+        })),el('small','Herhaal deze hand aan de oefentafel. De gespeelde kaarten komen in dezelfde volgorde. De overige kaarten worden opnieuw geschud.'))
+    }
 }
 
 export function club(app,page,tab='Profiel') {
@@ -157,7 +153,7 @@ export function club(app,page,tab='Profiel') {
         body.append(el('h3','Laatste 30 rondes'))
         if(!p.history.length) body.append(el('p','Na je eerste ronde kun je hier per kaart terugkijken.'))
         for(const r of p.history) {
-            const btn=button('','history',()=>recap(page,r,()=>club(app,page,tab)))
+            const btn=button('','history',()=>recap(app,page,r,()=>club(app,page,tab)))
             const item=el('div')
             item.append(el('b',modes[r.kind]+' · '+r.label),el('small',r.date+' · Inzet '+fmt(r.bet)))
             btn.append(item,el('strong',delta(r.net),'net '+(r.net>0?'plus':r.net<0?'minus':'')),icon('play'))

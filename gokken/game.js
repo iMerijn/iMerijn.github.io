@@ -190,6 +190,7 @@ app.incoming=(id,msg)=>{
 
 function next() {
     const r=app.run
+    if(r.lesson!==undefined) return menus.lessonResult()
     if(r.kind==='tour') {
         if(!r.stars) return start('tour',{index:r.index})
         if(r.index===tour.length-1) return menus.tourResult()
@@ -204,6 +205,7 @@ function next() {
 }
 
 function secondary() {
+    if(app.run.lesson!==undefined) return menus.school()
     if(app.run.kind==='tour') {
         if(app.run.stars) return start('tour',{index:app.run.index})
         return menus.tourHint()
@@ -215,6 +217,7 @@ function secondary() {
 
 function context() {
     if(app.mode!=='solo') return social.open()
+    if(app.run.lesson!==undefined && app.state.phase==='done') return menus.lessonResult()
     if(app.run.kind==='tour') return menus.tourHint()
     if(app.run.complete) return menus.result()
     menus.details()

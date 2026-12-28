@@ -8,6 +8,7 @@ import {scenery,bossArt} from './art.js'
 import {club,settings,rewards} from './club.js'
 import {openSprint} from './sprint.js'
 import {openStacks,savedStacks} from './stack-game.js'
+import {lessons,lessonOptions,lessonStep} from './training.js'
 import {$,el,button,card,icon,meter,row,fmt,delta,options,starRow,labeled,copy} from './ui.js'
 
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')
@@ -278,11 +279,12 @@ export function createMenus(app) {
 
     function practice(last) {
         const body=page('Oefentafel',showModes)
-        const fields=last?.opening?.split(' ')||['8','10','8']
+        const fields=last?.opening?.split(' ').slice(0,3)||['8','10','8']
         const ranks=Array.from({length:13},(_,i)=>[rank(i),rank(i)])
         const choices=fields.map((v,i)=>options(ranks,v,x=>fields[i]=x,['Eerste kaart','Open kaart dealer','Tweede kaart'][i]))
         let variant=last?.variant||'classic'
-        body.append(text('Kies twee kaarten en de open kaart van de robot. Probeer dezelfde hand opnieuw met een andere zet. Je krijgt geen XP en je saldo blijft gelijk.'),
+        body.append(tile('practice','Leer spelen in 8 lessen',app.profile.lessons.length+' van 8 afgerond · De robot helpt je bij elke zet.',school),
+            text('Kies zelf twee kaarten en de open kaart van de robot. Probeer dezelfde hand opnieuw met een andere zet. Je krijgt geen XP en je saldo blijft gelijk.'),
             heading('Jouw kaarten'),row(choices[0],choices[2]),heading('Dealer en tafelregel'),
             row(choices[1],options(variantOptions,variant,v=>variant=v,'Tafelregels')),heading('Probeer ook'))
         const cases=row()
@@ -290,6 +292,35 @@ export function createMenus(app) {
             cases.append(button(name,'mini',()=>values.forEach((v,i)=>choices[i].value=fields[i]=v)))
         }
         body.append(cases,button('Start oefening','gold',()=>app.start('practice',{variant,opening:fields.join(' '),key:code()})))
+    }
+
+    function school() {
+        const body=page('Leer spelen',()=>practice())
+        const done=app.profile.lessons
+        body.append(text('Volg het gemarkeerde voorstel of kies zelf. Na de ronde legt de robot de oefening uit. Je speelt zonder inzet.'),
+            meter(done.length,lessons.length,'Lessen afgerond'))
+        lessons.forEach((lesson,i)=>{
+            const yet=!done.includes(i)
+            const b=tile(yet?'practice':'star',(i+1)+'. '+lesson.title,lesson.goal,()=>app.start('practice',lessonOptions(i)))
+            if(!yet) b.classList.add('learned')
+            body.append(b)
+        })
+    }
+
+    function lessonResult() {
+        const i=app.run.lesson
+        const complete=lessonStep(i,app.current())?.complete
+        const body=page(lessons[i].title,school)
+        body.append(note(complete?'Les afgerond · '+app.profile.lessons.length+' van 8':'Je koos een andere route. Dit was het voorbeeld.'),
+            text(lessons[i].why),heading('De voorbeeldzetten'))
+        for(const [,instruction] of lessons[i].steps) body.append(text(instruction))
+        if(complete && i+1<lessons.length) body.append(button('Volgende les','gold',()=>app.start('practice',lessonOptions(i+1))))
+        if(complete && app.profile.lessons.length===lessons.length) {
+            body.append(note('Alle lessen gehaald! De 18 puzzels van de tour staan voor je klaar.'),
+                button('Naar de tour','gold',()=>showTour()))
+        }
+        body.append(button('Herhaal deze les',complete?'':'gold',()=>app.start('practice',lessonOptions(i))),
+            button('Alle lessen','',school),button('Terug naar vrij spel','',()=>app.free()))
     }
 
     function sprint() {openSprint(app,page,showModes)}
@@ -322,6 +353,10 @@ export function createMenus(app) {
         const p=app.current()
         const body=page(modes[run.kind])
         const v=variants[state.rules.variant]
+        if(run.lesson!==undefined) {
+            const lesson=lessons[run.lesson]
+            body.append(heading(lesson.title),text(lesson.goal),note(lessonStep(run.lesson,p)?.message||'Je kunt zelf verder spelen en de les daarna herhalen.'))
+        }
         if(run.kind==='boss') {
             const b=bosses[run.index]
             body.append(row(art(run.index),heading(b.name+' · '+run.enemy+' ♥')),note(b.perk),
@@ -359,7 +394,9 @@ export function createMenus(app) {
     function fold() {
         const snapshot=app.state
         const amount=activeHand(snapshot,app.current()).bet
-        confirm('Opgeven?','Je stopt deze hand en krijgt '+fmt(Math.floor(amount/2))+' van je '+fmt(amount)+' coins terug.','Geef op',()=>{
+        const explanation=app.run.kind==='practice'?'Je stopt deze oefenhand. Bij een gewone inzet zou je de helft terugkrijgen.':
+            'Je stopt deze hand en krijgt '+fmt(Math.floor(amount/2))+' van je '+fmt(amount)+' coins terug.'
+        confirm('Opgeven?',explanation,'Geef op',()=>{
             close()
             if(snapshot===app.state) app.act('surrender')
         })
@@ -371,6 +408,7 @@ export function createMenus(app) {
         if(app.mode==='solo') {
             body.append(button('Spelstanden','violet',showModes))
             if(app.run.kind==='tour') body.append(button('Bekijk de tour','',()=>showTour(app.run.index)))
+            if(app.run.kind==='practice') body.append(button('Alle lessen','',school))
         } else body.append(button('Bekijk tafel','',app.friends))
         body.append(button('Mijn club','',()=>club(app,page)),button('Opties','',()=>settings(app,page)),button('Spelregels','',rules))
         if(app.mode==='solo' && app.run.kind!=='free') body.append(button('Terug naar vrij spel','',()=>app.free()))
@@ -385,6 +423,7 @@ export function createMenus(app) {
         const body=page('Spelregels')
         body.append(text('Kom dichter bij 21 dan de robot. Ga je erboven, dan verlies je meteen, ook als de robot daarna bust gaat. Een aas is 1 of 11, plaatjes zijn 10.'),
             note('Huidige tafel · '+variants[app.state.rules.variant].name+'. '+variants[app.state.rules.variant].description))
+        if(app.mode==='solo') body.append(labeled('Leer spelen in 8 lessen','practice','violet',school))
         const groups=[
             ['Fiches en nepcoins','Tik meerdere keren op fiches om te stapelen. Met de pijl neem je één stap terug. Vorige herhaalt de begininzet en Max zet je hele saldo klaar. Alleen Deal bevestigt. Onder 10 coins kun je in vrij spel gratis aanvullen.'],
             ['Kaart, Pas en Dubbel','Kaart voegt één kaart toe. Met Pas stop je. Dubbel kost je inzet nog een keer en geeft precies één kaart. Dat kan met je eerste twee kaarten, ook na een split, als je saldo voldoende is.'],
@@ -402,6 +441,6 @@ export function createMenus(app) {
         }
         body.append(button('Begrepen!','gold',close))
     }
-    return {modes:showModes,tour:showTour,daily,duel,sprint,stacks,boss,practice,tourHint,tourResult,result,details,fold,pause,rules,startCup,
+    return {modes:showModes,tour:showTour,daily,duel,sprint,stacks,boss,practice,school,lessonResult,tourHint,tourResult,result,details,fold,pause,rules,startCup,
         club:()=>club(app,page),settings:()=>settings(app,page),rewards:()=>rewards(app,page)}
 }

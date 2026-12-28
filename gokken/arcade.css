@@ -543,3 +543,7 @@ dialog progress::-moz-progress-bar {background:var(--accent)}
     #dock .btn {font-size:14px;padding-inline:5px}
     #controls.wide .btn {padding-inline:6px}
 }
+
+#body .tile.learned {--fill:#23485a;--lo:#183344;--hi:#38617b;border-color:#65d5c9}
+#body .tile.learned>.icon:first-child {color:var(--gold)}
+#controls .btn.guide {--fill:#ffda33;--hi:#fff590;--lo:#ed8817;outline:2px solid #fff9bc;outline-offset:-1px}

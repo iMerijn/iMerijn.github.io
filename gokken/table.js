@@ -136,6 +136,7 @@ export class Table {
             for(const p of this.players) p.cards.push(this.deck.pop())
             this.dealer.push(this.deck.pop())
         }
+        for(const p of this.players) p.trail={start:p.cards.slice(),moves:[]}
         this.phase='play'
         this.advance()
     }
@@ -205,6 +206,10 @@ export class Table {
                 p.shield=false
                 p.protected=true
             }
+            // Only record this seat's visible cards. A replay never needs the shoe.
+            const drawn=action==='split'?p.split.map(hand=>hand.cards[1]):
+                ['hit','double','swap'].includes(action)?[h.cards.at(-1)]:[]
+            p.trail?.moves.push({action,hand:this.hand,drawn})
             this.advance()
         }
         return true

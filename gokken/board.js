@@ -3,6 +3,7 @@ import {hands,actions,score,stakes,validStack,variants} from './table.js'
 import {modes,tour,bosses,lives,objectives,seriesRules} from './challenges.js'
 import {leaders} from './competition.js'
 import {level,starCount} from './profile.js'
+import {lessons,lessonStep} from './training.js'
 import {tone,slide} from './sound.js'
 import {$,el,button,fmt,delta,icon,card,starRow} from './ui.js'
 
@@ -122,9 +123,14 @@ export function createBoard(app) {
             title.prepend(art)
             goal.textContent='Jij '+r.hp+' ♥   ·   '+b.name+' '+r.enemy+' ♥'
             bonus.textContent=b.perk
+        } else if(r.lesson!==undefined) {
+            const lesson=lessons[r.lesson]
+            title.textContent=lesson.title
+            goal.textContent=lesson.goal
+            bonus.textContent='Probeer de gemarkeerde zet of kies zelf.'
         } else if(r.kind==='practice') {
             goal.textContent='Je speelt zonder inzet. Probeer dezelfde hand zo vaak als je wilt.'
-            bonus.textContent=variants[r.variant].name
+            bonus.textContent=r.order?'Uit je rondegeschiedenis':variants[r.variant].name
         } else {
             goal.textContent='Ronde '+r.round+' van '+seriesRules.length+' · '+variants[app.state.rules.variant].name
             bonus.textContent='50 per ronde · '+fit(r.balance)+' coins'
@@ -211,10 +217,9 @@ export function createBoard(app) {
             label=(kind==='duel'?'Duel':label)+' '+state.round+'/5'
             note=v.name
         } else if(kind==='practice') {
-            label='Oefenen'
+            label=run.lesson!==undefined?'Les '+(run.lesson+1)+'/8':'Oefenen'
             note=v.name
-        }
-        else {
+        } else {
             if(kind==='free') label=v.name
             if(kind==='cup') label='Beker'
             if(state.rules.rounds) note+='/'+state.rules.rounds
@@ -394,6 +399,10 @@ export function createBoard(app) {
                 run.lost?'Jij −'+run.lost+' ♥':run.damage?bosses[run.index].name+' '+delta(run.damage)+' ♥':result
             next=run.complete?'Resultaat':!run.enemy?'Volgende baas':'Volgende ronde'
             secondary=run.complete?'Vrij spel':''
+        } else if(run.lesson!==undefined) {
+            text.textContent=lessonStep(run.lesson,p)?.complete?'Les afgerond!':result
+            next='Uitleg'
+            secondary='Alle lessen'
         } else if(run.kind==='practice') {
             text.textContent=result
             next='Zelfde hand'
@@ -449,9 +458,12 @@ export function createBoard(app) {
             $('status').textContent=(mine && mode!=='local'?'Jij bent aan zet':who.name+' is aan zet')+(who.split?' · '+(state.hand+1)+'/2':'')
             if(mine) {
                 const allowed=actions(state,p)
+                const guide=app.run.lesson===undefined?null:lessonStep(app.run.lesson,p)
+                if(guide?.message) $('status').textContent=guide.message
                 for(const action of ['hit','stand','double','split','surrender','swap','shield']) {
                     if(!allowed.includes(action) && action!=='double') continue
-                    const node=button(labels[action],action==='hit'?'gold':action==='stand'?'violet':'',()=>{
+                    const style=guide?(guide.action===action?'gold guide':''):action==='hit'?'gold':action==='stand'?'violet':''
+                    const node=button(labels[action],style,()=>{
                         if(action==='surrender') app.confirmFold()
                         else app.act(action)
                     })
