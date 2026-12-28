@@ -7,6 +7,7 @@ import {collect,recordRound,checkDate,trackRewards} from './profile.js'
 import {createBoard} from './board.js'
 import {createMenus} from './menus.js'
 import {createSocial} from './social.js'
+import {checkOffline} from './offline.js'
 import {tone} from './sound.js'
 import {$,notify,clearDialogs} from './ui.js'
 
@@ -241,12 +242,21 @@ window.addEventListener('pageshow',e=>{
     }
 })
 free()
-const invite=location.hash.slice(1).toUpperCase()
-const duel=/^DUEL-([A-Z2-9]{6})(?:-([0-9]{1,4}))?$/.exec(invite)
-const shared={DAGDEAL:menus.daily,SPRINT21:menus.sprint,STAPEL21:menus.stacks,BOSSRUSH:menus.boss,TOUR:menus.tour}
-if(duel || Object.hasOwn(shared,invite) || /^[A-Z2-9]{6}$/.test(invite)) {
+checkOffline()
+const shared={
+    DAGDEAL:menus.daily,SPRINT21:menus.sprint,STAPEL21:menus.stacks,BOSSRUSH:menus.boss,TOUR:menus.tour,
+    SPELSTANDEN:menus.modes,KAARTLES:menus.school,OEFENEN:menus.practice,BEKER:menus.cup
+}
+function openInvite() {
+    const invite=location.hash.slice(1).toUpperCase()
+    const duel=/^DUEL-([A-Z2-9]{6})(?:-([0-9]{1,4}))?$/.exec(invite)
+    if(!duel && !Object.hasOwn(shared,invite) && !/^[A-Z2-9]{6}$/.test(invite)) return
+    if(app.mode!=='solo') return notify('Ga eerst terug naar solo om deze link te openen.')
     history.replaceState(null,'',location.pathname+location.search)
+    clearDialogs()
     if(duel) menus.duel(duel[1],duel[2]===undefined?null:Number(duel[2]))
     else if(shared[invite]) shared[invite]()
     else social.invitation(invite)
 }
+openInvite()
+window.addEventListener('hashchange',openInvite)

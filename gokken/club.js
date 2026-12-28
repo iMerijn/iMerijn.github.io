@@ -4,6 +4,7 @@ import {scenery} from './art.js'
 import {modes} from './challenges.js'
 import {variants,score,rank} from './table.js'
 import {practiceOrder,replayFrames} from './training.js'
+import {offlineControls} from './offline.js'
 import {$,el,button,card,icon,meter,row,fmt,delta,options,labeled} from './ui.js'
 
 function statGrid(entries) {
@@ -215,7 +216,7 @@ export function settings(app,page,tab='Tafel') {
             field.append(label,check)
             body.append(field)
         }
-        body.append(button('Besturing en spelregels','',app.menus().rules),button('Gegevens en back-up','',()=>backupPage(app,page,()=>settings(app,page,'Spel'))))
+        body.append(button('Besturing en spelregels','',app.menus().rules),button('Gegevens en back-up','',()=>backupPage(app,page,()=>settings(app,page,'Spel'))),offlineControls())
         return
     }
     const table=tab==='Tafel'

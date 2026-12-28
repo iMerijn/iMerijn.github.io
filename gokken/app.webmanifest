@@ -1,0 +1,22 @@
+{
+  "name": "Brainrot Blackjack",
+  "short_name": "Blackjack",
+  "lang": "nl",
+  "description": "Speel met de EXIT Toys-robot, pak de beker of haal 54 sterren op tour.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "theme_color": "#160e30",
+  "background_color": "#160e30",
+  "icons": [
+    {"src": "./icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ],
+  "shortcuts": [
+    {"name": "Dagdeal", "url": "./#dagdeal"},
+    {"name": "De tour", "url": "./#tour"},
+    {"name": "Boss Rush", "url": "./#bossrush"},
+    {"name": "Stapel 21", "url": "./#stapel21"}
+  ]
+}
