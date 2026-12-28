@@ -286,16 +286,25 @@ function showPause() {
   show('pause',panels.pausePanel(run,day));
 }
 
-function startRush() {
+function showBattles() {
   mainMenu();
-  rush=new Rush();
+  show('battles',panels.battlePanel(profile));
+}
+
+function startRush(kind,world) {
+  mainMenu();
+  rush=new Rush(Math.random,kind,world);
   start(rush.level.index);
 }
 
 function endRush() {
   sound.stop();
+  if(rush.practice) {
+    sound.play(run.hearts?'win':'wrong');
+    return show('practice-end',panels.practiceEnd(run));
+  }
   sound.play(rush.done?'final':'wrong');
-  show('rush-end',panels.rushEndPanel(rush,profile.rushBest));
+  show('rush-end',panels.rushEndPanel(rush,rush.powered?profile.heroesBest:profile.rushBest));
 }
 
 function resume() {
@@ -389,7 +398,7 @@ function answer(index) {
     result=profile.finishFight(rush);
     stored=result.saved;
     sound.play('win');
-    return show('won',panels.fightPanel(run,rush,result));
+    return show('won',panels.fightPanel(run,rush,result,profile));
   }
   if(day) {
     day.time+=run.time;
@@ -429,7 +438,7 @@ function retry() {
     return start(series.level);
   }
   if(run.level.custom) return start(run.level);
-  if(rush) return startRush();
+  if(rush) return startRush(rush.kind,run.level.world);
   if(day && mode==='won') {
     // De zojuist voltooide ronde vervangen, nooit twee keer optellen.
     day.time-=run.time;
@@ -441,6 +450,8 @@ function retry() {
 
 function back() {
   if(mode==='crew') {
+    if(crewOrigin==='battles') return showBattles();
+    if(crewOrigin==='won' && rush) return show('won',panels.fightPanel(run,rush,result,profile));
     if(crewOrigin==='marathon') return showSeries(series);
     if(crewOrigin==='invite') return show('invite',invitePanel(profile,editor.plan));
     if(crewOrigin==='hunt') return showHunt();
@@ -451,7 +462,8 @@ function back() {
     return;
   }
   if(mode==='studio'||mode==='marathon') return showLevels(page*4);
-  if(mode==='hunt') return command('arena');
+  if(mode==='practice-end') return showBattles();
+  if(mode==='hunt'||mode==='battles') return command('arena');
   if (inMatch()) {
     sound.stop();
     return show('ring-pause',panels.matchPausePanel(match));
@@ -584,7 +596,9 @@ function command(action,value) {
       break;
     case 'arena': mainMenu(); show('arena',panels.arenaPanel(profile,input.touch)); break;
     case 'solo': case 'duel': startMatch(action==='duel'); break;
-    case 'rush': startRush(); break;
+    case 'rush': showBattles(); break;
+    case 'fight': startRush(value); break;
+    case 'practice': startRush('practice',Number(value)); break;
     case 'ring-resume': resumeMatch(); break;
     case 'ring-retry': startMatch(match.duo,match.hunt); break;
     case 'daily': mainMenu(); showDaily(); break;
@@ -661,7 +675,7 @@ function frame(now) {
         sound.play('wrong');
         show('remix-end',remixResult(run,series));
       }
-      else if(rush && !run.hearts) endRush();
+      else if(rush && (rush.practice || !run.hearts)) endRush();
       else quiz();
     }
   }

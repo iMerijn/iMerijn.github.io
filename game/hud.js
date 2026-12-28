@@ -39,15 +39,16 @@ export class Hud {
     this.tutorial.hidden=this.message.hidden=this.hint.hidden=this.boss.hidden=true;
     byId('items').hidden=!!rush;
     byId('rush-count').hidden=!rush;
-    if(rush) text(byId('battle'),(rush.cleared+1)+'/6');
-    const prefix=demo ? 'Voorbeeld · ' : day ? 'Dagrun '+(day.position+1)+'/3 · ' : rush ? 'Bazenstrijd · ' : level.number+' · ';
+    if(rush) text(byId('battle'),(rush.cleared+1)+'/'+rush.length);
+    const prefix=demo ? 'Voorbeeld · ' : day ? 'Dagrun '+(day.position+1)+'/3 · ' : rush ? rush.title+' · ' : level.number+' · ';
     byId('level-title').textContent=prefix+(rush ? worlds[level.world].name : level.title);
     byId('end-demo').hidden=!demo;
     if (!demo && !run.started) {
       const touch=this.input.touch;
       const world=worlds[level.world];
-      const name=rush ? 'Baas '+(rush.cleared+1)+' · '+world.boss : level.number+' · '+world.name;
-      const intro = rush ? 'Spring op de baas of dash erdoorheen. Eén keer goed antwoorden levert een hartje op.' :
+      const name=rush?.practice ? 'Training · '+world.boss : rush ? 'Baas '+(rush.cleared+1)+' · '+world.boss : level.number+' · '+world.name;
+      const intro = rush?.practice ? 'Probeer je kracht uit. Je kunt onbeperkt oefenen zonder dat je scores veranderen.' :
+        rush ? 'Spring op de baas of dash erdoorheen. Eén keer goed antwoorden levert een hartje op.' :
         level.round ? 'Behoud je hartjes. Een direct goed antwoord geeft één hartje terug.' :
         level.custom ? 'Pak beide quotedelen en test je eigen route. Je kracht is opgeladen!' :
         level.index===0 ? 'Pak beide gouden quotedelen en ren naar de brievenbus.' :
@@ -144,7 +145,7 @@ export class Hud {
       this.hearts.setAttribute('aria-label',run.hearts+' van 3 levens');
       [...this.hearts.children].forEach((el,i)=>el.classList.toggle('spent',i>=run.hearts));
     }
-    const progress=run.rush ? (run.rush.cleared+1-run.boss.hp/run.boss.max)/6 :
+    const progress=run.rush ? (run.rush.cleared+1-run.boss.hp/run.boss.max)/run.rush.length :
       clamp((run.p.x-80)/(run.map.finish-100),0,1);
     this.travel.style.transform='scaleX('+progress.toFixed(3)+')';
     this.energy.style.transform='scaleX('+(1-run.p.cooldown/.62).toFixed(2)+')';

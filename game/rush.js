@@ -1,21 +1,36 @@
-import { adventure } from './data.js';
+import { adventure, levels, tour } from './data.js';
 import { questions } from './match.js';
 
-// Elke baas krijgt een van de vier wereldquotes of twee eigen bonusvragen.
-// Daardoor zit er nooit twee keer dezelfde vraag in een serie.
+const bosses = levels.filter(l=>l.boss);
+
+// Houd de klassieke vragenverdeling intact. De drie extra bazen hebben ieder
+// vier eigen Tourquotes. Zo komt dezelfde vraag nooit twee keer in een reeks.
+function round(level, random) {
+  if(level.tour) {
+    const pool=tour.filter(l=>l.world===level.world);
+    const {a,b,answer,tail,quote,decoys}=pool[Math.floor(random()*pool.length)];
+    return {...level,a,b,answer,tail,quote,decoys};
+  }
+  const choice=Math.floor(random()*6);
+  const index=choice<4 ? level.world*4+choice : adventure.length+level.world*2+choice-4;
+  const q=questions[index];
+  return {...level,...q,a:q.lead,b:''};
+}
+
 export class Rush {
-  constructor(random=Math.random) {
-    this.rounds=adventure.filter(l=>l.boss).map(l=>{
-      const choice=Math.floor(random()*6);
-      const index=choice<4 ? l.world*4+choice : adventure.length+l.world*2+choice-4;
-      const q=questions[index];
-      return {...l,...q,a:q.lead,b:''};
-    });
+  constructor(random=Math.random,kind='classic',world=0) {
+    this.practice=kind==='practice' && Number.isInteger(world) && !!bosses[world];
+    this.kind=this.practice?'practice':kind==='heroes'?'heroes':'classic';
+    this.powered=this.kind!=='classic';
+    this.title=this.practice?'Training':this.powered?'Heldenstrijd':'Bazenstrijd';
+    const rounds=this.practice?[bosses[world]]:this.powered?bosses:bosses.filter(l=>!l.tour);
+    this.rounds=rounds.map(level=>round(level,random));
     this.cleared=this.score=this.time=this.correct=0;
     this.hearts=3;
   }
 
-  get done() { return this.cleared===this.rounds.length; }
+  get length() { return this.rounds.length; }
+  get done() { return this.cleared===this.length; }
   get level() { return this.rounds[this.cleared]; }
 
   complete(run) {

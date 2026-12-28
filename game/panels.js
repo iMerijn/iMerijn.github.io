@@ -47,8 +47,8 @@ export function crewPanel(profile,slot,saved) {
       }).join('')+'</div></div>'+
     actions(button('random','Verras me','reset'),button('back','Klaar','check',focus))+
     tagline(!saved?'Je keuze blijft alleen deze sessie bewaard.':slot==='partner'?
-      'Speler 2 doet mee in het Kantoorduel. Daar heeft iedereen dezelfde sprong en snelheid.':
-      'Speel met je held in alle spelstanden. Gebruik de speciale kracht in de Brainrot Tour.');
+      'Speler 2 doet mee in Kantoorduel en Pareljacht. Beide spelers zijn even snel en springen even hoog.':
+      'Je kunt overal met je held spelen. Gebruik de speciale kracht in de Tour, de Heldenstrijd, Eindeloos en je eigen levels.');
 }
 
 export function levelPanel(profile,page) {
@@ -73,9 +73,9 @@ export function levelPanel(profile,page) {
     '</div><div class="world-nav">'+pages.map(i=>
       '<button aria-label="'+worlds[i].name+'" aria-pressed="'+(page===i)+'" data-action="world" data-value="'+i+'"><i style="--accent:'+worlds[i].color+'"></i></button>'
     ).join('')+'</div><div class="levels-grid">'+cards+'</div>'+
-    (isTour?'<div class="tour-setup buttons">'+changeHero(profile)+
-      '<span><b>'+icon('bolt')+' '+hero.power+'</b>'+hero.detail+'</span></div>':'')+
-    tagline(profile.unlocked(page*4) ? w.intro : 'Haal eerst level '+levels[page*4-1].number+' om deze wereld te openen.')+
+    '<div class="tour-setup buttons">'+changeHero(profile)+
+      '<span>'+(isTour?'<b>'+icon('bolt')+' '+hero.power+'</b>'+hero.detail:w.intro)+'</span></div>'+
+    (!profile.unlocked(page*4)?tagline('Haal eerst level '+levels[page*4-1].number+' om deze wereld te openen.'):isTour?tagline(w.intro):'')+
     actions(button('studio','Levelstudio','map'),button('marathon','Eindeloos','bolt'));
 }
 
@@ -141,7 +141,7 @@ export function helpPanel(touch) {
     ['Lopen','← → of A D','Linkerduim','Stick / D-pad'],
     ['Springen','Spatie, ↑ of W','Pijl omhoog','A / ×'],
     ['Dash','Shift of X','Dubbele pijl','X / □'],
-    ['Tourkracht','C of Q','Bliksem','Y / △'],
+    ['Kracht','C of Q','Bliksem','Y / △'],
     ['Pauze','Esc of P','Pauzeknop','Start'],
   ];
   return title('Zo speel je')+
@@ -149,7 +149,7 @@ export function helpPanel(touch) {
     '<p>'+icon('jump')+'<span><b>Houd vast voor hoogte.</b> Spring in de lucht nog eens. Land op vijanden of dash erdoorheen. Zo versla je ook elke eindbaas.</span></p>'+
     '<p>'+icon('heart')+'<span><b>Neem koffie voor een schild.</b> Snel na elkaar zijn vonken tot 30 punten waard. Vijftien vonken geven een hart. Bij een val ga je terug naar de vlag. Zijn je hartjes op, dan kost dat vijf seconden.</span></p>'+
     '<p>'+icon('star')+'<span><b>Drie sterren per level.</b> Eén voor de quote, één voor alle drie de blauwe parels en één voor een run zonder schade én direct het juiste antwoord.</span></p></div>'+
-    '<p class="tour-info">'+icon('bolt')+' <b>Brainrot Tour.</b> Kies een personage en gebruik je kracht. Vonken laden die sneller op. Haal drie verschillende Tourlevels met dezelfde held voor een kroon.</p>'+
+    '<p class="tour-info">'+icon('bolt')+' <b>Speciale krachten.</b> Gebruik ze in de Brainrot Tour, Heldenstrijd, Training, Eindeloos en eigen levels. Je laadt op in twaalf seconden. Vonken helpen daarbij. Haal drie verschillende Tourlevels met dezelfde held voor een kroon.</p>'+
     '<table class="controls"><thead><tr><th></th><th>'+(touch?'Aanraken':'Toetsen')+'</th><th>Controller</th></tr></thead><tbody>'+
     rows.map(row=>'<tr><th>'+row[0]+'</th><td>'+row[touch?2:1]+'</td><td>'+row[3]+'</td></tr>').join('')+
     '</tbody></table>'+tagline('Vastgelopen? In het pauzemenu kun je een foutloos voorbeeld bekijken.');
@@ -157,21 +157,22 @@ export function helpPanel(touch) {
 
 export function pausePanel(run,day) {
   const {level,rush}=run;
-  const prefix=level.custom?level.number:rush?'Bazenstrijd · '+(rush.cleared+1)+'/6':(day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number;
+  const prefix=level.custom?level.number:rush?rush.title+' · '+(rush.cleared+1)+'/'+rush.length:(day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number;
   return title('Pauze')+
     '<div class="pause-banner" '+banner(worlds[level.world])+'>'+label(prefix)+
     '<h3>'+(rush?worlds[level.world].boss:level.title)+'</h3></div>'+
+    (run.power?'<p class="power-note">'+icon('bolt')+' <b>'+crew[run.hero].power+'</b> '+crew[run.hero].detail+'</p>':'')+
     actions(button('resume','Verder spelen','play',focus))+
     (level.custom?actions(button('retry',level.round?'Hele reeks':'Opnieuw','reset'),
       level.round?button('share-route','Deel link','share'):button('studio','Bewerk','map')):
-      actions(button('retry',rush?'Hele serie':'Opnieuw','reset'),button('demo','Voorbeeld','play')))+
+      actions(button('retry',rush&&!rush.practice?'Hele serie':'Opnieuw','reset'),button('demo','Voorbeeld','play')))+
     actions(button('settings','Instellingen','gear'),button('help','Uitleg','help'))+
-    actions(home());
+    (rush?actions(button('rush','Bazenstrijd','bolt'),home()):actions(home()));
 }
 
 export function quizPanel(level,answers,rush) {
   const quiz = level.a+level.b+'<span class="blank">…</span>'+level.tail;
-  const heading=level.custom?level.number+' · '+level.title:rush?'Bazenstrijd · '+worlds[level.world].boss:'Level '+level.number+' · '+level.title;
+  const heading=level.custom?level.number+' · '+level.title:rush?rush.title+' · '+worlds[level.world].boss:'Level '+level.number+' · '+level.title;
   const hint=rush||level.round?'Meteen goed? Dan krijg je een hartje terug als je er een mist.':'Kies het ontbrekende stukje uit de originele quote.';
   return label(heading)+'<h2 id="dialog-title">Maak de quote af</h2>'+
     '<blockquote>'+quiz+'</blockquote><div class="answers">'+answers.map((answer,i)=>
@@ -179,28 +180,29 @@ export function quizPanel(level,answers,rush) {
     ).join('')+'</div><p id="feedback" aria-live="polite">'+hint+'</p>';
 }
 
-export function fightPanel(run,rush,result) {
+export function fightPanel(run,rush,result,profile) {
   const extra=run.wrong ? 'Deze keer geen herstel.' : run.hearts<rush.hearts ? 'Eén hartje terug!' : 'Meteen goed! Alle hartjes vol.';
   return '<div class="reward" aria-label="'+rush.hearts+' hartjes">'+icon('heart').repeat(rush.hearts)+'</div>'+
-    label('Bazenstrijd · '+rush.cleared+' / 6')+
+    label(rush.title+' · '+rush.cleared+' / '+rush.length)+
     '<h2 id="dialog-title">'+worlds[run.level.world].boss+' verslagen!</h2>'+
     '<blockquote>“'+run.level.quote+'”</blockquote>'+
     '<div class="stats"><span>'+icon('time')+preciseTime(rush.time)+'</span><span>'+points(rush.score)+' pt</span></div>'+
     '<p class="earned">'+extra+(result.saved?'':' Alleen deze sessie bewaard.')+'</p>'+
-    actions(button('next',rush.done?'Eindscore':'Volgende baas','play',focus))+actions(home());
+    actions(button('next',rush.done?'Eindscore':'Volgende baas','play',focus))+
+    (rush.powered&&!rush.done?actions(changeHero(profile),home()):actions(home()));
 }
 
 export function rushEndPanel(rush,record) {
   const won=rush.done;
-  const text=won?'Alle zes verslagen!':'Hartjes op!';
-  const tip=won ? rush.correct+' van de 6 quotes in één keer goed.' :
+  const text=won?(rush.powered?'Alle negen verslagen!':'Alle zes verslagen!'):'Hartjes op!';
+  const tip=won ? rush.correct+' van de '+rush.length+' quotes in één keer goed.' :
     worlds[rush.level.world].boss+' was je te snel af. Gebruik een dash om door aanvallen heen te komen.';
-  return '<div class="pause-banner'+(won?' ending':'')+'" '+banner(worlds[won?5:rush.cleared])+'>'+
-    label('Bazenstrijd · '+rush.cleared+' / 6')+'<h2 id="dialog-title">'+text+'</h2></div>'+
+  return '<div class="pause-banner'+(won?' ending':'')+'" '+banner(worlds[(rush.level??rush.rounds.at(-1)).world])+'>'+
+    label(rush.title+' · '+rush.cleared+' / '+rush.length)+'<h2 id="dialog-title">'+text+'</h2></div>'+
     '<p class="final-score">'+points(rush.score)+' punten</p>'+tagline(tip)+
-    (record?'<p class="personal">Beste serie · '+record.cleared+'/6 · '+points(record.score)+' pt · '+preciseTime(record.time)+'</p>':'')+
-    actions(button('rush','Nog een keer','reset',focus))+
-    actions(button('arena','Arena','bolt'),home());
+    (record?'<p class="personal">Beste serie · '+record.cleared+'/'+rush.length+' · '+points(record.score)+' pt · '+preciseTime(record.time)+'</p>':'')+
+    actions(button('fight','Nog een keer','reset',focus,rush.kind))+
+    actions(button('rush','Bazenstrijd','bolt'),home());
 }
 
 function stats(time,score,gems,max=3) {
@@ -251,7 +253,6 @@ export function arenaPanel(profile,touch) {
     '<button data-action="'+action+'" '+banner(worlds[world])+'>'+
     '<span class="preview"><canvas width="114" height="74" data-preview="'+action+'" aria-hidden="true"></canvas></span>'+
     '<b>'+name+icon('right')+'</b><span>'+description+'</span><small>'+hint+'</small></button>';
-  const best=profile.rushBest;
   return title('Arena')+actions(changeHero(profile),changeHero(profile,true))+'<div class="match-options">'+
     card('solo',2,'Solo','Spring tegen het juiste woord. Na drie goede antwoorden gaat het tempo omhoog. Je hebt drie hartjes.',
       profile.soloBest?'Record · '+points(profile.soloBest)+' punten':touch?'Lopen en springen':'← → en spatie of A D en W')+
@@ -259,8 +260,8 @@ export function arenaPanel(profile,touch) {
       touch?'Speler 1 links · Speler 2 rechts':'1P · A D W &nbsp; / &nbsp; 2P · ← → ↑')+
     card('hunt',7,'Pareljacht','Vang parels, pak de gouden quotes en ontwijk de bommen. Speel alleen, samen of tegen elkaar.',
       '60 seconden · 3 speelvelden')+
-    card('rush',5,'Bazenstrijd','Versla zes bazen met drie hartjes. Maak een quote meteen goed af om een hartje terug te krijgen.',
-      best?'Record · '+best.cleared+'/6 · '+points(best.score)+' pt':'Spring of dash tegen de baas')+
+    card('rush',5,'Bazenstrijd','Ga voor de klassieke reeks van zes of versla alle negen bazen met je speciale kracht. Oefen ook tegen één baas.',
+      'Klassiek · Heldenstrijd · Training')+
     '</div>'+tagline('48 EXIT Toys-quotes. Je scores staan los van je avontuur.');
 }
 
@@ -322,4 +323,34 @@ export function huntEndPanel(match,result,options) {
     (result.saved===false?tagline('Alleen deze sessie bewaard.'):'')+
     actions(button('ring-retry','Nog een keer','reset',focus))+
     actions(button('hunt','Pareljacht','gem'),button('arena','Arena','bolt'))+actions(home());
+}
+
+export function battlePanel(profile) {
+  const challenge=(kind,name,count,record,details)=>
+    '<button data-action="fight" data-value="'+kind+'" class="battle-card'+(kind==='heroes'?' default':'')+'">'+
+      '<b>'+icon('play')+' '+name+'</b><span>'+details+'</span>'+
+      '<small>'+(record?'Record · '+record.cleared+'/'+count+' · '+points(record.score)+' pt':'3 hartjes · '+count+' bazen')+'</small></button>';
+  return title('Bazenstrijd')+
+    actions(changeHero(profile))+
+    '<div class="battles">'+
+      challenge('classic','Klassiek',6,profile.rushBest,'Spring en dash langs alle zes de bazen van het avontuur.')+
+      challenge('heroes','Heldenstrijd',9,profile.heroesBest,'Gebruik je kracht tegen alle negen bazen. Wissel van held na elk gevecht.')+
+    '</div>'+tagline('Een quote meteen goed? Dan krijg je een verloren hartje terug.')+
+    '<h3>Training</h3>'+label('Kies een baas om te oefenen')+
+    '<div class="practice-list">'+worlds.map((w,i)=>
+      '<button data-action="practice" data-value="'+i+'" '+banner(w)+'>'+
+      '<canvas aria-hidden="true" width="114" height="84" data-preview="rush" data-world="'+i+'"></canvas>'+
+      '<b>'+w.boss+'</b></button>').join('')+'</div>';
+}
+
+export function practiceEnd(run) {
+  const w=worlds[run.level.world], won=run.hearts>0;
+  const feedback=won ? (run.misses?'Gewonnen in '+preciseTime(run.time)+'!':'Zonder schade in '+preciseTime(run.time)+'!') :
+    'Nog '+run.boss.hp+' van de '+run.boss.max+' treffers te gaan. Bekijk het voorbeeld via Pauze.';
+  return '<div class="pause-banner'+(won?' ending':'')+'" '+banner(w)+'>'+
+      label('Training · '+w.boss)+'<h2 id="dialog-title">'+(won?'Baas verslagen!':'Hartjes op!')+'</h2></div>'+
+    tagline(feedback)+
+    actions(button('practice','Nog eens','reset',focus,run.level.world),
+      button('practice','Volgende','right','',(run.level.world+1)%worlds.length))+
+    actions(button('rush','Kies een baas','bolt'),home());
 }

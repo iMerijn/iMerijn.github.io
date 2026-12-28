@@ -12,7 +12,7 @@ export class Run {
   constructor(level, emit = () => {}, rush = null, hero='jekko') {
     this.level = level;
     this.hero=hero;
-    this.power=level.tour || level.custom ? new Power(hero) : null;
+    this.power=level.tour || level.custom || rush?.powered ? new Power(hero) : null;
     this.emit = emit;
     this.rush = rush;
     this.map = course(level, !!rush);

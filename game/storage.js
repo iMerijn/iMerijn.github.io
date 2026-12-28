@@ -36,6 +36,11 @@ function cleanRecord(v) {
     wins:valid(v.wins)?v.wins:1 };
 }
 
+function fightRecord(r,limit) {
+  return Number.isInteger(r?.cleared) && r.cleared>=1 && r.cleared<=limit && valid(r.score) && valid(r.time)
+    ? {cleared:r.cleared,time:r.time,score:r.score} : null;
+}
+
 export const countStars = record => record ? 1 + Number(record.clean) + Number(record.gems) : 0;
 
 export class Profile {
@@ -52,9 +57,8 @@ export class Profile {
       });
     }
     this.soloBest=valid(raw.soloBest) ? raw.soloBest : 0;
-    const r=raw.rushBest;
-    this.rushBest=Number.isInteger(r?.cleared) && r.cleared>=1 && r.cleared<=6 && valid(r.score) && valid(r.time)
-      ? {cleared:r.cleared,time:r.time,score:r.score} : null;
+    this.rushBest=fightRecord(raw.rushBest,6);
+    this.heroesBest=fightRecord(raw.heroesBest,9);
     const series=raw.marathon;
     this.marathon=Number.isSafeInteger(series?.cleared) && series.cleared>0 && valid(series.score) &&
       Number.isInteger(series.seed) && series.seed>=1 && series.seed<=999999 ?
@@ -103,8 +107,8 @@ export class Profile {
 
   save() {
     try {
-      const { options, records, daily, soloBest, rushBest, huntBest, studio, marathon } = this;
-      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest, huntBest, studio, marathon }));
+      const { options, records, daily, soloBest, rushBest, heroesBest, huntBest, studio, marathon } = this;
+      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest, heroesBest, huntBest, studio, marathon }));
       return true;
     } catch { return false; }
   }
@@ -161,12 +165,14 @@ export class Profile {
     return {high:true,saved:this.save()};
   }
 
-  finishFight({cleared,score,time}) {
+  finishFight({cleared,score,time,kind}) {
+    if(kind==='practice'||!cleared) return {saved:false,high:false};
+    const key=kind==='heroes'?'heroesBest':'rushBest';
     // Vergelijk complete series. Meer verslagen bazen gaat vóór punten en tijd.
-    const old=this.rushBest;
+    const old=this[key];
     const high=!old || cleared>old.cleared ||
       cleared===old.cleared && (score>old.score || score===old.score && time<old.time);
-    if(high) this.rushBest={cleared,score,time};
+    if(high) this[key]={cleared,score,time};
     return {saved:this.save(),high};
   }
 
@@ -192,6 +198,8 @@ export class Profile {
       ['Parelduiker','Pak 3.000 punten in je eentje in Pareljacht.',this.huntBest.solo.some(n=>n>=3000)],
       ['Tandem','Verzamel samen 5.000 punten in Pareljacht.',this.huntBest.team.some(n=>n>=5000)],
       ['Lange adem','Haal zes rondes in Eindeloos.',this.marathon?.cleared>=6],
+      ['Boss boven baas','Versla alle negen bazen in de Heldenstrijd.',this.heroesBest?.cleared===9],
+      ['Koningshuis','Verdien met alle acht helden een kroon.',heroes.every(id=>this.crowned(id))],
       ['Tour de force','Pak alle 36 sterren van de Tour.',this.tourStars===tour.length*3],
     ];
   }

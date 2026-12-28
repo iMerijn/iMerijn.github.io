@@ -72,3 +72,18 @@ test('De beste Bazenstrijd is één echte serie en verandert het avontuur niet',
   assert.equal(q.completed,0);
   assert.ok(q.badges().find(([name])=>name==='Overuren')[2]);
 });
+
+test('Training telt nooit mee en beide bazenseries hebben een eigen record',()=>{
+  const store=memory();
+  const p=new Profile(store);
+  const classic={cleared:6,time:40,score:400};
+  const heroes={cleared:9,time:52,score:900};
+  p.finishFight(classic);
+  p.finishFight({...heroes,kind:'heroes'});
+  assert.equal(p.finishFight({...heroes,score:999,kind:'practice'}).high,false);
+  const q=new Profile(store);
+  assert.deepEqual(q.rushBest,classic);
+  assert.deepEqual(q.heroesBest,heroes);
+  assert.equal(q.tourCompleted,0);
+  assert.ok(q.badges().find(([name])=>name==='Boss boven baas')[2]);
+});

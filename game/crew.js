@@ -1,4 +1,4 @@
-// Stabiele namen voor de lokale spelstand. Alleen de Tour gebruikt krachten.
+// Stabiele namen voor de lokale spelstand. De klassieke spelstanden behouden hun oorspronkelijke spelregels.
 export const crew = {
   jekko: { name:'Jekko', short:'Jekko', color:'#ffb34e', scene:'daken',
     power:'Negen levens', detail:'Krijg een hartje terug en vang één klap op met een schild.' },

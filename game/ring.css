@@ -212,3 +212,50 @@
   [data-mode=hunt] .setting b { font-size:12px }
   [data-mode=hunt] .tagline { font-size:13px }
 }
+
+/* Kies een reeks of oefen met de echte baassprites. */
+#panel[data-mode=battles] { width:min(725px,94vw) }
+#panel[data-mode=battles] header { margin-bottom:12px }
+#panel[data-mode=battles] h3 { font-size:clamp(21px,2.1vw,27px); margin-block:18px 4px }
+#panel[data-mode=battles] .label { font-size:15px; margin-bottom:10px }
+.battles,.practice-list { display:grid; gap:10px }
+.battles { margin-top:12px; grid-template-columns:repeat(2,minmax(0,1fr)) }
+.battle-card,.practice-list button {
+  min-width:0; border-radius:9px; border:2px solid #6c5498; background:#1b123d;
+  display:flex; gap:6px; justify-content:center; align-items:center;
+}
+.battle-card { align-items:start; flex-direction:column; text-align:left; padding:14px; font-size:15px }
+.battle-card b { font:700 clamp(19px,2vw,24px)/1.1 Pixel,monospace; color:var(--mint) }
+.battle-card .icon { width:.85em; height:.85em }
+.battle-card span { flex:1; color:#e4dcfa }
+.battle-card small { color:var(--gold); font-weight:700; font-size:14px }
+.battle-card:last-child { background:linear-gradient(130deg,#5b236e,#251648); border-color:#c686ee }
+.battle-card:last-child b { color:#ffb5d8 }
+.practice-list { grid-template-columns:repeat(3,minmax(0,1fr)) }
+.practice-list button {
+  background:linear-gradient(90deg,#170e3599,#170e35e6 52%),var(--image) center / cover;
+  padding:0 6px; gap:2px; min-height:64px; text-align:left;
+}
+.practice-list canvas { width:42%; max-width:94px; height:auto; image-rendering:pixelated }
+.practice-list b { flex:1; font:700 17px/1.1 Pixel,monospace; text-shadow:0 2px var(--ink); text-wrap:balance }
+.battles button:hover,.practice-list button:hover { border-color:var(--mint) }
+.power-note { margin:13px 0; color:#e4dcfa; font-size:15px; text-wrap:balance }
+.power-note b { color:var(--mint) }
+@media(max-width:600px) {
+  .battle-card { gap:5px; padding:10px 8px; font-size:13px }
+  .battle-card small { font-size:12px }
+  .battle-card b { font-size:clamp(14px,4.2vw,18px) }
+  .battle-card .icon { display:none }
+  .battles,.practice-list { gap:6px }
+  .practice-list button {
+    background-image:linear-gradient(#170e3555,#170e35ef 77%),var(--image);
+    flex-direction:column; gap:1px; min-height:82px; padding:3px 1px 5px;
+  }
+  .practice-list b { flex:none; text-align:center; font-size:clamp(12px,3.55vw,16px) }
+  .practice-list canvas { width:62px }
+}
+@media(min-width:601px) and (max-height:740px) {
+  .practice-list button { min-height:52px }
+  .practice-list canvas { width:66px }
+  .battle-card { padding:9px 12px; font-size:14px }
+}

@@ -33,7 +33,8 @@ export class View {
   resize() {
     const { clientWidth: w, clientHeight: h } = this.canvas;
     if (!w || !h) return;
-    const zoom = Math.min(h/360,w/400);
+    // Laat in de arena ook op een smal scherm ruimte voor de held aan beide randen.
+    const zoom = Math.min(h/360,w/(this.run?.boss?444:400));
     this.w = this.canvas.width = Math.round(w / zoom);
     this.h = this.canvas.height = Math.round(h / zoom);
     this.ctx.imageSmoothingEnabled = false;
@@ -208,8 +209,9 @@ export class View {
     }
     const t = reduced ? this.run.t : clock;
     const end = Math.max(0,map.width-w);
-    const target = boss?.active && boss.hp ? map.arena+179-w/2 : p.x-w*.312;
-    this.cam += (clamp(target,0,end)-this.cam) * (1 - Math.exp(-dt*10));
+    const target = boss?.hp && (boss.active || this.run.rush) ? map.arena+179-w/2 : p.x-w*.312;
+    if(!dt) this.cam=target;
+    else this.cam += (clamp(target,0,end)-this.cam) * (1 - Math.exp(-dt*10));
     this.cam = clamp(this.cam,0,end);
     // Volg bij hoge sprongen alleen het bovenste deel van de baan.
     this.lift += (Math.max(0,125-p.y-this.raised) - this.lift) * (1-Math.exp(-dt*8));

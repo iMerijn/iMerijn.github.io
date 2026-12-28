@@ -70,3 +70,37 @@ test('Alle 36 vragen kunnen terugkomen, zonder herhaling binnen dezelfde serie',
   }
   assert.deepEqual(all,new Set(questions.map(q=>q.quote)));
 });
+
+test('De Heldenstrijd gebruikt alle negen bazen en alle 48 vragen zonder dubbelen',()=>{
+  const questions=new Set();
+  for(let n=0;n<12;n++) {
+    const rush=new Rush(()=>n/12,'heroes');
+    const quotes=rush.rounds.map(l=>l.a+l.b+l.answer+l.tail);
+    assert.deepEqual(quotes,rush.rounds.map(l=>l.quote));
+    assert.equal(new Set(quotes).size,9);
+    quotes.forEach(quote=>questions.add(quote));
+  }
+  assert.equal(questions.size,48);
+});
+
+test('Elk gevecht is vanuit stilstand zonder schade te halen, ook in een serie',()=>{
+  const rush=new Rush(Math.random,'heroes');
+  for(let i=0;i<9;i++) {
+    assert.equal(rush.level.world,i);
+    assert.equal(rush.length,9);
+    const training=new Rush(Math.random,'practice',i);
+    assert.equal(training.length,1);
+    assert.equal(training.practice,true);
+    assert.equal(training.level.world,i);
+    const run=win(training);
+    assert.ok(run.power);
+    const fight=win(rush);
+    assert.ok(fight.power);
+    rush.complete(fight);
+    assert.equal(rush.cleared,i+1);
+    assert.equal(rush.hearts,3);
+  }
+  assert.equal(rush.correct,9);
+  assert.equal(rush.done,true);
+  assert.equal(win(new Rush()).power,null);
+});

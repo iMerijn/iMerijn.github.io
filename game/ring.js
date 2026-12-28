@@ -19,7 +19,7 @@ export function preview(canvas,options) {
     pickup(c,{x:82,y:30,kind:'gem'},0,true);
     sparkle(c,72,17,'#ffffbe',4);
   } else if(mode==='rush') {
-    monster(c,{id:5,hp:4,x:57,y:32,next:2,shots:[]},.3);
+    monster(c,{id:Number(canvas.dataset.world??5),hp:4,x:57,y:36,next:2,shots:[]},.3);
   } else if(mode==='duel') {
     drawHero(c,{dir:1,x:32,y:62,ground:true,vx:150,gait:1},options,0);
     drawHero(c,{dir:-1,x:82,y:62,ground:true,vx:150,gait:1},options,0,true);
