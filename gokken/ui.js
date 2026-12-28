@@ -26,7 +26,8 @@ export function card(value) {
         node.dataset.suit=suit
         if(suit%2) node.classList.add('red')
         node.append(el('b',rank(value)),el('i',suits[suit]),el('b',rank(value)))
-        node.setAttribute('aria-label',['Schoppen','Harten','Klaveren','Ruiten'][suit]+' '+rank(value))
+        const face=rank(value)
+        node.setAttribute('aria-label',['Schoppen','Harten','Klaveren','Ruiten'][suit]+' '+({A:'aas',J:'boer',Q:'vrouw',K:'heer'}[face]||face))
     }
     node.setAttribute('role','img')
     return node
@@ -98,6 +99,7 @@ export function row(...children) {
 }
 export function starRow(n) {
     const stars=el('span','','stars')
+    stars.setAttribute('role','img')
     stars.setAttribute('aria-label',n+' van 3 sterren')
     for(let i=0;i<3;i++) {
         const s=icon('star')

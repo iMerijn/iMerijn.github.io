@@ -31,6 +31,7 @@ export function openStacks(app,page,back) {
         const counter=el('strong')
         const amount=el('b')
         const hp=el('div','','stackHearts')
+        hp.setAttribute('role','img')
         const progress=meter(g.played,52,'Gespeelde kaarten')
         const current=el('div','','activeCard')
         const upcoming=el('div','','upcoming')
