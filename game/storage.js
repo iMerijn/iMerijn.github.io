@@ -31,7 +31,7 @@ export function dailyLevels(date) {
 
 function cleanRecord(v) {
   if (!v || !valid(v.time) || !valid(v.score)) return null;
-  return { score:v.score, time:v.time, gems:!!v.gems, clean:!!v.clean, first:!!v.first,
+  return { time:v.time, score:v.score, gems:!!v.gems, clean:!!v.clean, first:!!v.first,
     heroes:heroes.filter(id=>Array.isArray(v.heroes) && v.heroes.includes(id)),
     wins:valid(v.wins)?v.wins:1 };
 }
@@ -43,10 +43,20 @@ function fightRecord(r,limit) {
 
 export const countStars = record => record ? 1 + Number(record.clean) + Number(record.gems) : 0;
 
+export function cleanGhost(data) {
+  if(!Array.isArray(data) || !data.length || data.length>8100 || data.length%3) return null;
+  for(let i=0;i<data.length;i+=3) {
+    const x=data[i],y=data[i+1],pose=data[i+2];
+    if(!Number.isInteger(x) || x<0 || x>50000 || !Number.isInteger(y) || y<0 || y>500 ||
+       !Number.isInteger(pose) || Math.abs(pose)<1 || Math.abs(pose)>4) return null;
+  }
+  return data;
+}
+
 export class Profile {
-  constructor(storage, reduceMotion = false) {
+  constructor(storage, reduceMotion = false, initial) {
     this.storage = storage;
-    const raw = this.read(prefix) || {};
+    const raw = initial ?? this.read(prefix) ?? {};
     const options = raw.options || {};
     this.records = levels.map(l => cleanRecord(raw.records?.[l.index]));
     this.huntBest={};
@@ -145,9 +155,15 @@ export class Profile {
   }
 
   ghost(index) {
-    const data = this.read(ghostKey(index));
-    if (!Array.isArray(data) || data.length>8100 || data.length%3 || !data.every(Number.isFinite)) return null;
-    return data;
+    return cleanGhost(this.read(ghostKey(index)));
+  }
+
+  updateGhost(index,data) {
+    try {
+      if(data) this.storage.setItem(ghostKey(index),JSON.stringify(data));
+      else this.storage.removeItem(ghostKey(index));
+      return true;
+    } catch { return false; }
   }
 
   finish(run) {
@@ -166,12 +182,7 @@ export class Profile {
     // De spelstand heeft voorrang als privéopslag bijna vol is.
     const saved=this.save();
     const faster=!old || run.time<old.time;
-    if (faster) {
-      try {
-        this.storage.removeItem(ghostKey(i));
-        if (run.t<180) this.storage.setItem(ghostKey(i),JSON.stringify(run.ghost));
-      } catch { /* Ook zonder spook blijft de tijd geldig. */ }
-    }
+    if(faster && saved) this.updateGhost(i,run.t<180?run.ghost:null);
     return { saved, faster, high:!!old && run.score>old.score, gained:countStars(record)-countStars(old) };
   }
 

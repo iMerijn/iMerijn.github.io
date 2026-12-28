@@ -15,6 +15,7 @@ import { Hud } from './hud.js';
 import { OfflineGame } from './offline.js';
 import { Input } from './input.js';
 import { Sound } from './sound.js';
+import { exportProgress, previewProgress, applyProgress, maxBackupBytes } from './progress.js';
 import { Profile, dayKey, dailyLevels } from './storage.js';
 import { icon, supplyIcons } from './icons.js';
 import { crew, heroes, validHero, styleOf } from './crew.js';
@@ -32,7 +33,7 @@ const sound = new Sound(options);
 let mode='home', previous='home', page=0, day=null, currentDay=null;
 let run, pausedRun, demoInput, choices, result, transition=0;
 let stored=!!storage, activeFrame=0, lastTime=0, elapsed=0, sceneTime=0;
-let toastTimer;
+let toastTimer, pendingProgress;
 const offline=new OfflineGame(()=>{
   if(mode==='settings') show('settings',panels.settingsPanel(profile,stored,offline),'[data-action="offline"]:enabled');
 });
@@ -70,6 +71,9 @@ function setup() {
   });
   document.addEventListener('fullscreenchange',syncFull);
   document.addEventListener('webkitfullscreenchange',syncFull);
+  panel.addEventListener('change',e=>{
+    if(e.target.id==='progress-file') readProgressFile(e.target);
+  });
   panel.addEventListener('cancel',e=>{ e.preventDefault(); back(); });
   panel.addEventListener('click',e=>{
     if (e.target!==panel) return;
@@ -192,6 +196,7 @@ function syncPoster() {
 }
 
 function mainMenu() {
+  pendingProgress=null;
   hidePanel();
   mode='home';
   input.reset();
@@ -217,6 +222,38 @@ function showLevels(index) {
 
 function showCollection(tab,focus) {
   show('collection',panels.collectionPanel(profile,tab),focus);
+}
+
+function progressMessage(message) {
+  const hint=panel.querySelector('.tagline');
+  hint.setAttribute('role','status');
+  hint.textContent=message;
+}
+
+function downloadProgress() {
+  const file=new Blob([exportProgress(profile)],{type:'application/json'});
+  const url=URL.createObjectURL(file);
+  const a=document.createElement('a');
+  a.href=url;
+  a.download='Quote-Rush-'+dayKey()+'.json';
+  panel.append(a);
+  a.click();
+  a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),30000);
+}
+
+async function readProgressFile(field) {
+  const file=field.files?.[0];
+  if(!file) return;
+  field.value='';
+  let preview=null;
+  try {
+    if(file.size<=maxBackupBytes) preview=previewProgress(profile,await file.text());
+  } catch { /* Toon dezelfde melding bij een onleesbaar bestand. */ }
+  if(!field.isConnected) return;
+  if(!preview) return progressMessage('Ongeldig bestand. Kies een Quote Rush-bestand van maximaal 2 MB.');
+  pendingProgress=preview;
+  show('preview',panels.previewPanel(profile,preview.next));
 }
 
 function showDaily() {
@@ -527,6 +564,10 @@ function retry() {
 }
 
 function back() {
+  if(mode==='preview') {
+    pendingProgress=null;
+    return showCollection(3);
+  }
   if(mode==='styles') return showCrew('[data-action="styles"]');
   if(mode==='crew') {
     if(crewOrigin==='race-setup') return showRace();
@@ -670,6 +711,18 @@ function command(action,value) {
       break;
     }
     case 'collection': mainMenu(); showCollection(0); break;
+    case 'download': downloadProgress(); break;
+    case 'import': $('progress-file').click(); break;
+    case 'merge': {
+      if(mode!=='preview'||!pendingProgress) break;
+      const {saved,complete}=applyProgress(profile,pendingProgress);
+      pendingProgress=null;
+      stored=saved;
+      showCollection(3);
+      progressMessage(!saved?'Alleen deze sessie samengevoegd. Bewaar een nieuw bestand.':
+        complete?'Je voortgang is samengevoegd.':'Voortgang bewaard. Niet alle spoken pasten in de opslag.');
+      break;
+    }
     case 'tab': showCollection(Number(value),'[data-action="tab"][data-value="'+value+'"]'); break;
     case 'skin':
       if(skins[value]?.cost<=profile.stars) {

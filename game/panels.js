@@ -102,12 +102,13 @@ export function levelPanel(profile,page) {
 
 export function collectionPanel(profile,tab) {
   const badges=profile.badges();
-  const tabs=['Quotes '+(profile.completed+profile.tourCompleted)+'/'+levels.length,'Jekko','Badges '+badges.filter(b=>b[2]).length+'/'+badges.length];
+  const tabs=['Quotes','Jekko','Badges','Records'];
   const nav = '<div class="tabs">'+tabs.map((name,i)=>
     '<button data-action="tab" data-value="'+i+'" aria-pressed="'+(i===tab)+'">'+name+'</button>').join('')+'</div>';
   let content;
   if (tab===0) {
-    content = '<div class="scroll-list" tabindex="0">'+levels.map((l,i) => {
+    content = label((profile.completed+profile.tourCompleted)+' van '+levels.length+' quotes gered')+
+      '<div class="scroll-list" tabindex="0">'+levels.map((l,i) => {
       const open=!!profile.records[i];
       return '<div class="article '+(open?'':'muted')+'"><b>'+l.number+'</b>'+
         (open?'<q>'+l.quote+'</q>'+stars(countStars(profile.records[i])):'<span>'+l.title+'</span>'+icon('lock'))+'</div>';
@@ -120,12 +121,15 @@ export function collectionPanel(profile,tab) {
         '<canvas data-skin="'+i+'" aria-hidden="true"></canvas><b>'+s.name+'</b>'+
         '<span>'+(open ? selected?icon('check')+' Gekozen':'Kiezen' : icon('star')+' '+s.cost)+'</span></button>';
     }).join('')+'</div>'+tagline('Kies hier een outfit om met Jekko te spelen. Sterren uit het avontuur blijven van jou.');
+  } else if(tab===3) {
+    content=recordsPanel(profile);
   } else {
-    content='<div class="scroll-list" tabindex="0">'+badges.map(([name,description,open])=>
+    content=label(badges.filter(b=>b[2]).length+' van '+badges.length+' badges verdiend')+
+      '<div class="scroll-list" tabindex="0">'+badges.map(([name,description,open])=>
       '<div class="article '+(open?'':'muted')+'">'+icon(open?'star':'lock')+
       '<div><strong>'+name+'</strong><p>'+description+'</p></div>'+(open?icon('check'):'')+'</div>').join('')+'</div>';
   }
-  return title('Collectie',total(profile.stars))+nav+content;
+  return title('Collectie',tab===1?total(profile.stars):total(profile.stars+profile.tourStars,108))+nav+content;
 }
 
 export function dailyPanel(profile,day) {
@@ -381,4 +385,44 @@ export function practiceEnd(run) {
     actions(button('practice','Nog eens','reset',focus,run.level.world),
       button('practice','Volgende','right','',(run.level.world+1)%worlds.length))+
     actions(button('rush','Kies een baas','bolt'),home());
+}
+
+function recordsPanel(profile) {
+  function row(name,value) {
+    return '<div class="record-row"><span>'+name+'</span><strong>'+value+'</strong></div>';
+  }
+  const score=n=>n?points(n)+' pt':'–';
+  const series=(s,n)=>s?s.cleared+'/'+n+' · '+score(s.score):'–';
+  const runs=Object.keys(profile.raceBest);
+  const recent=Object.keys(profile.daily).sort().reverse().slice(0,7);
+  const best=profile.marathon;
+  return '<div class="scroll-list records" tabindex="0">'+
+    row('Avontuur',profile.completed+'/24 · '+total(profile.stars))+
+    row('Brainrot Tour',profile.tourCompleted+'/12 · '+total(profile.tourStars,36))+
+    row('Kronen',heroes.filter(id=>profile.crowned(id)).length+'/8')+
+    row('Quote-arena · Solo',score(profile.soloBest))+
+    row('Bazenstrijd',series(profile.rushBest,6))+
+    row('Heldenstrijd',series(profile.heroesBest,9))+
+    row('Eindeloos',best?best.cleared+'× · '+score(best.score):'–')+
+    label('Pareljacht · Solo / Samen')+
+    huntWorlds.map((w,i)=>row(worlds[w].name,score(profile.huntBest.solo[i])+' / '+score(profile.huntBest.team[i]))).join('')+
+    label('Sprint · '+runs.length+'/27 banen')+
+    runs.map(i=>row(levels[i].number+' · '+crew[profile.raceBest[i].hero].short,preciseTime(profile.raceBest[i].time))).join('')+
+    (recent.length?label('Laatste dagruns')+recent.map(d=>row(d.split('-').reverse().join('-'),
+      score(profile.daily[d].score)+' · '+preciseTime(profile.daily[d].time))).join(''):'')+
+    '</div>'+actions(button('download','Bewaar bestand','share'),button('import','Laad bestand','book'))+
+    '<input hidden type="file" id="progress-file" accept=".json,application/json">'+
+    tagline('Neem je voortgang mee naar een ander apparaat. Je bestand blijft lokaal.');
+}
+
+export function previewPanel(before,after) {
+  const values=p=>[p.completed+p.tourCompleted,p.stars+p.tourStars,p.badges().filter(b=>b[2]).length,
+    heroes.filter(id=>p.crowned(id)).length,Object.keys(p.raceBest).length];
+  const a=values(before),b=values(after);
+  return title('Voortgang laden')+
+    '<table class="controls"><thead><tr><th></th><th>Nu</th><th>Na laden</th></tr></thead><tbody>'+
+    ['Quotes','Sterren','Badges','Kronen','Racetijden'].map((name,i)=>
+      '<tr><th>'+name+'</th><td>'+a[i]+'</td><td>'+b[i]+'</td></tr>').join('')+'</tbody></table>'+
+    tagline('Je beste tijden, scores en vrijgespeelde stijlen blijven behouden. De snelste ronde bepaalt je spook. Je instellingen en eigen level blijven zoals ze zijn.')+
+    actions(button('back','Annuleer','back','default'),button('merge','Voeg samen','check','primary'));
 }
