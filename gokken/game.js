@@ -1,6 +1,10 @@
 import {logo,piles,scenery,chip} from './art.js'
 import {Table,player,rank,suits,score,stakes} from './table.js'
 import {room,cleanName} from './online.js'
+import {createPicker,situation} from './quips.js'
+
+const pick=createPicker()
+let currentQuip
 
 const $=id=>document.getElementById(id)
 const main=document.querySelector('main')
@@ -213,10 +217,10 @@ function animateCards(moves,opening) {
     const size=shoe.offsetWidth
     const targets=moves.map(({node})=>node.getBoundingClientRect())
     const controls=$('controls'),status=$('status')
-    const message=status.textContent,quip=$('quip').textContent
+    const message=status.textContent
     controls.inert=true
     status.textContent=opening?'Kaarten delen…':''
-    if(opening) $('quip').textContent='Daar gaan we!'
+    if(opening) $('quip').textContent=pick('deal')
     moves.forEach(({node,flip,points,before,total},index)=>{
         const end=targets[index]
         const x=start.left+start.width/2-end.left-end.width/2
@@ -244,7 +248,7 @@ function animateCards(moves,opening) {
             if(index===moves.length-1) {
                 controls.inert=false
                 status.textContent=message
-                if(opening) $('quip').textContent=quip
+                if(opening) $('quip').textContent=currentQuip
             }
         }
     })
@@ -257,7 +261,7 @@ function play(p,previous) {
     const done=phase==='done'
     const mine=turn===p.id
     const controls=$('controls')
-    if(previous===state && controls.inert) $('quip').textContent=phrase(p)
+    if(previous===state && controls.inert) $('quip').textContent=currentQuip
     const moves=[]
     $('hands').replaceChildren(...players.map(other=>{
         const extra=done && players.length>1 ?other.result[0]+' '+delta(other.result[1]):'Inzet '+other.bet+(other.stood?' · Pas':'')
@@ -306,21 +310,6 @@ function celebrate() {
         animation.onfinish=()=>part.remove()
     }
 }
-function phrase(p) {
-    const pick=list=>list[Math.floor(Math.random()*list.length)]
-    switch(state.phase) {
-        case 'bet':return mode==='solo'?(state.round===1?'Zet in, sigma!':pick(['We zijn zo terug.','Nieuwe lore!','Aura check!'])):'Squad goals!'
-        case 'dealer':return pick(['Laat me koken.','Trust the process.','Ik kan tellen. Denk ik.'])
-        case 'play':
-            if(p.cards.some(c=>rank(c)==='6') && p.cards.some(c=>rank(c)==='7')) return 'SIX SEVEN!'
-            return score(p.cards)>=17?pick(['Nog eentje dan?','Durf je, bro?','Plot armor nodig?']):pick(['Lock in, bro.','Big brain time!','Wat is de move?'])
-        case 'done':
-            if(mode==='local') return 'Wie is de GOAT?'
-            if(p.result[1]>0) return pick(['+999 aura!','Bro is de GOAT.','Ik ben cooked.','Gigabrain!'])
-            if(!p.result[1]) return 'Copy paste, bro.'
-            return pick(['RIP je aura.','Bro is cooked.','Skill issue?','F in de chat.'])
-    }
-}
 function render(snapshot) {
     const previous=state
     state=snapshot
@@ -340,7 +329,8 @@ function render(snapshot) {
     main.classList.toggle('multi',mode!=='solo')
     const shocked=state.phase==='done' && (mode==='local'?state.players.some(o=>o.result[1]>0):p.result[1]>0)
     $('dealer').classList.toggle('shocked',shocked)
-    $('quip').textContent=phrase(p)
+    currentQuip=pick(situation(state,mode,p))
+    $('quip').textContent=currentQuip
     if(bettingNow) betting(p)
     else return play(p,previous)
 }

@@ -1,6 +1,37 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {Table,player,score,outcome,blackjack} from '../../gokken/table.js'
+import {createPicker,lines,situation} from '../../gokken/quips.js'
+
+test('De robot gebruikt alle uitspraken per situatie voor hij er een herhaalt',()=>{
+    const pick=createPicker()
+    for(const [key,quotes] of Object.entries(lines)) {
+        const cycle=quotes.map(()=>pick(key))
+        assert.deepEqual(new Set(cycle),new Set(quotes))
+        assert.equal(new Set(cycle).size,quotes.length)
+        assert.notEqual(pick(key),cycle.at(-1))
+    }
+})
+
+test('De robot reageert op de actieve hand en na afloop op je eigen uitslag',()=>{
+    const me={id:1,cards:[0,12]}, other={id:2,cards:[5,6]}
+    const state={phase:'play',players:[me,other],turn:2}
+    const key=()=>situation(state,'guest',me)
+    assert.equal(key(),'sixSeven')
+    other.cards=[9,5]
+    assert.equal(key(),'sixteen')
+    other.cards=[9,12]
+    assert.equal(key(),'twenty')
+    state.phase='done'
+    me.result=outcome(me.cards,[8,10],50)
+    assert.equal(key(),'blackjack')
+    me.result=outcome(me.cards,[13,10],50)
+    assert.equal(key(),'tie')
+    me.cards=[8,9,10]
+    me.result=outcome(me.cards,[13,10],50)
+    assert.equal(key(),'bust')
+    assert.equal(situation(state,'local',me),'results')
+})
 
 test('Azen wisselen van waarde en plaatjes tellen als tien',()=>{
     assert.equal(score([0,null]),11)
