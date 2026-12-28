@@ -240,7 +240,7 @@ window.addEventListener('pageshow',e=>{
 free()
 const invite=location.hash.slice(1).toUpperCase()
 const duel=/^DUEL-([A-Z2-9]{6})(?:-([0-9]{1,4}))?$/.exec(invite)
-const shared={DAGDEAL:menus.daily,SPRINT21:menus.sprint,BOSSRUSH:menus.boss,TOUR:menus.tour}
+const shared={DAGDEAL:menus.daily,SPRINT21:menus.sprint,STAPEL21:menus.stacks,BOSSRUSH:menus.boss,TOUR:menus.tour}
 if(duel || Object.hasOwn(shared,invite) || /^[A-Z2-9]{6}$/.test(invite)) {
     history.replaceState(null,'',location.pathname+location.search)
     if(duel) menus.duel(duel[1],duel[2]===undefined?null:Number(duel[2]))

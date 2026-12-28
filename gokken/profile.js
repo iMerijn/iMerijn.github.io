@@ -19,11 +19,16 @@ export const backs=[
     {id:'ink',name:'Middernacht',icon:'♠',level:5},
     {id:'toxic',name:'Glitch',icon:'⚡',level:8},
     {id:'royal',name:'Kroon',icon:'♛',level:10},
-    {id:'nova',name:'Kosmos',icon:'★',level:15}
+    {id:'nova',name:'Kosmos',icon:'★',level:15},
+    {id:'jade',name:'Jade',goal:'Speel 52 kaarten in Stapel 21 uit',test:p=>p.stacks.wins>0},
+    {id:'ember',name:'Vuur',goal:'Versla alle zes de eindbazen',test:p=>p.bestBoss===bosses.length},
+    {id:'prism',name:'Prisma',goal:'Verzamel alle 54 sterren',test:p=>starCount(p)===54},
+    {id:'ace',name:'Aas',goal:'Win een beker',test:p=>p.stats.cups>0}
 ]
 export const tourCount=p=>p.stars.filter(Boolean).length
 export const starCount=p=>p.stars.reduce((sum,n)=>sum+n,0)
 export function unlocked(profile,item) {
+    if(item.test) return item.test(profile)
     if(level(profile.xp).number>=item.level) return true
     const index=themes.indexOf(item)
     return index>0 && profile.stars[(index*3)-1]>0
@@ -35,7 +40,8 @@ const quests=[
     ['twenty',1,'Sluit af met precies 20'],['long',1,'Hou vier kaarten zonder bust'],
     ['stand',1,'Win door meteen te passen'],['twentyOne',1,'Haal 21 met je kaarten'],
     ['sprint',5,'Geef vijf goede sprintantwoorden'],['tour',1,'Haal een tourlevel'],
-    ['daily',1,'Rond de Dagdeal af'],['boss',1,'Versla een eindbaas']
+    ['daily',1,'Rond de Dagdeal af'],['boss',1,'Versla een eindbaas'],
+    ['stacks',5,'Speel vijf stapels weg in Stapel 21']
 ]
 
 export function missions(date) {
@@ -69,6 +75,10 @@ export const badges=[
     ['Onoverwinnelijk','Win drie bekers',p=>p.stats.cups>=3],
     ['Bliksemsnel','Scoor 100 punten in 21 Sprint',p=>p.sprint.best>=100],
     ['Snel én precies','Geef tien goede sprintantwoorden op rij',p=>p.sprint.combo>=10],
+    ['Stapelaar','Speel in totaal 25 stapels weg',p=>p.stacks.cleared>=25],
+    ['Kettingreactie','Speel drie stapels direct na elkaar weg',p=>p.stacks.combo>=3],
+    ['Leeg deck','Speel alle 52 kaarten in Stapel 21',p=>p.stacks.wins],
+    ['Perfect spel','Haal het einde met alle drie de harten',p=>p.stacks.flawless],
     ['Missie geslaagd','Voltooi drie dagmissies',p=>p.stats.missions>=3],
     ['Kantoortaal','Verzamel 25 uitspraken',p=>p.album.length>=25],
     ['Wandelend archief','Verzamel 100 uitspraken',p=>p.album.length>=100],
@@ -98,6 +108,7 @@ export function freshProfile(date=today()) {
             missions:0,dailies:0,cups:0,duels:0,bestProfit:0},
         day:{date,counts:{},best:null,results:[]},
         bestDaily:0,bestBoss:0,sprint:{best:0,combo:0,games:0},
+        stacks:{games:0,best:0,wins:0,flawless:0,combo:0,cleared:0},
         settings:{theme:'vegas',back:'star',speed:'normal',color:false,keys:true,showQuotes:true}
     }
 }
@@ -131,6 +142,20 @@ export function recordSprint(profile,result,date=today()) {
     profile.sprint.best=Math.max(result.score,profile.sprint.best)
     profile.sprint.combo=Math.max(result.combo,profile.sprint.combo)
     return {...reward(profile,{sprint:result.correct},Math.min(result.correct*2,60),date),best}
+}
+
+export function recordStacks(profile,g,date=today()) {
+    if(!g.done) return null
+    const stats=profile.stacks
+    const best=g.points>stats.best
+    stats.games++
+    stats.wins+=Number(g.hp>0)
+    stats.flawless+=Number(g.hp===3)
+    stats.cleared+=g.cleared
+    stats.best=Math.max(stats.best,g.points)
+    stats.combo=Math.max(stats.combo,g.maxCombo)
+    const xp=Math.min(80,4*g.cleared+(g.hp?20:0))
+    return {...reward(profile,{stacks:g.cleared},xp,date),best}
 }
 
 export function collect(p,text) {
@@ -225,7 +250,8 @@ export function readProfile(data) {
         if(!int(data[key])) throw Error('Ongeldige score')
         out[key]=data[key]
     }
-    for(const key of ['stats','sprint']) for(const field of Object.keys(out[key])) {
+    for(const key of ['stats','sprint','stacks']) for(const field of Object.keys(out[key])) {
+        if(key==='stacks' && data.stacks===undefined) continue
         const n=data[key]?.[field]
         if(!int(n,Number.MAX_SAFE_INTEGER)) throw Error('Ongeldige teller')
         out[key][field]=n

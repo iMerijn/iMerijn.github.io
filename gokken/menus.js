@@ -7,6 +7,7 @@ import {variantOptions,lengths} from './social.js'
 import {scenery,bossArt} from './art.js'
 import {club,settings,rewards} from './club.js'
 import {openSprint} from './sprint.js'
+import {openStacks,savedStacks} from './stack-game.js'
 import {$,el,button,card,icon,meter,row,fmt,delta,options,starRow,labeled,copy} from './ui.js'
 
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')
@@ -78,11 +79,12 @@ export function createMenus(app) {
             ['party','Met 2 tot 4 online of op één scherm.',app.friends],
             ['duel','Speel dezelfde vijf handen via een link, op je eigen tijd.',()=>duel()],
             ['sprint','Maak zo vaak mogelijk 21 in 60 seconden.',sprint],
+            ['stacks','Leg 52 kaarten op vier stapels. Speel ze weg met 21.',stacks],
             ['practice','Kies je eigen kaarten en probeer elke zet.',()=>practice()]
         ]
         for(const [kind,sub,fn] of entries) {
             const b=tile(kind,modes[kind],sub,fn)
-            if(resume(kind)) b.classList.add('saved')
+            if(kind==='stacks'?savedStacks():resume(kind)) b.classList.add('saved')
             grid.append(b)
         }
         body.append(grid,hint('Een gele stip betekent dat je een partij kunt hervatten. Alleen Vrij spel gebruikt je vaste solosaldo.'))
@@ -291,6 +293,7 @@ export function createMenus(app) {
     }
 
     function sprint() {openSprint(app,page,showModes)}
+    function stacks() {openStacks(app,page,showModes)}
     function result() {
         const {run:r}=app
         const body=page(modes[r.kind],showModes)
@@ -399,6 +402,6 @@ export function createMenus(app) {
         }
         body.append(button('Begrepen!','gold',close))
     }
-    return {modes:showModes,tour:showTour,daily,duel,sprint,boss,practice,tourHint,tourResult,result,details,fold,pause,rules,startCup,
+    return {modes:showModes,tour:showTour,daily,duel,sprint,stacks,boss,practice,tourHint,tourResult,result,details,fold,pause,rules,startCup,
         club:()=>club(app,page),settings:()=>settings(app,page),rewards:()=>rewards(app,page)}
 }

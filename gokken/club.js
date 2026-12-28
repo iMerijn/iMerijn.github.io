@@ -123,7 +123,8 @@ export function club(app,page,tab='Profiel') {
             ]),el('h3','Records'),statGrid([
                 ['Tourlevels',tourCount(p)+'/18'],['Sterren',starCount(p)+'/54'],['Eindbazen',p.bestBoss+'/6'],
                 ['Bekers',s.cups],['Dagdeal',s.dailies?fmt(p.bestDaily):'–'],['Duels',s.duels],
-                ['21 Sprint',fmt(p.sprint.best)],['Sprintreeks',p.sprint.combo]
+                ['21 Sprint',fmt(p.sprint.best)],['Sprintreeks',p.sprint.combo],
+                ['Stapel 21',fmt(p.stacks.best)],['Decks uitgespeeld',fmt(p.stacks.wins)]
             ]),
             el('small','Alleen je eigen rondes tellen mee. Oefenen en samen met meerdere mensen op één scherm tellen niet mee. De grootte van je inzet geeft geen extra XP.'),
             button('Gegevens en back-up','',()=>backupPage(app,page,()=>club(app,page))))
@@ -247,7 +248,7 @@ export function settings(app,page,tab='Tafel') {
         }
         b.append(el('b',item.name))
         if(!ok) {
-            const how='Level '+item.level+(table?' of tour '+(themes.indexOf(item)*3):'')
+            const how=item.goal || 'Level '+item.level+(table?' of tour '+(themes.indexOf(item)*3):'')
             b.append(el('small',how))
         }
         grid.append(b)
