@@ -165,7 +165,7 @@ export function club(app,page,tab='Profiel') {
 
 function backupPage(app,page,back) {
     const body=page('Mijn gegevens',back)
-    body.append(el('p','Je saldo en voortgang staan in deze browser. Je back-up bevat je solocoins, instellingen, cijfers, badges, toursterren en quotes. Onderbroken partijen blijven op dit apparaat.'))
+    body.append(el('p','Je saldo en voortgang staan in deze browser. Je back-up bevat je solocoins, instellingen, cijfers, badges, toursterren en quotes. Onderbroken partijen blijven op dit apparaat. Een lopende solo-inzet telt in de back-up mee bij je saldo.'))
     body.append(button('Back-up downloaden','gold',()=>{
         const url=URL.createObjectURL(new Blob([backup(app.profile)],{type:'application/json'}))
         const a=el('a')

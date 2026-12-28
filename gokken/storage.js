@@ -1,9 +1,13 @@
-import {Table,player,variants,validStack,actions} from './table.js'
+import {Table,player,variants,validStack,actions,totalBet} from './table.js'
 import {freshProfile,readProfile} from './profile.js'
 import {advanceRun,specialTable,tour,bosses,lives,today} from './challenges.js'
 import {bots} from './competition.js'
 
+// A browser can deny storage or run out of space mid-hand. Keep such changes
+// in this tab so switching modes still preserves a hand until the page closes.
+const temporary=new Map()
 export function get(key,fallback) {
+    if(temporary.has(key)) return temporary.get(key)??fallback
     try {return localStorage.getItem('bj-'+key)??fallback} catch {return fallback}
 }
 
@@ -11,8 +15,12 @@ export function save(key,value) {
     try {
         if(value===null) localStorage.removeItem('bj-'+key)
         else localStorage.setItem('bj-'+key,value)
+        temporary.delete(key)
         return true
-    } catch {return false}
+    } catch {
+        temporary.set(key,value===null?null:String(value))
+        return false
+    }
 }
 
 export function loadProfile() {
@@ -35,6 +43,7 @@ export function freeTable(variant='classic') {
 export const slotKinds=['free','tour','daily','duel','boss','cup']
 const slotKey=kind=>'resume-'+kind
 export const clearSlot=kind=>save(slotKey(kind),null)
+export const freeStamp=()=>get('money','1000')+'|'+get(slotKey('free'),'')
 
 // Never persist peer state. Only the local solo/cup player can resume a table.
 export function checkpoint(table,run) {
@@ -51,7 +60,9 @@ export function checkpoint(table,run) {
         } else record={run:advanceRun(run)}
     } else if(kind==='free' && table.phase==='bet') return clearSlot(kind)
     else record={run,table}
-    return save(slotKey(kind),JSON.stringify({version:1,...record}))
+    // Transport revisions are irrelevant for local play, and differ on every
+    // read of an otherwise identical table from a second tab.
+    return save(slotKey(kind),JSON.stringify({version:1,...record},(key,value)=>key==='revision'?undefined:value))
 }
 
 function validRun(r,kind) {
@@ -109,7 +120,9 @@ export function resume(kind) {
 }
 
 export function backup(profile) {
-    return JSON.stringify({game:'brainrot-blackjack',version:1,profile,money:balance()},null,2)
+    const pending=resume('free')
+    const money=balance()+(pending?totalBet(pending.table.players[0]):0)
+    return JSON.stringify({game:'brainrot-blackjack',version:1,profile,money},null,2)
 }
 export function parseBackup(text) {
     const data=JSON.parse(text)

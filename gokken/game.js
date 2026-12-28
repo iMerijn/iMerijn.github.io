@@ -2,7 +2,7 @@ import {Table,player,variants} from './table.js'
 import {createPicker,situation} from './quips.js'
 import {startRun,specialTable,advanceRun,settleRun,tour} from './challenges.js'
 import {botBet,botMove,guestAction} from './competition.js'
-import {loadProfile,save,get,freeTable,resume,checkpoint} from './storage.js'
+import {loadProfile,save,get,freeTable,freeStamp,resume,checkpoint} from './storage.js'
 import {collect,recordRound,checkDate,trackRewards} from './profile.js'
 import {createBoard} from './board.js'
 import {createMenus} from './menus.js'
@@ -12,7 +12,7 @@ import {tone} from './sound.js'
 import {$,notify,clearDialogs} from './ui.js'
 
 const pick=createPicker()
-let table,link,timer,pausedStep,storageWarning=false
+let table,link,timer,pausedStep,lastFree,storageWarning=false
 const app={
     profile:loadProfile(),state:null,mode:'solo',me:'solo',run:{kind:'free'},
     currentQuip:'',roomCode:'',reward:null,
@@ -88,6 +88,7 @@ function show(snapshot) {
         if(p.lastBet) save('last',p.lastBet)
     }
     if(!app.online() && !checkpoint(table,app.run)) warn()
+    if(app.run.kind==='free') lastFree=freeStamp()
     app.currentQuip=quote(situation(snapshot,app.mode,p,app.run,previous))
     const delay=board.render(previous)
     social.update()
@@ -115,6 +116,7 @@ function sync() {
             pausedStep=step
             return
         }
+        if(staleFreeHand()) return
         if(bot) table.act(bot.id,botMove(snapshot,bot))
         else table.dealerStep()
         sync()
@@ -129,9 +131,27 @@ function unpause() {
 document.addEventListener('visibilitychange',unpause)
 document.querySelectorAll('dialog').forEach(dialog=>dialog.addEventListener('close',unpause))
 
+// Never play a second copy of a hand that is already further along elsewhere.
+function staleFreeHand() {
+    if(app.run.kind!=='free' || lastFree===freeStamp()) return false
+    app.profile=loadProfile()
+    free()
+    notify('Bijgewerkt vanuit een ander tabblad. Controleer je hand en inzet.')
+    return true
+}
+window.addEventListener('focus',()=>{
+    if(!document.querySelector('dialog[open]')) staleFreeHand()
+})
+window.addEventListener('storage',event=>{
+    if(event.key==='bj-profile' && app.state) {
+        app.profile=loadProfile()
+        board.appearance()
+    }
+})
+
 function act(action,amount) {
     const {state,mode}=app
-    if(!state || (state.phase==='play' && $('controls').inert)) return
+    if(!state || (state.phase==='play' && $('controls').inert) || staleFreeHand()) return
     tone(action==='bet'?445:300,.1,150)
     if(mode==='guest') link.send({action,amount,match:state.match,round:state.round,revision:state.revision})
     else if(table.act(current().id,action,amount)) sync()

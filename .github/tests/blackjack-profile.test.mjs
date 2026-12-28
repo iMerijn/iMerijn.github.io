@@ -163,3 +163,35 @@ test('Beloningen tonen alleen net vrijgespeelde badges, velden en kaarten',()=>{
     p.history[0].variant='onbekend'
     assert.throws(()=>parseBackup(backup(p)))
 })
+
+test('De back-up neemt het volledige saldo voor een lopende inzet mee, zonder kaarten uit het deck',()=>{
+    const t=freeTable()
+    t.deckFor=()=>openingDeck('8 9 8 8 10 3 10',seeded('split'))
+    t.act('solo','bet',250)
+    t.act('solo','split')
+    t.act('solo','double')
+    save('money',t.players[0].money)
+    checkpoint(t,{kind:'free'})
+    const file=backup(freshProfile())
+    assert.equal(parseBackup(file).money,1000)
+    assert.equal(balance(),250)
+    assert.ok(!file.includes('"deck"'))
+})
+
+test('Als de browser opslag weigert blijven spel en saldo beschikbaar in hetzelfde tabblad',()=>{
+    const storage=globalThis.localStorage
+    try {
+        globalThis.localStorage=undefined
+        save('money',740)
+        const t=freeTable()
+        t.deckFor=()=>openingDeck('7 9 4 8',seeded('test'))
+        t.act('solo','bet',40)
+        assert.equal(save('money',t.players[0].money),false)
+        assert.equal(checkpoint(t,{kind:'free'}),false)
+        assert.equal(resume('free').table.players[0].money,700)
+    } finally {
+        globalThis.localStorage=storage
+        save('money',null)
+        save('resume-free',null)
+    }
+})
