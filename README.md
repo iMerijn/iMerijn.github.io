@@ -77,6 +77,16 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
   - *Verzamelen:* slopmunten, levels, badges, een winkel waar je een steen koopt, deelplaatjes en certificaten. Main character energy.
   - *Samen:* emoji's op een moment in het nummer, topscores (alleen met bijnamen van de Quotes-pagina) en een kantoordoel.
 
+## 🃏 [Brainrot Blackjack](https://doetdednssechetnogwel.nl/gokken/)
+
+De dealer is een brein met een zonnebril. Hij kan tot 21 tellen. Meestal dan.
+
+- **Solo** — kies een fiche en druk op **Deal!** Je begint met 1.000 nepcoins. Onder de 10 vul je ze gratis aan. Je solosaldo blijft op dit apparaat staan. Echt geld doet niet mee.
+- **Online** — kies **Samen spelen → Online tafel maken** en deel de link of de code. Kom met 2 tot 4 spelers aan tafel. Zodra iedereen heeft ingezet, deelt het brein de kaarten. De host houdt het tabblad open en start de volgende ronde.
+- **Eén scherm** — kies **2P**, **3P** of **4P** en geef het scherm door. Iedereen heeft een eigen saldo en speelt tegen dezelfde dealer.
+
+De host beheert de online tafel. PeerJS wordt pas geladen als je online speelt. Lukt verbinden op je netwerk niet? Op één scherm kun je ook samen spelen.
+
 ## 🎮 Quote Rush
 ### [We gaan als een Jekko!](https://doetdednssechetnogwel.nl/game/)
 

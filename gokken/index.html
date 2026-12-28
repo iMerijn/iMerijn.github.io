@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#160e30">
+  <title>Brainrot Blackjack • iMerijn</title>
+  <meta name="description" content="Speel blackjack met 1.000 gratis nepcoins tegen een brein met zonnebril. Solo, online met vrienden of samen op één scherm.">
+  <link rel="icon" href="./coin.svg">
+  <link rel="stylesheet" href="./style.css?v=dev">
+  <script type="importmap">
+    {"imports":{"./art.js":"./art.js?v=dev","./table.js":"./table.js?v=dev","./online.js":"./online.js?v=dev"}}
+  </script>
+  <script type="module" src="./game.js?v=dev"></script>
+</head>
+<body>
+  <main>
+    <canvas id="sky" aria-hidden="true"></canvas>
+    <header>
+      <a class="btn square" href="/overzicht/" aria-label="Terug naar overzicht" title="Overzicht">
+        <svg viewBox="0 0 16 16"><path d="M7 1H5v2H3v2H1v2H0v2h1v2h2v2h2v2h2v-3H5v-2H3V9h13V7H3V6h2V4h2z"/></svg>
+      </a>
+      <div id="wallet" title="Je nepcoins"><img src="./coin.svg" alt="Nepcoins"><span id="money">1.000</span></div>
+      <button class="btn violet" id="friends">
+        <svg viewBox="0 0 20 16"><path d="M4 1h5v1h1v5H9v1H4V7H3V2h1zm9 1h4v1h1v4h-1v1h-4V7h-1V3h1zM3 10h7v1h2v2h1v3H0v-3h1v-2h2zm10 0h4v1h2v2h1v3h-5v-4h-2z"/></svg>
+        <span>Samen spelen</span>
+      </button>
+      <button id="sound" class="btn square" aria-label="Geluid aan of uit" aria-pressed="true">
+        <svg viewBox="0 0 18 16"><path d="M0 5h4V3h2V1h2v14H6v-2H4v-2H0z"/><path id="waves" d="M10 5h2v6h-2zm3-3h2v2h2v8h-2v2h-2v-2h2V4h-2z"/><path id="mute" d="M10 5h2v2h3V5h2v2h-2v2h2v2h-2V9h-3v2h-2V9h2V7h-2z"/></svg>
+      </button>
+      <button id="help" class="btn square" aria-label="Spelregels">?</button>
+    </header>
+    <div id="felt"></div>
+    <div id="dealer">
+      <canvas id="brain" aria-hidden="true"></canvas>
+      <div id="quip">Zet in, sigma!</div>
+    </div>
+    <canvas id="left" class="pile" aria-hidden="true"></canvas>
+    <canvas id="right" class="pile" aria-hidden="true"></canvas>
+    <div id="surface">
+      <section id="bets">
+        <h1 aria-label="Brainrot Blackjack"><canvas id="logo"></canvas>
+          <span class="fan" aria-hidden="true"></span><span class="fan" aria-hidden="true"></span>
+        </h1>
+        <div id="lobby" hidden>
+          <h2 id="roomTitle"></h2>
+          <div class="seats" id="seats"></div>
+        </div>
+        <div id="choice" aria-live="polite"></div>
+        <div id="chips" role="group" aria-label="Kies je inzet"></div>
+        <button class="btn gold" id="deal"></button>
+      </section>
+      <section id="play" hidden>
+        <div class="hand" id="house"></div>
+        <div id="status" role="status"></div>
+        <div id="hands"></div>
+        <div id="controls"></div>
+      </section>
+    </div>
+    <footer>Alleen nepcoins <b>✦</b> Geen echt geld</footer>
+  </main>
+  <dialog id="rules" aria-labelledby="rulesTitle">
+    <button class="close" aria-label="Sluiten">×</button>
+    <h2 id="rulesTitle">Hoe speel je?</h2>
+    <p>Kom dichter bij <strong>21</strong> dan het brein. Ga je eroverheen, dan verlies je meteen. Ook als de dealer later bust gaat.</p>
+    <p>Plaatjes zijn 10. Een aas telt automatisch als 1 of 11. De dealer trekt tot minstens 17 en stopt ook op een zachte 17.</p>
+    <p><strong>Kaart</strong> geeft je nog één kaart. Met <strong>Pas</strong> hou je je hand. <strong>Dubbel</strong> verdubbelt je inzet en geeft je precies één laatste kaart. Dit kan alleen met je eerste twee kaarten en voldoende coins.</p>
+    <p>Winst levert je inzet als winst op. Een aas en een tien of plaatje als eerste twee kaarten is <strong>blackjack</strong> en betaalt 3:2. Gelijkspel? Je krijgt je inzet terug.</p>
+    <p>Je begint met 1.000 nepcoins. Onder de 10 kun je gratis aanvullen. Alleen je solosaldo blijft op dit apparaat bewaard.</p>
+    <button class="btn gold closeRules">Begrepen!</button>
+  </dialog>
+  <dialog id="together" aria-labelledby="multiTitle">
+    <button class="close" aria-label="Sluiten">×</button>
+    <h2 id="multiTitle">Samen spelen</h2>
+    <div id="setup">
+      <p>Speel met 2 tot 4 tegen dezelfde dealer. Iedereen krijgt 1.000 nepcoins.</p>
+      <label>Je bijnaam <input id="name" maxlength="14" autocomplete="off" placeholder="Sigma"></label>
+      <button class="btn violet" id="host">Online tafel maken</button>
+      <form id="join">
+        <input required id="code" maxlength="6" minlength="6" placeholder="CODE" aria-label="Kamercode" autocomplete="off" spellcheck="false">
+        <button class="btn gold">Meedoen</button>
+      </form>
+      <small>Online speel je via een directe verbinding met PeerJS. De host houdt de tafel open. Deel de code alleen met je vrienden.</small>
+      <h3>Op één scherm</h3>
+      <div id="local"></div>
+    </div>
+    <div id="connected" hidden>
+      <p id="details"></p>
+      <button class="btn violet" id="copy">Kopieer uitnodiging</button>
+      <input id="url" aria-label="Uitnodigingslink" readonly hidden>
+      <button class="btn gold" id="leave">Terug naar solo</button>
+    </div>
+    <p role="status" id="notice"></p>
+  </dialog>
+</body>
+</html>
