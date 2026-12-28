@@ -89,15 +89,31 @@ Veeg op je telefoon of gebruik de pijltjes of WASD. Met spatie spring je, met P 
 
 ## 🃏 [Brainrot Blackjack](https://doetdednssechetnogwel.nl/gokken/)
 
-De EXIT Toys-robot is je dealer. Hij kan tot 21 tellen. Meestal dan.
+De EXIT Toys-robot is je dealer. Hij kan tot 21 tellen. Meestal dan. Kies uit [tien spelstanden](https://doetdednssechetnogwel.nl/gokken/#spelstanden) of leer de spelregels in [acht korte lessen](https://doetdednssechetnogwel.nl/gokken/#kaartles). Je speelt uitsluitend met nepcoins.
 
-Tik op de fiches om je inzet op te bouwen. Elke tik telt mee, ook op hetzelfde fiche. Zo wordt 250 + 250 + 100 samen 600. Met de pijl neem je het laatste fiche terug en met de prullenbak wis je de hele inzet.
+In **Vrij spel** begin je met 1.000 coins. Tik op de fiches om te stapelen, bijvoorbeeld 250 + 250 + 100 voor een inzet van 600. Je kunt ook op het bedrag tikken om zelf een totaal in te vullen. Met de pijl neem je de laatste stap terug. Pas bij **Deal!** bevestig je de inzet. Onder 10 coins kun je gratis aanvullen. Andere spelstanden hebben hun eigen saldo of gebruiken geen coins.
 
-- **Solo** — stel je inzet samen en druk op **Deal!** Je begint met 1.000 nepcoins. Onder de 10 vul je ze gratis aan. Je solosaldo blijft op dit apparaat staan. Echt geld doet niet mee.
-- **Online** — kies **Samen spelen → Online tafel maken** en deel de link of de code. Kom met 2 tot 4 spelers aan tafel. Zodra iedereen heeft ingezet, deelt de robot de kaarten. De host houdt het tabblad open en start de volgende ronde.
-- **Eén scherm** — kies **2P**, **3P** of **4P** en geef het scherm door. Iedereen heeft een eigen saldo en speelt tegen dezelfde dealer.
+### Solo
 
-De host beheert de online tafel. PeerJS wordt pas geladen als je online speelt. Lukt verbinden op je netwerk niet? Op één scherm kun je ook samen spelen.
+- Los in [de tour](https://doetdednssechetnogwel.nl/gokken/#tour) 18 puzzels op in zes werelden. Haal het doel, pak de bonus en speel zonder hint voor alle 54 sterren.
+- Versla in [Boss Rush](https://doetdednssechetnogwel.nl/gokken/#bossrush) zes bazen met je ruilkaart en schild. Na iedere baas krijg je beide krachten en maximaal twee levens terug.
+- Iedereen krijgt dezelfde vijf handen in de [Dagdeal](https://doetdednssechetnogwel.nl/gokken/#dagdeal). Om middernacht Nederlandse tijd start een nieuwe serie.
+- Maak zo vaak mogelijk 21 in 60 seconden in [21 Sprint](https://doetdednssechetnogwel.nl/gokken/#sprint21). In [Stapel 21](https://doetdednssechetnogwel.nl/gokken/#stapel21) verdeel je 52 kaarten over vier stapels met één reservekaart en drie levens.
+- Kies aan de [oefentafel](https://doetdednssechetnogwel.nl/gokken/#oefenen) je beginhand en de open kaart van de robot. Via **Mijn club → Rondes** kun je ook een eerdere hand terugkijken en een andere zet proberen.
+
+### Met vrienden of bots
+
+- Kies **Samen spelen** voor twee tot vier spelers. Deel online de uitnodigingslink of speel om de beurt op één scherm. De host beheert de online tafel en houdt het tabblad open. PeerJS wordt pas geladen bij het verbinden.
+- Speel een [bekertoernooi](https://doetdednssechetnogwel.nl/gokken/#beker) van 3, 5, 10 of 15 rondes tegen vrienden of bots. De beker eindigt ook zodra iemand na de uitbetaling op nul staat.
+- Met **Vriendenduel** speel je via een code dezelfde vijf handen op je eigen moment. Deel na afloop je score en de duellink.
+
+### Mijn club
+
+Verdien XP, voltooi drie dagmissies en verzamel 34 badges en 12 kaartontwerpen. Tik op de robot voor een van zijn 200 uitspraken en op de tekstballon om die als favoriet te bewaren.
+
+Je profiel, saldo en onderbroken solopartijen staan in je eigen browser. Kies **Mijn club → Gegevens en back-up** om je profiel en saldo mee te nemen. Via **Opties → Spel** kun je animaties aanpassen, vier kaartkleuren gebruiken en een offlinekopie bewaren voor solo en spelen op één scherm.
+
+De spelregels, voortgang en offlinebestanden test je met `npm test --prefix gokken`. Met Playwright en de bijbehorende Chromium- en WebKit-browsers in je testomgeving kun je ook `npm run test:browser --prefix gokken` draaien.
 
 ## 🎮 Quote Rush
 ### [We gaan als een Jekko!](https://doetdednssechetnogwel.nl/game/)
