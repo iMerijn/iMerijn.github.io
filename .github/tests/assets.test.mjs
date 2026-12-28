@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { crew } from '../../game/crew.js';
 import { worlds } from '../../game/data.js';
 
 const root=new URL('../../game/',import.meta.url);
@@ -12,6 +13,10 @@ test('Overzicht en spel wijzen naar elkaar en alle lokale afbeeldingen, letterty
   assert.match(read('../overzicht/index.html'),/href="\/game\/"/);
   assert.match(index,/href="\/overzicht\/"/);
   const local=new Set(worlds.map(w=>'./art/'+w.id+'.webp'));
+  for(const [id,hero] of Object.entries(crew)) {
+    if(id!=='jekko') local.add('./art/hero-'+id+'.webp');
+    local.add('./art/'+hero.scene+'.webp');
+  }
   for(const name of files.filter(f=>f.endsWith('.css')||f==='index.html')) {
     const re=/(?:srcset="|href="|src="|url\(['"]?)(\.\/[^'")?]+)/g;
     for(const [,path] of read(name).matchAll(re)) local.add(path);

@@ -166,17 +166,17 @@ kbd:last-of-type { margin-right:5px }
   #poster img { object-position:90% 0 }
   .menu { left:26%; --unit:1.78vh }
 }
-@media(max-aspect-ratio:79/50) and (min-aspect-ratio:901/1000) {
+@media(max-aspect-ratio:79/50) and (aspect-ratio > 9/10) {
   #poster img { object-position:58% 38% }
   .menu { left:24%; top:48% }
   .actions { width:max(31vw,240px) }
 }
-@media(max-aspect-ratio:6/5) and (min-aspect-ratio:901/1000) {
+@media(max-aspect-ratio:6/5) and (aspect-ratio > 9/10) {
   .menu { top:49%; left:24% }
   .menu h1 { width:40vw }
   .actions { width:35vw }
 }
-@media(max-height:590px) and (min-aspect-ratio:901/1000) {
+@media(max-height:590px) and (aspect-ratio > 9/10) {
   :root { --edge:12px }
   .menu { top:49%; --unit:min(1vw,1.51vh); gap:2.4vh }
   .actions { width:min(42vw,max(226px,calc(var(--unit)*33))); gap:9px }
@@ -222,14 +222,14 @@ kbd:last-of-type { margin-right:5px }
   .menu h1 { top:13.6%; width:28vh }
   .actions { top:84%; width:48vh }
 }
-@media(min-aspect-ratio:901/1000) and (max-height:355px) {
+@media(aspect-ratio > 9/10) and (max-height:355px) {
   .menu { top:54%; left:25%; }
   .menu h1 { width:52vh }
   .back { font-size:12px!important; min-height:28px; padding:.25em .6em .4em }
   .actions button { height:32px; min-height:31px; font-size:13px }
   .actions .special { min-height:29px; font-size:13px }
 }
-@media(min-aspect-ratio:901/1000) and (max-width:780px) {
+@media(aspect-ratio > 9/10) and (max-width:780px) {
   .key-guide { display:none }
 }
 @media(max-width:370px) {

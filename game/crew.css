@@ -18,13 +18,13 @@
 .choose-hero span { flex:1 }
 .choose-hero small { display:block; font:650 .73em/1.3 Outfit,sans-serif; color:var(--mint); margin-top:3px }
 .choose-hero .icon,.swap .icon { width:.72em; color:var(--mint) }
-@media(min-aspect-ratio:901/1000) {
+@media(aspect-ratio > 9/10) {
   .menu { top:49%; gap:calc(var(--unit)*1.88) }
   .menu h1 { width:calc(var(--unit)*36) }
   .actions { gap:clamp(10px,1.55vh,17px); min-width:min(40vw,260px) }
   .actions .extra-actions { display:grid; grid-template-columns:1fr 1.15fr }
 }
-@media(min-aspect-ratio:901/1000) and (max-height:590px) {
+@media(aspect-ratio > 9/10) and (max-height:590px) {
   .menu { top:53%; gap:1.55vh }
   .menu h1 { width:45vh }
   .actions { gap:8px; min-width:min(43vw,229px) }
@@ -34,12 +34,12 @@
   .choose-hero canvas { width:40px }
   .choose-hero small { display:none }
 }
-@media(min-aspect-ratio:901/1000) and (max-height:590px) and (max-width:855px) {
+@media(aspect-ratio > 9/10) and (max-height:590px) and (max-width:855px) {
   #home .choose-hero { right:var(--ex); bottom:calc(var(--ey) + 52px) }
 }
-@media(min-aspect-ratio:901/1000) and (max-height:355px) {
+@media(aspect-ratio > 9/10) and (max-height:355px) {
   .menu { top:53.5%; gap:1vh }
-  .menu h1 { width:40vh }
+  .menu h1 { width:min(40vh,max(25vh,calc(100vh - 190px))) }
   .actions { gap:6px }
   .actions .tour-btn { height:31px }
 }
@@ -51,13 +51,13 @@
   .actions .extra-actions { display:grid; grid-template-columns:1fr 1.15fr }
   .actions .extra-actions button { padding-inline:.3em; height:5.1dvh; min-height:36px }
   #home .choose-hero {
-    bottom:var(--ey); right:50%; transform:translateX(50%);
+    bottom:var(--ey); left:0; right:0; margin-inline:auto;
     width:min(80vw,42dvh); height:5.55dvh; min-height:38px;
     font-size:clamp(15px,2dvh,24px); padding:0 .7em 3px .38em;
   }
   .choose-hero canvas { height:96%; width:auto }
-  .choose-hero span { display:flex; align-items:center; justify-content:space-between }
-  .choose-hero small { font-size:.72em; margin:0; white-space:normal; text-align:right; max-width:44% }
+  .choose-hero span { display:flex; min-width:0; gap:.68em; align-items:center; justify-content:space-between }
+  .choose-hero small { font-size:.72em; margin:0; white-space:normal; text-align:right; text-wrap:balance }
 }
 @media(max-aspect-ratio:9/10) and (max-height:660px) {
   .actions { bottom:calc(var(--ey) + 48px); width:84vw; gap:8px }
@@ -68,6 +68,12 @@
 @media(max-aspect-ratio:9/10) and (min-aspect-ratio:3/5) {
   .actions { width:48dvh }
   #home .choose-hero { width:48dvh }
+}
+
+@media(max-aspect-ratio:9/10) and (max-width:360px) {
+  #home .choose-hero { padding-inline:.2em .5em; gap:.24em }
+  .choose-hero span { gap:.45em }
+  .choose-hero small { line-height:1 }
 }
 
 /* Personagekeuze */
@@ -150,4 +156,45 @@
   .tour-setup .swap { min-width:116px; padding-inline:2px }
   .tour-setup>span { font-size:13px }
   .bio small { font-size:12px }
+}
+
+/* De oorspronkelijke omslag blijft staan totdat de gekozen held geladen is. */
+#crew-poster {
+  position:absolute; inset:0; z-index:-2; overflow:hidden; pointer-events:none;
+  background:linear-gradient(90deg,#1b0e4b66,transparent 58%),
+    linear-gradient(0deg,#100b3899,transparent 30%),var(--scene) center / cover #261452;
+}
+.hero-scene {
+  position:absolute; top:40%; left:73%;
+  width:min(48vw,79vh); height:69%;
+  transform:translate(-50%,-50%);
+}
+.hero-scene img {
+  display:block; width:100%; height:100%; object-fit:contain; object-position:85% center;
+  filter:drop-shadow(0 6px 0 #1f104777) drop-shadow(0 0 15px #fbc0ec40);
+}
+.hero-scene::before {
+  content:""; position:absolute; top:37%; right:90%; width:22%; aspect-ratio:1;
+  background:url('./art/hero-quote.webp') center / contain no-repeat;
+  filter:drop-shadow(0 3px 0 #461f3980) drop-shadow(0 0 14px #ffe65a9c);
+}
+@media(aspect-ratio > 9/10) and (max-aspect-ratio:14/10) {
+  .hero-scene { top:43%; width:45vw; left:73.5% }
+  .hero-scene::before { top:22%; right:88% }
+}
+@media(max-aspect-ratio:9/10) {
+  .hero-scene { left:53%; top:45%; width:min(77vw,45vh); height:34% }
+  .hero-scene img { object-position:70% center }
+  .hero-scene::before { top:28%; right:91%; width:20% }
+  [data-hero=tralalero] .hero-scene::before { top:2%; right:83%; width:20% }
+}
+@media(max-aspect-ratio:9/10) and (max-height:680px) {
+  .hero-scene { top:43%; height:29% }
+}
+@media(max-aspect-ratio:9/10) and (max-height:535px) {
+  .hero-scene { top:39%; height:24%; width:39vh }
+  .actions,#home .choose-hero { width:min(88vw,280px) }
+}
+@media(aspect-ratio > 9/10) and (max-height:590px) {
+  .hero-scene { height:60%; top:36% }
 }

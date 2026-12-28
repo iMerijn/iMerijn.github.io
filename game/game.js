@@ -156,6 +156,22 @@ function show(name,content,selector) {
   if (!selector) panel.scrollTop=0;
 }
 
+function syncPoster() {
+  const poster=$('crew-poster');
+  const img=poster.querySelector('img');
+  const {hero}=options;
+  if(poster.dataset.hero===hero) return;
+  poster.dataset.hero=hero;
+  poster.hidden=true;
+  if(hero==='jekko') return;
+  const path='./art/hero-'+hero+'.webp';
+  img.onload=()=>{
+    if(options.hero===hero && img.getAttribute('src')===path) poster.hidden=false;
+  };
+  img.src=path;
+  poster.style.setProperty('--scene','url(./art/'+crew[hero].scene+'.webp)');
+}
+
 function mainMenu() {
   hidePanel();
   mode='home';
@@ -165,6 +181,7 @@ function mainMenu() {
   sound.stop();
   stage.hidden=true;
   home.hidden=false;
+  syncPoster();
   portrait($('current-hero'),options.hero,options.skin);
   $('hero-name').textContent=crew[options.hero].name;
   $('play-label').textContent=profile.completed && profile.completed<adventure.length ? 'Verder' : 'Spelen';
