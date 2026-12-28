@@ -168,6 +168,8 @@ export function settleRun(run,p) {
         if(!p.result[1] && run.index===5) next.enemy=Math.min(boss.hp,next.enemy+1)
         next.shield=p.shield
         next.swap=p.swap
+        next.damage=next.enemy-run.enemy
+        next.lost=run.hp-next.hp
         next.complete=!next.hp || (!next.enemy && run.index===bosses.length-1)
     }
     return next
@@ -175,6 +177,8 @@ export function settleRun(run,p) {
 
 export function advanceRun(run) {
     const next={...run,round:run.round+1}
+    delete next.damage
+    delete next.lost
     if(run.kind==='boss' && !run.enemy && !run.complete) {
         next.index++
         next.enemy=bosses[next.index].hp

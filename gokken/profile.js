@@ -1,4 +1,4 @@
-import {hands,score,rank,blackjack,totalBet} from './table.js'
+import {hands,score,rank,blackjack,totalBet,variants} from './table.js'
 import {today,tour,places,bosses,seeded,modes} from './challenges.js'
 import {leaders} from './competition.js'
 import {lines} from './quips.js'
@@ -76,6 +76,19 @@ export const badges=[
     ['Legende','Bereik level 19',p=>level(p.xp).number>=19]
 ]
 export const earned=p=>badges.filter(([, ,test])=>test(p))
+
+// Keep unlock notifications ephemeral. The source of truth is the player's record.
+export function trackRewards(profile,action) {
+    const items=[...themes,...backs]
+    const owned=items.filter(item=>unlocked(profile,item))
+    const old=earned(profile)
+    const prize=action()
+    if(!prize) return null
+    return {...prize,
+        badges:earned(profile).filter(b=>!old.includes(b)).map(([label])=>label),
+        items:items.filter(item=>!owned.includes(item) && unlocked(profile,item))
+    }
+}
 
 export function freshProfile(date=today()) {
     return {
@@ -194,7 +207,8 @@ export function recordRound(profile,state,p,run,date=today()) {
 const int=(n,max=1e12)=>Number.isSafeInteger(n) && n>=0 && n<=max
 const validCards=cards=>Array.isArray(cards) && cards.length>=2 && cards.length<=16 && cards.every(n=>int(n,51))
 function validRow(r) {
-    return r && Object.hasOwn(modes,r.kind) && typeof r.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
+    return r && typeof r.kind==='string' && Object.hasOwn(modes,r.kind) && typeof r.variant==='string' &&
+        Object.hasOwn(variants,r.variant) && typeof r.date==='string' && /^\d{4}-\d{2}-\d{2}$/.test(r.date) &&
         int(r.round) && int(r.bet,Number.MAX_SAFE_INTEGER) && Number.isSafeInteger(r.net) &&
         typeof r.label==='string' && r.label.length<48 && validCards(r.dealer) &&
         Array.isArray(r.hands) && [1,2].includes(r.hands.length) && r.hands.every(h=>h && validCards(h.cards) &&
@@ -206,7 +220,7 @@ export function readProfile(data) {
     const out=freshProfile()
     if(data?.version!==1 || !int(data.xp) || !Array.isArray(data.stars) || data.stars.length!==tour.length ||
         !data.stars.every(n=>int(n,3)) || !Array.isArray(data.album) || !Array.isArray(data.history) ||
-        !data.history.every(validRow)) throw Error('Onbekend profiel')
+        data.history.length>30 || !data.history.every(validRow)) throw Error('Onbekend profiel')
     for(const key of ['xp','bestDaily','bestBoss']) {
         if(!int(data[key])) throw Error('Ongeldige score')
         out[key]=data[key]
@@ -217,7 +231,10 @@ export function readProfile(data) {
         out[key][field]=n
     }
     out.stars=data.stars.slice()
-    out.history=data.history.slice(0,30)
+    out.history=data.history.map(({date,kind,variant,round,bet,dealer,net,label,hands})=>({
+        date,kind,variant,round,bet,dealer:dealer.slice(),net,label,
+        hands:hands.map(h=>({cards:h.cards.slice(),net:h.net,bet:h.bet,double:h.double===true,fold:h.fold===true}))
+    }))
     out.album=[...new Set(data.album.filter(text=>quotes.includes(text)))]
     const s=data.settings
     if(themes.some(item=>item.theme===s?.theme && unlocked(out,item))) out.settings.theme=s.theme

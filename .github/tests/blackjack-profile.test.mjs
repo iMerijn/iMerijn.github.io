@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {freshProfile,recordRound,recordSprint,collect,missions,checkDate,earned,level,readProfile,unlocked,themes} from '../../gokken/profile.js'
+import {freshProfile,recordRound,recordSprint,trackRewards,collect,missions,checkDate,earned,level,readProfile,unlocked,themes} from '../../gokken/profile.js'
 import {Table,player} from '../../gokken/table.js'
 import {startRun,settleRun,specialTable,today,openingDeck,seeded} from '../../gokken/challenges.js'
 import {checkpoint,resume,freeTable,balance,save,backup,parseBackup} from '../../gokken/storage.js'
@@ -133,4 +133,33 @@ test('Beschadigde en ongeldige saves worden geweigerd',()=>{
     assert.throws(()=>parseBackup(backup(p)))
     assert.throws(()=>parseBackup('{"game":"andere game"}'))
     assert.throws(()=>parseBackup('{}'))
+})
+
+test('Een bot die al heeft ingezet blokkeert het hervatten van de beker niet',()=>{
+    const t=new Table([player(1,'Jij'),player(2,'Bot',1000,'chill')],false,{rounds:3})
+    assert.ok(t.act(2,'bet',20))
+    checkpoint(t,{kind:'cup'})
+    const restored=resume('cup').table
+    assert.equal(restored.players[1].bet,20)
+    assert.ok(restored.act(1,'bet',50))
+    assert.equal(restored.players[1].money,980)
+    t.players[1].bet=1100
+    checkpoint(t,{kind:'cup'})
+    assert.equal(resume('cup'),null)
+})
+
+test('Beloningen tonen alleen net vrijgespeelde badges, velden en kaarten',()=>{
+    const p=freshProfile()
+    p.xp=140
+    const state=won()
+    const play=()=>trackRewards(p,()=>recordRound(p,state,state.players[0],{kind:'free'}))
+    const first=play()
+    assert.ok(first.levelUp)
+    assert.deepEqual(first.items.map(item=>item.name),['Poolnacht','Oceaan'])
+    assert.ok(first.badges.includes('Natuurtalent'))
+    const second=play()
+    assert.deepEqual(second.items,[])
+    assert.ok(!second.badges.includes('Natuurtalent'))
+    p.history[0].variant='onbekend'
+    assert.throws(()=>parseBackup(backup(p)))
 })

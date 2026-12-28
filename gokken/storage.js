@@ -1,6 +1,7 @@
-import {Table,player,variants} from './table.js'
+import {Table,player,variants,validStack,actions} from './table.js'
 import {freshProfile,readProfile} from './profile.js'
-import {advanceRun,specialTable,tour,bosses,today} from './challenges.js'
+import {advanceRun,specialTable,tour,bosses,lives,today} from './challenges.js'
+import {bots} from './competition.js'
 
 export function get(key,fallback) {
     try {return localStorage.getItem('bj-'+key)??fallback} catch {return fallback}
@@ -57,8 +58,11 @@ function validRun(r,kind) {
     if(r?.kind!==kind || !slotKinds.includes(kind)) return false
     if(kind==='free' || kind==='cup') return true
     if(!Number.isSafeInteger(r.round) || r.round<1) return false
-    if(kind==='tour') return amount(r.index) && r.index<tour.length
-    if(kind==='boss') return amount(r.index) && r.index<bosses.length && amount(r.hp) && r.hp>0 && amount(r.enemy) && r.enemy>0
+    if(r.complete) return false
+    if(kind==='tour') return amount(r.index) && r.index<tour.length && typeof r.hintUsed==='boolean'
+    if(kind==='boss') return amount(r.index) && r.index<bosses.length &&
+        amount(r.hp) && r.hp>0 && r.hp<=lives && amount(r.enemy) && r.enemy>0 &&
+        r.enemy<=bosses[r.index].hp && typeof r.swap==='boolean' && typeof r.shield==='boolean'
     return (kind==='daily'?r.key===today():/^[A-Z2-9]{6}$/.test(r.key)) && amount(r.balance) &&
         r.round<=5 && Array.isArray(r.results) && r.results.length===r.round-1 && r.results.every(Number.isSafeInteger)
 }
@@ -68,10 +72,13 @@ function validTable(t,kind) {
     if(!Array.isArray(t.players) || t.players.length<1 || t.players.length>4 || t.players[0].bot ||
         !t.players.every(p=>amount(p.money) && amount(p.bet) && typeof p.name==='string' && Array.isArray(p.cards))) return false
     if(kind==='cup') {
-        if(t.players.length<2 || !t.players.slice(1).every(p=>p.bot) || !t.rules.rounds) return false
+        if(t.players.length<2 || !t.players.slice(1).every(p=>bots.some(b=>b.id===p.bot)) ||
+            ![3,5,10,15].includes(t.rules.rounds) || t.round>t.rules.rounds ||
+            new Set(t.players.map(p=>p.id)).size!==t.players.length) return false
     } else if(t.players.length!==1 || t.players[0].id!=='solo') return false
     if(kind==='free' && (t.players[0].money!==balance() || t.rules.fixed || t.rules.rounds)) return false
-    if(t.phase==='bet') return t.players.every(p=>!p.bet && !p.cards.length)
+    if(t.phase==='bet') return !t.dealer.length && t.players.every(p=>
+        (!p.bet || (p.bot && validStack(p.bet,p.money))) && !p.cards.length && !p.split)
     const dealt=[...t.dealer,...t.deck]
     if(t.dealer.length<2) return false
     for(const p of t.players) {
@@ -82,7 +89,7 @@ function validTable(t,kind) {
         }
         if(p.removed!==undefined) dealt.push(p.removed)
     }
-    if(t.phase==='play' && !t.players.some(p=>p.id===t.turn && (p.split||[p])[t.hand])) return false
+    if(t.phase==='play' && !t.players.some(p=>p.id===t.turn && actions(t,p).length)) return false
     return dealt.length===52 && new Set(dealt).size===52 && dealt.every(c=>amount(c) && c<52)
 }
 
@@ -95,6 +102,8 @@ export function resume(kind) {
         if(!table && ['free','cup'].includes(kind)) return null
         if(table && !validTable(table,kind)) return null
         const base=['free','cup'].includes(kind)?new Table([]):specialTable(run)
+        if(table && !['free','cup'].includes(kind) && (base.round!==table.round ||
+            base.rules.fixed!==table.rules.fixed || base.rules.variant!==table.rules.variant)) return null
         return {run,table:Object.assign(base,table)}
     } catch {return null}
 }
