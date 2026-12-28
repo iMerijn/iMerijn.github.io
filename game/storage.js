@@ -136,7 +136,17 @@ export class Profile {
     return tour.filter(l=>this.records[l.index]?.heroes.includes(id)).length;
   }
 
-  crowned(id) { return this.heroWins(id)>=3; }
+  crown(id) {
+    const n=this.heroWins(id);
+    return n===tour.length?'diamond':n>=3?'gold':null;
+  }
+
+  crowned(id) { return !!this.crown(id); }
+
+  // Bied een al geopende etappe aan waar deze held nog geen stempel heeft.
+  nextForHero(id) {
+    return tour.find(l=>this.unlocked(l.index) && !this.records[l.index]?.heroes.includes(id)) ?? tour[0];
+  }
 
   unlocked(i) {
     return Number.isInteger(i) && i>=0 && i<levels.length && (i===0 || i===TOUR_START || !!this.records[i-1]);

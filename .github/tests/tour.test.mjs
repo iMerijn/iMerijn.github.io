@@ -220,3 +220,40 @@ test('Geblokkeerde stijlen en ongeldige waarden uit oude opslag worden genegeerd
   assert.equal(styleOf(p.options,'tung'),0);
   assert.equal(p.canWear('constructor',0),false);
 });
+
+test('Het heldenoverzicht zoekt per held de eerste nog niet gehaalde Tourrit',()=>{
+  const storage=memory();
+  let player=new Profile(storage);
+  const win=(hero,i)=>player.finish({...start(hero,i),score:400,time:10});
+  assert.equal(player.nextForHero('tung'),tour[0]);
+  for(let i=24;i<=28;i++) win(i===26?'tralalero':'tung',i);
+  player=new Profile(storage);
+  assert.equal(player.nextTour,29);
+  assert.equal(player.nextForHero('tung'),tour[2]);
+  assert.equal(player.nextForHero('tralalero'),tour[0]);
+  win('tung',26);
+  assert.equal(player.nextForHero('tung'),tour[5]);
+  assert.equal(player.heroWins('tralalero'),1);
+  assert.equal(player.heroWins('tung'),5);
+});
+
+test('Herhalen geeft geen tweede stempel en diamant blijft bewaard voor de held die alle twaalf levels haalde',()=>{
+  const storage=memory();
+  const p=new Profile(storage);
+  const win=i=>p.finish({...start('tralalero',i),score:420,time:12});
+  win(24);
+  win(24);
+  win(25);
+  assert.equal(p.crown('tralalero'),null);
+  win(26);
+  assert.equal(p.crown('tralalero'),'gold');
+  for(let i=27;i<36;i++) win(i);
+  const q=new Profile(storage);
+  assert.equal(q.crown('tralalero'),'diamond');
+  assert.equal(q.crown('tung'),null);
+  assert.equal(q.nextForHero('tralalero'),tour[0]);
+  assert.ok(q.crowned('tralalero'));
+  assert.ok(q.badges().find(([name])=>name==='Gekroond')[2]);
+  assert.equal(q.heroWins('tralalero'),12);
+  assert.equal(q.completed,0);
+});

@@ -1,7 +1,7 @@
 import { huntModes, huntWorlds } from './hunt.js';
 import { crew, heroes, styles, styleOf } from './crew.js';
 import { icon } from './icons.js';
-import { isFinale, worldPages, levels, worlds, skins, preciseTime } from './data.js';
+import { isFinale, worldPages, levels, tour, worlds, skins, preciseTime } from './data.js';
 import { countStars } from './storage.js';
 
 export const points = n => new Intl.NumberFormat('nl-NL').format(n);
@@ -27,6 +27,17 @@ export function changeHero(profile,second=false) {
   return button('crew',mini(id,second)+(second?'2P · ':'1P · ')+crew[id].short+icon('right'),'','swap',second?'partner':'hero');
 }
 
+function crownIcon(profile,id) {
+  const crown=profile.crown(id);
+  return crown?icon(crown==='diamond'?'diamond':'crown'):'';
+}
+
+function crownLabel(profile,id) {
+  const n=profile.heroWins(id);
+  if(n<3) return n+'/3 Tourlevels voor je kroon';
+  return crownIcon(profile,id)+(n===tour.length?' Diamanten kroon': ' '+n+'/12 voor diamant');
+}
+
 export function crewPanel(profile,slot,saved,fromHome=false) {
   const id=profile.options[slot], hero=crew[id];
   const seat=(key,name)=>'<button data-action="seat" data-value="'+key+'" aria-pressed="'+(slot===key)+'">'+
@@ -39,12 +50,12 @@ export function crewPanel(profile,slot,saved,fromHome=false) {
         '<canvas width="112" height="70" id="featured" aria-hidden="true"></canvas></div>'+
         '<div class="bio"><h3>'+hero.name+'</h3>'+
           '<b>'+icon('bolt')+' '+hero.power+'</b><p>'+hero.detail+'</p>'+
-          '<small>'+(profile.crowned(id)?icon('crown')+' Kroon verdiend':profile.heroWins(id)+'/3 Tourlevels voor je kroon')+'</small>'+
+          '<small>'+crownLabel(profile,id)+'</small>'+
           '<button class="choose-style" data-action="styles">Stijl · '+styles[id][styleOf(profile.options,id,slot==='partner')].name+icon('right')+'</button></div></div>'+
       '<div class="roster">'+heroes.map(key=>{
         const chosen=id===key;
         return '<button data-action="hero" data-value="'+key+'" aria-pressed="'+chosen+'" aria-label="'+crew[key].name+'">'+
-          mini(key,slot==='partner')+'<span>'+crew[key].short+'</span>'+(chosen?icon('check'):'')+(profile.crowned(key)?icon('crown'):'')+'</button>';
+          mini(key,slot==='partner')+'<span>'+crew[key].short+'</span>'+(chosen?icon('check'):'')+crownIcon(profile,key)+'</button>';
       }).join('')+'</div></div>'+
     (fromHome?
       actions('<button class="pixel-btn surprise" data-action="random" title="Verras me" aria-label="Verras me">'+icon('reset')+'</button>',
@@ -72,19 +83,21 @@ export function stylePanel(profile,slot,saved) {
       (classic?'Verzamel sterren in het avontuur.':'Verzamel sterren in de Brainrot Tour.')+' Je houdt je sterren als je een stijl kiest.');
 }
 
-export function levelPanel(profile,page) {
+export function levelPanel(profile,page,target) {
   const w = worlds[page], pages=worldPages(page);
   const isTour=levels[page*4].tour;
-  const next=isTour?profile.nextTour:profile.next;
+  const next=target??(isTour?profile.nextTour:profile.next);
   const hero=crew[profile.options.hero];
   const cards = levels.filter(l => l.world===page).map(level => {
     const i = level.index, r=profile.records[i], open=profile.unlocked(i);
     const status = r ? preciseTime(r.time) : level.boss ? 'Eindbaas' : 'Level '+level.number;
+    const stamp=isTour && r?.heroes.includes(profile.options.hero)?
+      '<span class="stamp" role="img" aria-label="Gehaald met '+hero.name+'" title="Gehaald met '+hero.name+'">'+icon('check')+'</span>':'';
     return '<button class="level-card '+(open?'open':'locked')+(open && i===next?' current':'')+
       '" data-action="start" data-value="'+i+'" '+(open?'':'disabled')+'>'+
       '<span class="level-no">'+level.number+'</span><span class="level-info"><strong>'+level.title+'</strong>'+
       '<span class="status">'+(open?stars(countStars(r)):icon('lock'))+
-      '<small>'+(open?status:'Vergrendeld')+'</small></span></span>'+(open?icon('right'):'')+'</button>';
+      '<small>'+(open?status:'Vergrendeld')+'</small>'+stamp+'</span></span>'+(open?icon('right'):'')+'</button>';
   }).join('');
   return (isTour?title('Brainrot Tour',total(profile.tourStars,36)):title('Levels',total(profile.stars)))+
     '<div class="world-banner" '+banner(w)+'>'+
@@ -102,7 +115,7 @@ export function levelPanel(profile,page) {
 
 export function collectionPanel(profile,tab) {
   const badges=profile.badges();
-  const tabs=['Quotes','Jekko','Badges','Records'];
+  const tabs=['Quotes','Jekko','Badges','Records','Helden'];
   const nav = '<div class="tabs">'+tabs.map((name,i)=>
     '<button data-action="tab" data-value="'+i+'" aria-pressed="'+(i===tab)+'">'+name+'</button>').join('')+'</div>';
   let content;
@@ -121,6 +134,8 @@ export function collectionPanel(profile,tab) {
         '<canvas data-skin="'+i+'" aria-hidden="true"></canvas><b>'+s.name+'</b>'+
         '<span>'+(open ? selected?icon('check')+' Gekozen':'Kiezen' : icon('star')+' '+s.cost)+'</span></button>';
     }).join('')+'</div>'+tagline('Kies hier een outfit om met Jekko te spelen. Sterren uit het avontuur blijven van jou.');
+  } else if(tab===4) {
+    content=heroProgress(profile);
   } else if(tab===3) {
     content=recordsPanel(profile);
   } else {
@@ -178,7 +193,7 @@ export function helpPanel(touch) {
     '<p>'+icon('jump')+'<span><b>Houd vast voor hoogte.</b> Spring in de lucht nog eens. Land op vijanden of dash erdoorheen. Zo versla je ook elke eindbaas.</span></p>'+
     '<p>'+icon('heart')+'<span><b>Neem koffie voor een schild.</b> Snel na elkaar zijn vonken tot 30 punten waard. Vijftien vonken geven een hart. Bij een val ga je terug naar de vlag. Zijn je hartjes op, dan kost dat vijf seconden.</span></p>'+
     '<p>'+icon('star')+'<span><b>Drie sterren per level.</b> Eén voor de quote, één voor alle drie de blauwe parels en één voor een run zonder schade én direct het juiste antwoord.</span></p></div>'+
-    '<p class="tour-info">'+icon('bolt')+' <b>Speciale krachten.</b> Gebruik ze in de Brainrot Tour, Heldenstrijd, Training, Sprint, Eindeloos en eigen levels. Je laadt op in twaalf seconden. Vonken helpen daarbij. Haal drie verschillende Tourlevels met dezelfde held voor een kroon.</p>'+
+    '<p class="tour-info">'+icon('bolt')+' <b>Speciale krachten.</b> Gebruik ze in de Brainrot Tour, Heldenstrijd, Training, Sprint, Eindeloos en eigen levels. Je laadt op in twaalf seconden. Vonken helpen daarbij. In Collectie → Helden zie je jouw stempels. Haal met dezelfde held drie Tourlevels voor een gouden kroon en alle twaalf voor diamant.</p>'+
     '<table class="controls"><thead><tr><th></th><th>'+(touch?'Aanraken':'Toetsen')+'</th><th>Controller</th></tr></thead><tbody>'+
     rows.map(row=>'<tr><th>'+row[0]+'</th><td>'+row[touch?2:1]+'</td><td>'+row[3]+'</td></tr>').join('')+
     '</tbody></table>'+tagline('Vastgelopen? In het pauzemenu kun je een foutloos voorbeeld bekijken.');
@@ -239,7 +254,7 @@ function stats(time,score,gems,max=3) {
     '</span><span>'+points(score)+' pt</span></div>';
 }
 
-export function wonPanel(run,result,day) {
+export function wonPanel(run,result,day,profile) {
   const {level}=run;
   const last = isFinale(level);
   const next = day ? day.position===2 ? 'Eindscore' : 'Volgende ronde' : last ? 'Naar de finale' : 'Volgend level';
@@ -248,12 +263,13 @@ export function wonPanel(run,result,day) {
   if(run.wrong || run.misses) hints.push('Speel zonder schade en kies meteen goed');
   const extra = (!result.saved ? 'Opslag niet beschikbaar. ' : '')+
     (result.styles?'Zeven nieuwe kleurstijlen vrijgespeeld! ':'')+
-    (result.crown ? 'Kroon verdiend voor '+crew[run.hero].name+'!' : result.unlock ? 'Nieuwe outfit · '+result.unlock : result.badge ? 'Badge verdiend · '+result.badge :
+    (result.crown ? (result.crown==='diamond'?'Diamanten kroon':'Kroon')+' verdiend voor '+crew[run.hero].name+'!' : result.unlock ? 'Nieuwe outfit · '+result.unlock : result.badge ? 'Badge verdiend · '+result.badge :
       result.high ? 'Nieuw puntenrecord!' : run.stars===3 ? 'Foutloos én alle parels!' : (hints[0]+' voor een extra ster.'));
   return '<div class="reward">'+stars(run.stars)+'</div>'+label((day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number)+
     '<h2 id="dialog-title">'+(level.boss?'Baas verslagen!':'Quote gered!')+'</h2>'+
     '<blockquote>“'+level.quote+'”</blockquote>'+stats(run.time,run.score,run.gems)+
-    '<p class="earned">'+extra+'</p>'+actions(button('next',next,'play',focus))+
+    '<p class="earned">'+extra+'</p>'+
+    (level.tour && !last?actions(changeHero(profile),button('next','Volgende','play',focus)):actions(button('next',next,'play',focus)))+
     actions(button('retry','Opnieuw','reset'),day?home():button('levels',level.tour?'Tour':'Levels','map'))+
     (day?'':actions(home(),copy()));
 }
@@ -385,6 +401,31 @@ export function practiceEnd(run) {
     actions(button('practice','Nog eens','reset',focus,run.level.world),
       button('practice','Volgende','right','',(run.level.world+1)%worlds.length))+
     actions(button('rush','Kies een baas','bolt'),home());
+}
+
+function heroProgress(profile) {
+  const tracks=worldPages(tour[0].world);
+  const completed=heroes.reduce((n,id)=>n+profile.heroWins(id),0);
+  return label('Brainrot Tour · '+completed+'/'+(heroes.length*tour.length)+' stempels')+
+    '<div class="hero-log">'+heroes.map(id=>{
+      const n=profile.heroWins(id);
+      const next=profile.nextForHero(id);
+      const todo=n<tour.length?'Naar '+next.number:'Opnieuw';
+      const doneLevels=tour.filter(l=>profile.records[l.index]?.heroes.includes(id)).map(l=>l.number);
+      const note=doneLevels.length?' Gehaald · '+doneLevels.join(', ')+'.':'';
+      const stamps=tour.map(level=>{
+        const done=profile.records[level.index]?.heroes.includes(id);
+        const title=level.number+' '+level.title+(done?' · Gehaald':'');
+        return '<i class="'+(done?'done':'')+'" title="'+title+'" style="--world:'+worlds[level.world].color+'">'+
+          (done?icon('check'):level.index%4+1)+'</i>';
+      }).join('');
+      return '<button data-action="hero-tour" data-value="'+id+'" style="--hero:'+crew[id].color+'" '+
+        'aria-label="'+crew[id].name+' · '+n+' van 12 levels. '+todo+'.'+note+'">'+
+        mini(id)+'<span><b>'+crew[id].short+crownIcon(profile,id)+'</b><small>'+n+'/12 · '+todo+'</small></span>'+
+        '<span class="stamps" aria-hidden="true">'+stamps+'</span></button>';
+    }).join('')+'</div>'+
+    '<div class="stamp-guide">'+tracks.map(i=>'<span style="--world:'+worlds[i].color+'">'+worlds[i].name+'</span>').join('')+'</div>'+
+    tagline('Kies een held om verder te spelen. Elk nieuw Tourlevel levert een stempel op. Verdien goud bij drie en diamant bij twaalf.');
 }
 
 function recordsPanel(profile) {

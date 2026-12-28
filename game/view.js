@@ -55,8 +55,8 @@ export class View {
     }
   }
 
-  load(run, options, ghost, crowned=false) {
-    this.crowned=crowned;
+  load(run, options, ghost, crown=null) {
+    this.crown=crown;
     this.run = run;
     this.theme = worlds[run.level.world];
     this.options = options;
@@ -186,12 +186,14 @@ export class View {
     }
     const swing=power?.id==='tung' && power.active && power.next>.4;
     drawHero(c,swing?{...p,swing}:p,this.options,t);
-    if(this.crowned) {
+    if(this.crown) {
+      const diamond=this.crown==='diamond';
       const x=p.x, y=p.y-54-(reduced?0:Math.sin(t*5));
       box(c,ink,x-8,y-4,17,10);
-      block(c,'#ffb031',x-6,y,13,4);
-      for(const u of [-5,0,5]) block(c,'#fff387',x+u-1,y-2,3,4);
-      block(c,'#e64268',x-1,y+1,3,2);
+      block(c,diamond?'#27c4f9':'#ffb031',x-6,y,13,4);
+      for(const u of [-5,0,5]) block(c,diamond?'#b8ffff':'#fff387',x+u-1,y-2,3,4);
+      block(c,diamond?'#8047ef':'#e64268',x-1,y+1,3,2);
+      if(diamond) sparkle(c,x+6,y-3,'#fff',reduced?2:2+Math.round(Math.sin(t*6)));
     }
     if (!p.ground && p.jumps > 0 && !p.dash) {
       block(c,ink,p.x-6,p.y+4,13,4);

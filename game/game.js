@@ -214,10 +214,10 @@ function mainMenu() {
   $('twinkles').style.display=options.reduced?'none':'';
 }
 
-function showLevels(index) {
+function showLevels(index,target) {
   mainMenu();
   page=Math.floor(index/4);
-  show('levels',panels.levelPanel(profile,page));
+  show('levels',panels.levelPanel(profile,page,target));
 }
 
 function showCollection(tab,focus) {
@@ -445,7 +445,7 @@ function start(i,demo=false) {
   screen.setAttribute('aria-label','Quote Rush met '+crew[run.hero].name+'. Lopen met de pijltjes, springen met spatie en dashen met Shift.'+
     (run.power?' Gebruik '+crew[run.hero].power+' met C.':''));
   if(series) run.hearts=series.hearts;
-  view.load(run,options,demo || day || rush || level.custom ? null : profile.ghost(i),profile.crowned(run.hero));
+  view.load(run,options,demo || day || rush || level.custom ? null : profile.ghost(i),profile.crown(run.hero));
   hud.load(run,demo,day);
   view.draw(0,0);
   screen.focus({preventScroll:true});
@@ -461,7 +461,7 @@ function stopDemo() {
   transition=elapsed=0;
   sceneTime=run.t;
   stage.classList.remove('demo');
-  view.load(run,options,day || rush ? null : profile.ghost(run.level.index),profile.crowned(run.hero));
+  view.load(run,options,day || rush ? null : profile.ghost(run.level.index),profile.crown(run.hero));
   hud.load(run,false,day);
   view.draw(1,sceneTime);
   showPause();
@@ -522,16 +522,17 @@ function answer(index) {
   } else {
     const before=profile.stars, beforeTour=profile.tourStars;
     const badges=profile.badges();
-    const wasCrowned=profile.crowned(run.hero);
+    const oldCrown=profile.crown(run.hero);
     result=profile.finish(run);
-    result.crown=!wasCrowned && profile.crowned(run.hero);
+    const crown=profile.crown(run.hero);
+    if(crown!==oldCrown) result.crown=crown;
     result.unlock=skins.find(s=>s.cost>before && s.cost<=profile.stars)?.name;
     result.styles=[6,18].some(n=>beforeTour<n && profile.tourStars>=n);
     result.badge=profile.badges().find((b,i)=>b[2] && !badges[i][2])?.[0];
   }
   stored=result.saved;
   sound.play('win');
-  show('won',panels.wonPanel(run,result,day));
+  show('won',panels.wonPanel(run,result,day,profile));
 }
 
 function next() {
@@ -572,7 +573,7 @@ function back() {
   if(mode==='crew') {
     if(crewOrigin==='race-setup') return showRace();
     if(crewOrigin==='battles') return showBattles();
-    if(crewOrigin==='won' && rush) return show('won',panels.fightPanel(run,rush,result,profile));
+    if(crewOrigin==='won') return show('won',rush?panels.fightPanel(run,rush,result,profile):panels.wonPanel(run,result,day,profile));
     if(crewOrigin==='marathon') return showSeries(series);
     if(crewOrigin==='invite') return show('invite',invitePanel(profile,editor.plan));
     if(crewOrigin==='hunt') return showHunt();
@@ -644,7 +645,7 @@ async function copyText(action,text) {
 
 function command(action,value) {
   if (action!=='blur' && action!=='focus') sound.unlock();
-  if (['levels','page','world','collection','settings','tab','help','daily','option','skin','styles','style','crew','hero','random','seat','tour','hunt','hunt-stage','race','rush','race-world','race-course','pace'].includes(action)) sound.play('click');
+  if (['levels','page','world','collection','settings','tab','help','daily','option','skin','styles','style','crew','hero','random','seat','tour','hero-tour','hunt','hunt-stage','race','rush','race-world','race-course','pace'].includes(action)) sound.play('click');
   switch(action) {
     case 'crew':
       slot=value==='partner'?'partner':'hero';
@@ -699,6 +700,14 @@ function command(action,value) {
     case 'series-start': case 'series-next': start(series.level); break;
     case 'play': day=null; start(profile.next); break;
     case 'tour': showLevels(profile.nextTour); break;
+    case 'hero-tour': {
+      if(mode!=='collection'||!validHero(value)) break;
+      options.hero=value;
+      save();
+      const target=profile.nextForHero(value).index;
+      showLevels(target,target);
+      break;
+    }
     case 'levels': showLevels(run?.level.index ?? profile.next); break;
     case 'start':
       if (mode==='levels' && profile.unlocked(Number(value))) start(Number(value));

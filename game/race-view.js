@@ -93,7 +93,7 @@ export class RaceView {
     this.lanes.forEach(({view,info},i)=>{
       const run=race.runners[i];
       const previewStyle=styleOf(profile.options,run.hero,i===1);
-      view.load(run,{...profile.options,hero:run.hero,previewStyle},null,profile.crowned(run.hero));
+      view.load(run,{...profile.options,hero:run.hero,previewStyle},null,profile.crown(run.hero));
       text(info.children[0],person(race,i)+' · '+crew[run.hero].short);
       info.children[2].innerHTML=(i===1&&!race.duo&&!race.rival?'':icon('bolt'))+'<small></small>';
     });

@@ -250,3 +250,42 @@
   .bio small { font-size:11px }
   #panel[data-mode=crew] .buttons .pixel-btn { min-height:40px }
 }
+
+.roster .i-diamond { left:3px; width:19px; height:19px }
+.stamp { display:inline-grid; place-items:center; color:var(--mint) }
+.stamp .icon { width:13px; height:13px }
+.hero-log { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px }
+.hero-log button {
+  background:linear-gradient(115deg,color-mix(in srgb,var(--hero) 14%,#180f35),#180f35);
+  border:2px solid #563d88; border-radius:8px; padding:8px 10px;
+  display:grid; grid-template-columns:62px 1fr; gap:4px 10px;
+  text-align:left; align-items:center;
+}
+.hero-log button:hover { border-color:var(--hero) }
+.hero-log canvas { width:100%; height:auto; image-rendering:pixelated }
+.hero-log b { display:flex; gap:6px; color:var(--hero); font:700 19px/1.1 Pixel,monospace }
+.hero-log small { color:#eee3ff; font-size:14px; white-space:nowrap }
+.stamps { display:flex; gap:3px; grid-column:1/-1 }
+.stamps i {
+  color:var(--lilac); background:#43355e; font:700 13px/1 Pixel,monospace;
+  border-radius:3px; flex:1; height:19px; display:grid; place-items:center;
+}
+.stamps i:nth-child(4n+5) { margin-left:6px }
+.stamps .done { background:var(--world); color:var(--ink) }
+.stamps .icon { width:13px; height:13px }
+.stamp-guide { display:flex; justify-content:center; flex-wrap:wrap; gap:5px 15px; font-size:14px; margin-top:14px }
+.stamp-guide span::before { content:''; display:inline-block; background:var(--world); width:9px; height:9px; border-radius:2px; margin-right:5px }
+@media(max-width:600px) {
+  .hero-log { gap:6px }
+  .hero-log button { grid-template-columns:1fr; padding:5px 7px 8px; gap:3px; text-align:center }
+  .hero-log canvas { max-width:67px; justify-self:center }
+  .hero-log b { font-size:16px; justify-content:center }
+  .hero-log small { font-size:12px }
+  .stamps { gap:2px }
+  .stamps i { height:9px; font-size:0; border-radius:1px }
+  .stamps i:nth-child(4n+5) { margin-left:3px }
+  .stamps .icon { display:none }
+  .stamp-guide { font-size:12px; gap:4px 9px }
+  #panel[data-mode=collection] .tabs { gap:1px; padding:3px }
+  #panel[data-mode=collection] .tabs button { font-size:clamp(12px,3.8vw,16px); padding-inline:1px; flex:1 0 auto }
+}
