@@ -10,7 +10,14 @@ const duelKeys = {
   KeyA:'left',KeyD:'right',KeyW:'jump',Space:'jump',
   ArrowLeft:'twoLeft',ArrowRight:'twoRight',ArrowUp:'twoJump',
 };
-const moving = mode => ['playing','solo','duel'].includes(mode);
+const raceKeys = {
+  ...keys, KeyA:'power', KeyD:'dash', ArrowLeft:'power', ArrowRight:'dash',
+};
+const rivalKeys = {
+  ...raceKeys, ArrowLeft:'twoPower', ArrowRight:'twoDash', ArrowUp:'twoJump',
+};
+const moving = mode => ['playing','solo','duel','racing','rivals'].includes(mode);
+const duo = mode => mode==='duel'||mode==='rivals';
 
 export class Input {
   constructor(command, getMode) {
@@ -66,7 +73,8 @@ export class Input {
     if (e.altKey || e.ctrlKey || e.metaKey || e.isComposing) return;
     const mode = this.mode();
     const key = e.code;
-    const action = (mode==='duel'?duelKeys:keys)[key];
+    const map=mode==='duel'?duelKeys:mode==='rivals'?rivalKeys:mode==='racing'?raceKeys:keys;
+    const action = map[key];
     if (moving(mode) && action) {
       e.preventDefault();
       if (!e.repeat) this.press(key,action);
@@ -78,7 +86,7 @@ export class Input {
       this.command('back');
     } else if (key === 'KeyM') this.command('sound');
     else if (key === 'KeyF') this.command('full');
-    else if (key === 'KeyP' && (moving(mode)||mode==='pause'||mode==='ring-pause')) this.command('pause');
+    else if (key === 'KeyP' && (moving(mode)||mode==='pause'||mode==='ring-pause'||mode==='race-pause')) this.command('pause');
     else if (key === 'KeyR' && mode==='pause') this.command('retry');
     else if (mode==='quiz' && /^(Digit|Numpad)[1-3]$/.test(key)) this.command('answer',Number(key.at(-1))-1);
     else if (mode==='home' && (key==='Space'||key==='Enter') && !e.target.closest('button,a')) {
@@ -92,6 +100,8 @@ export class Input {
     this.held.set(id,action);
     if (action==='jump') this.jump=true;
     if (action==='twoJump') this.twoJump=true;
+    if (action==='twoPower') this.twoPower=true;
+    if (action==='twoDash') this.twoDash=true;
     if (action==='dash') this.dash=true;
     if (action==='power') this.power=true;
     this.sync();
@@ -112,7 +122,7 @@ export class Input {
 
   reset() {
     this.held.clear();
-    this.jump = this.dash = this.power = this.twoJump = false;
+    this.jump = this.dash = this.power = this.twoJump = this.twoDash = this.twoPower = false;
     this.sync();
   }
 
@@ -124,8 +134,8 @@ export class Input {
   }
 
   sampleSecond() {
-    const input={axis:this.secondAxis, hold:this.secondHold, jump:this.twoJump, dash:false};
-    this.twoJump=false;
+    const input={axis:this.secondAxis, hold:this.secondHold, jump:this.twoJump, dash:this.twoDash, power:this.twoPower};
+    this.twoJump=this.twoDash=this.twoPower=false;
     return input;
   }
 
@@ -140,7 +150,7 @@ export class Input {
     // Pauzeer bij loskoppelen. Zo verhuist de invoer van de tweede speler
     // nooit midden in een duel ongemerkt naar de eerste speler.
     if(this.pad.connected && (pad?.index!==this.pad.index ||
-      mode==='duel' && this.pad.second!=null && second?.index!==this.pad.second)) {
+      duo(mode) && this.pad.second!=null && second?.index!==this.pad.second)) {
       this.pad={};
       this.blur();
       return;
@@ -153,15 +163,18 @@ export class Input {
       twoRight:!!second && (second.buttons[15]?.pressed || second.axes[0]>.38),
       twoJump:!!second?.buttons[0]?.pressed,
       twoPause:!!second?.buttons[9]?.pressed,
+      twoPower:!!second?.buttons[3]?.pressed,
+      twoDash:!!(second?.buttons[2]?.pressed||second?.buttons[5]?.pressed),
       connected:true, left:button(14)||pad.axes[0]<-.38, right:button(15)||pad.axes[0]>.38,
       up:button(12)||pad.axes[1]<-.6, down:button(13)||pad.axes[1]>.6,
       jump:button(0), power:button(3), dash:button(2)||button(5), back:button(1), start:button(9),
     };
     const tapped = action => current[action] && !this.pad[action];
-    if ((mode==='duel'||mode==='ring-pause') && tapped('twoPause')) this.command('back');
+    if ((duo(mode)||mode==='ring-pause'||mode==='race-pause') && tapped('twoPause')) this.command('back');
     else if (tapped('back') || tapped('start') && mode!=='home') this.command('back');
     else if (moving(mode)) {
-      const actions=mode==='duel'?['left','right','jump','twoLeft','twoRight','twoJump']:['left','right','jump','dash','power'];
+      const actions=mode==='duel'?['left','right','jump','twoLeft','twoRight','twoJump']:
+        mode==='rivals'?['jump','dash','power','twoJump','twoDash','twoPower']:['left','right','jump','dash','power'];
       for (const action of actions) {
         if (current[action]) this.press('pad-'+action, action);
         else this.release('pad-'+action);

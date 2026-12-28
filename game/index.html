@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="./ring.css?v=dev">
   <link rel="stylesheet" href="./crew.css?v=dev">
   <link rel="stylesheet" href="./studio.css?v=dev">
+  <link rel="stylesheet" href="./race.css?v=dev">
   <script type="importmap">
     {
       "imports": {
@@ -43,6 +44,8 @@
         "./storage.js": "./storage.js?v=dev",
         "./sound.js": "./sound.js?v=dev",
         "./input.js": "./input.js?v=dev",
+        "./race.js": "./race.js?v=dev",
+        "./race-view.js": "./race-view.js?v=dev",
         "./hunt.js": "./hunt.js?v=dev",
         "./hunt-view.js": "./hunt-view.js?v=dev",
         "./match.js": "./match.js?v=dev",
@@ -175,6 +178,37 @@
           <button class="touch" data-hold="twoLeft" aria-label="Speler 2 links"><i data-icon="leftKey"></i></button>
           <button class="touch" data-hold="twoRight" aria-label="Speler 2 rechts"><i data-icon="leftKey"></i></button>
           <button class="touch" data-hold="twoJump" aria-label="Speler 2 springen"><i data-icon="jump"></i></button>
+        </div>
+      </div>
+    </section>
+    <section id="racetrack" hidden aria-label="Race">
+      <div class="race-head">
+        <strong id="race-title"></strong>
+        <span id="race-clock"></span>
+        <button class="pixel-btn soft square" data-action="sound" aria-label="Geluid uit"><i data-icon="sound"></i></button>
+        <button class="pixel-btn soft square" data-action="pause" aria-label="Pauze"><i data-icon="pause"></i></button>
+      </div>
+      <div class="lanes">
+        <div class="lane">
+          <img alt="" draggable="false"><canvas aria-label="Baan van speler 1"></canvas>
+          <div class="lane-info"><b></b><span></span><i></i><div><em></em></div></div>
+        </div>
+        <div class="lane">
+          <img alt="" draggable="false"><canvas aria-label="Baan van de tegenstander"></canvas>
+          <div class="lane-info"><b></b><span></span><i></i><div><em></em></div></div>
+        </div>
+      </div>
+      <div id="countdown" role="status"></div>
+      <div class="race-controls">
+        <div>
+          <button class="touch" data-hold="power" aria-label="Speler 1 kracht"><i data-icon="bolt"></i></button>
+          <button class="touch" data-hold="jump" aria-label="Speler 1 springen"><i data-icon="jump"></i></button>
+          <button class="touch" data-hold="dash" aria-label="Speler 1 dash"><i data-icon="dash"></i></button>
+        </div>
+        <div>
+          <button class="touch" data-hold="twoPower" aria-label="Speler 2 kracht"><i data-icon="bolt"></i></button>
+          <button class="touch" data-hold="twoJump" aria-label="Speler 2 springen"><i data-icon="jump"></i></button>
+          <button class="touch" data-hold="twoDash" aria-label="Speler 2 dash"><i data-icon="dash"></i></button>
         </div>
       </div>
     </section>

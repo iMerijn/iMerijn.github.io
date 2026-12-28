@@ -47,8 +47,8 @@ export function crewPanel(profile,slot,saved) {
       }).join('')+'</div></div>'+
     actions(button('random','Verras me','reset'),button('back','Klaar','check',focus))+
     tagline(!saved?'Je keuze blijft alleen deze sessie bewaard.':slot==='partner'?
-      'Speler 2 doet mee in Kantoorduel en Pareljacht. Beide spelers zijn even snel en springen even hoog.':
-      'Je kunt overal met je held spelen. Gebruik de speciale kracht in de Tour, de Heldenstrijd, Eindeloos en je eigen levels.');
+      'Speler 2 doet mee in Kantoorduel, Pareljacht en Sprint. Bij een race tegen de computer kies je hier je tegenstander.':
+      'Je kunt overal met je held spelen. Gebruik de speciale kracht in de Tour, de Heldenstrijd, Sprint, Eindeloos en je eigen levels.');
 }
 
 export function levelPanel(profile,page) {
@@ -149,7 +149,7 @@ export function helpPanel(touch) {
     '<p>'+icon('jump')+'<span><b>Houd vast voor hoogte.</b> Spring in de lucht nog eens. Land op vijanden of dash erdoorheen. Zo versla je ook elke eindbaas.</span></p>'+
     '<p>'+icon('heart')+'<span><b>Neem koffie voor een schild.</b> Snel na elkaar zijn vonken tot 30 punten waard. Vijftien vonken geven een hart. Bij een val ga je terug naar de vlag. Zijn je hartjes op, dan kost dat vijf seconden.</span></p>'+
     '<p>'+icon('star')+'<span><b>Drie sterren per level.</b> Eén voor de quote, één voor alle drie de blauwe parels en één voor een run zonder schade én direct het juiste antwoord.</span></p></div>'+
-    '<p class="tour-info">'+icon('bolt')+' <b>Speciale krachten.</b> Gebruik ze in de Brainrot Tour, Heldenstrijd, Training, Eindeloos en eigen levels. Je laadt op in twaalf seconden. Vonken helpen daarbij. Haal drie verschillende Tourlevels met dezelfde held voor een kroon.</p>'+
+    '<p class="tour-info">'+icon('bolt')+' <b>Speciale krachten.</b> Gebruik ze in de Brainrot Tour, Heldenstrijd, Training, Sprint, Eindeloos en eigen levels. Je laadt op in twaalf seconden. Vonken helpen daarbij. Haal drie verschillende Tourlevels met dezelfde held voor een kroon.</p>'+
     '<table class="controls"><thead><tr><th></th><th>'+(touch?'Aanraken':'Toetsen')+'</th><th>Controller</th></tr></thead><tbody>'+
     rows.map(row=>'<tr><th>'+row[0]+'</th><td>'+row[touch?2:1]+'</td><td>'+row[3]+'</td></tr>').join('')+
     '</tbody></table>'+tagline('Vastgelopen? In het pauzemenu kun je een foutloos voorbeeld bekijken.');
@@ -250,7 +250,7 @@ export function victoryPanel(profile,day,level) {
 
 export function arenaPanel(profile,touch) {
   const card=(action,world,name,description,hint)=>
-    '<button data-action="'+action+'" '+banner(worlds[world])+'>'+
+    '<button data-action="'+action+'" '+(action==='race'?'class="race-option" ':'')+banner(worlds[world])+'>'+
     '<span class="preview"><canvas width="114" height="74" data-preview="'+action+'" aria-hidden="true"></canvas></span>'+
     '<b>'+name+icon('right')+'</b><span>'+description+'</span><small>'+hint+'</small></button>';
   return title('Arena')+actions(changeHero(profile),changeHero(profile,true))+'<div class="match-options">'+
@@ -262,6 +262,8 @@ export function arenaPanel(profile,touch) {
       '60 seconden · 3 speelvelden')+
     card('rush',5,'Bazenstrijd','Ga voor de klassieke reeks van zes of versla alle negen bazen met je speciale kracht. Oefen ook tegen één baas.',
       'Klassiek · Heldenstrijd · Training')+
+    card('race',6,'Sprint','Race naast elkaar op één scherm of versla de computer. Deel je rit en laat iemand je tijd kloppen.',
+      '27 banen · 3 snelheden · 1 of 2 spelers')+
     '</div>'+tagline('48 EXIT Toys-quotes. Je scores staan los van je avontuur.');
 }
 

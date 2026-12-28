@@ -3,6 +3,8 @@ import { STEP } from './motion.js';
 import { Run } from './run.js';
 import { playback } from './guides.js';
 import { Hunt, huntWorlds, huntModes } from './hunt.js';
+import { Race, tracks, readRace } from './race.js';
+import { RaceView, racePanel, racePause, raceEnd } from './race-view.js';
 import { Match } from './match.js';
 import { Editor, invitePanel, marathonPanel, remixResult } from './studio.js';
 import { challenge, encode, Marathon, remixLevel } from './remix.js';
@@ -35,8 +37,10 @@ const hud = new Hud(input);
 const view = new View(screen,$('backdrop'));
 const ring = new Ring();
 let match, rush, huntStage=0;
+let race, raceView, rival=null, trackIndex=0, pace=0;
 let editor=new Editor(profile), series=null;
 let slot='hero', crewOrigin='home';
+const inRace = () => mode==='racing'||mode==='rivals';
 const inMatch = () => mode==='solo'||mode==='duel';
 const active = () => mode==='playing'||mode==='demo';
 
@@ -117,6 +121,7 @@ function toast(msg) {
 function save() { stored=profile.save(); }
 
 function resize() {
+  if(race && !raceView.el.hidden) raceView.resize();
   if(stage.hidden || !run) return;
   view.resize();
   view.draw(0,sceneTime);
@@ -176,7 +181,8 @@ function mainMenu() {
   hidePanel();
   mode='home';
   input.reset();
-  run=pausedRun=day=match=rush=series=null;
+  run=pausedRun=day=match=rush=series=race=null;
+  $('racetrack').hidden=true;
   ring.el.hidden=true;
   sound.stop();
   stage.hidden=true;
@@ -205,6 +211,9 @@ function showDaily() {
 }
 
 function openChallenge() {
+  if(location.hash==='#race') return showRace();
+  if(location.hash.startsWith('#race=')) return openRace(location.hash.slice(6));
+  if(location.hash==='#arena') return command('arena');
   if(location.hash==='#tour') return showLevels(profile.nextTour);
   if(location.hash==='#personages') {
     crewOrigin='home';
@@ -229,6 +238,57 @@ function showSeries(next=new Marathon()) {
   mainMenu();
   series=next;
   show('marathon',marathonPanel(profile,series));
+}
+
+function showRace(focus) {
+  mainMenu();
+  show('race-setup',racePanel(profile,tracks[trackIndex],pace,rival,input.touch),focus);
+}
+
+function openRace(code) {
+  rival=readRace(code);
+  if(rival) trackIndex=tracks.indexOf(rival.track);
+  showRace();
+  if(!rival) toast('Deze race is ongeldig of verouderd. Kies een nieuwe baan.');
+}
+
+function startRace(duo) {
+  raceView??=new RaceView();
+  race=new Race(tracks[trackIndex],[options.hero,options.partner],{
+    duo,pace,rival,emit:(i,type,x,y,value)=>{
+      raceView.lanes[i].view.event(type,x,y,value);
+      if(!i || duo && type!=='spark') sound.play(type,value);
+    },
+  });
+  home.hidden=true;
+  raceView.load(race,profile);
+  resumeRace(true);
+}
+
+function resumeRace(fresh=false) {
+  hidePanel();
+  mode=race.duo?'rivals':'racing';
+  input.reset();
+  elapsed=0;
+  sound.track(race.track.world,false,fresh);
+  wake();
+}
+
+function tickRace(dt) {
+  elapsed+=dt*(options.slow?.75:1);
+  while(elapsed>=STEP && !race.finished) {
+    race.step(input.sample(),input.sampleSecond());
+    elapsed-=STEP;
+  }
+  raceView.draw(dt);
+  sound.tick();
+  if(race.finished) {
+    sound.stop();
+    result=profile.finishRace(race);
+    if(result.high) stored=result.saved;
+    sound.play(result.record?'win':'wrong');
+    show('race-end',raceEnd(race,result));
+  }
 }
 
 function showHunt(focus) {
@@ -450,6 +510,7 @@ function retry() {
 
 function back() {
   if(mode==='crew') {
+    if(crewOrigin==='race-setup') return showRace();
     if(crewOrigin==='battles') return showBattles();
     if(crewOrigin==='won' && rush) return show('won',panels.fightPanel(run,rush,result,profile));
     if(crewOrigin==='marathon') return showSeries(series);
@@ -462,6 +523,12 @@ function back() {
     return;
   }
   if(mode==='studio'||mode==='marathon') return showLevels(page*4);
+  if(mode==='race-setup') return command('arena');
+  if(mode==='race-pause') return resumeRace();
+  if(inRace()) {
+    sound.stop();
+    return show('race-pause',racePause(race,input.touch));
+  }
   if(mode==='practice-end') return showBattles();
   if(mode==='hunt'||mode==='battles') return command('arena');
   if (inMatch()) {
@@ -517,7 +584,7 @@ async function copyText(action,text) {
 
 function command(action,value) {
   if (action!=='blur' && action!=='focus') sound.unlock();
-  if (['levels','page','world','collection','settings','tab','help','daily','option','skin','crew','hero','random','seat','tour','hunt','hunt-stage'].includes(action)) sound.play('click');
+  if (['levels','page','world','collection','settings','tab','help','daily','option','skin','crew','hero','random','seat','tour','hunt','hunt-stage','race','rush','race-world','race-course','pace'].includes(action)) sound.play('click');
   switch(action) {
     case 'crew':
       slot=value==='partner'?'partner':'hero';
@@ -585,6 +652,31 @@ function command(action,value) {
         save();
         showCollection(1,'[data-action="skin"][data-value="'+value+'"]');
       }
+      break;
+    case 'race': rival=null; showRace(); break;
+    case 'race-world':
+      trackIndex=(trackIndex+3*Number(value)+tracks.length)%tracks.length;
+      showRace('[data-action="race-world"][data-value="'+value+'"]');
+      break;
+    case 'race-course':
+      trackIndex=trackIndex-trackIndex%3+Number(value);
+      showRace('[data-action="race-course"][data-value="'+value+'"]');
+      break;
+    case 'pace':
+      pace=Number(value);
+      showRace('[data-action="pace"][data-value="'+value+'"]');
+      break;
+    case 'race-best': openRace(profile.raceBest[tracks[trackIndex].index]?.code); break;
+    case 'race-start': startRace(value==='duo'); break;
+    case 'race-resume': resumeRace(); break;
+    case 'race-retry': startRace(race.duo); break;
+    case 'race-next':
+      rival=null;
+      trackIndex=(trackIndex+1)%tracks.length;
+      startRace(race.duo);
+      break;
+    case 'race-share':
+      if(mode==='race-end' && result.record?.code) copyText('race-share','https://doetdednssechetnogwel.nl/game/#race='+result.record.code);
       break;
     case 'hunt': showHunt(); break;
     case 'hunt-stage':
@@ -657,7 +749,8 @@ function frame(now) {
   const dt=Math.max(0,Math.min((now-lastTime)/1000,.08));
   lastTime=now;
   input.poll();
-  if (inMatch()) tickMatch(dt);
+  if (inRace()) tickRace(dt);
+  else if (inMatch()) tickMatch(dt);
   else if (active()) {
     sceneTime+=dt;
     elapsed+=dt*(options.slow?.75:1);
@@ -679,7 +772,7 @@ function frame(now) {
       else quiz();
     }
   }
-  activeFrame=active() || inMatch() || input.pad.connected ? requestAnimationFrame(frame) : 0;
+  activeFrame=active() || inMatch() || inRace() || input.pad.connected ? requestAnimationFrame(frame) : 0;
 }
 
 setup();

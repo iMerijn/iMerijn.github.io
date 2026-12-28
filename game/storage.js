@@ -56,6 +56,14 @@ export class Profile {
         return valid(score)?score:0;
       });
     }
+    this.raceBest={};
+    for(const {index,boss} of levels) {
+      const entry=raw.raceBest?.[index];
+      if(!boss && valid(entry?.time) && entry.time>0 && entry.time<=90 && validHero(entry.hero)) {
+        const {time,hero,code}=entry;
+        this.raceBest[index]={time,hero,code:typeof code==='string' && code.length<=1850?code:null};
+      }
+    }
     this.soloBest=valid(raw.soloBest) ? raw.soloBest : 0;
     this.rushBest=fightRecord(raw.rushBest,6);
     this.heroesBest=fightRecord(raw.heroesBest,9);
@@ -107,8 +115,8 @@ export class Profile {
 
   save() {
     try {
-      const { options, records, daily, soloBest, rushBest, heroesBest, huntBest, studio, marathon } = this;
-      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest, heroesBest, huntBest, studio, marathon }));
+      const { options, records, daily, soloBest, rushBest, heroesBest, raceBest, huntBest, studio, marathon } = this;
+      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest, heroesBest, raceBest, huntBest, studio, marathon }));
       return true;
     } catch { return false; }
   }
@@ -158,6 +166,13 @@ export class Profile {
     return {high,saved:this.save()};
   }
 
+  finishRace(race) {
+    const {index}=race.track, record=race.result;
+    if(!record || this.raceBest[index]?.time<=record.time) return {high:false,record};
+    this.raceBest[index]=record;
+    return {high:true,saved:this.save(),record};
+  }
+
   finishHunt(match) {
     const {hunt,stage,total}=match;
     if(!match.finished || hunt==='versus' || total<=this.huntBest[hunt][stage]) return {high:false};
@@ -198,6 +213,8 @@ export class Profile {
       ['Parelduiker','Pak 3.000 punten in je eentje in Pareljacht.',this.huntBest.solo.some(n=>n>=3000)],
       ['Tandem','Verzamel samen 5.000 punten in Pareljacht.',this.huntBest.team.some(n=>n>=5000)],
       ['Lange adem','Haal zes rondes in Eindeloos.',this.marathon?.cleared>=6],
+      ['Fotofinish','Zet je eerste racetijd neer.',Object.keys(this.raceBest).length>0],
+      ['Wereldreiziger','Zet in alle negen werelden een racetijd neer.',new Set(Object.keys(this.raceBest).map(i=>levels[i].world)).size===9],
       ['Boss boven baas','Versla alle negen bazen in de Heldenstrijd.',this.heroesBest?.cleared===9],
       ['Koningshuis','Verdien met alle acht helden een kroon.',heroes.every(id=>this.crowned(id))],
       ['Tour de force','Pak alle 36 sterren van de Tour.',this.tourStars===tour.length*3],

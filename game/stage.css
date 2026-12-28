@@ -210,10 +210,10 @@ body.touch-mode #hint { bottom:calc(max(30px,env(safe-area-inset-bottom)) + 90px
 }
 @media(min-aspect-ratio:1001/1000) {
   .touch-mode #stage.has-power #hint { bottom:60px; max-width:35vw }
-  .touch-mode [data-hold=power] { position:absolute; right:0; bottom:calc(100% + 7px) }
+  .touch-mode #stage [data-hold=power] { position:absolute; right:0; bottom:calc(100% + 7px) }
 }
 @media(max-height:520px) and (min-aspect-ratio:1001/1000) {
   #power-meter { bottom:8px; font-size:13px; padding:4px 8px 8px; min-width:120px }
   .touch-mode #stage.has-power #hint { bottom:44px; max-width:44vw; font-size:12px; padding:4px 6px }
-  .touch-mode [data-hold=power] { width:clamp(38px,13vh,60px) }
+  .touch-mode #stage [data-hold=power] { width:clamp(38px,13vh,60px) }
 }
