@@ -1,4 +1,4 @@
-import {brain,logo,piles,scenery,chip} from './art.js'
+import {logo,piles,scenery,chip} from './art.js'
 import {Table,player,rank,suits,score,stakes} from './table.js'
 import {room,cleanName} from './online.js'
 
@@ -339,7 +339,7 @@ function render(snapshot) {
     main.classList.toggle('playing',!bettingNow)
     main.classList.toggle('multi',mode!=='solo')
     const shocked=state.phase==='done' && (mode==='local'?state.players.some(o=>o.result[1]>0):p.result[1]>0)
-    brain($('brain'),shocked)
+    $('dealer').classList.toggle('shocked',shocked)
     $('quip').textContent=phrase(p)
     if(bettingNow) betting(p)
     else return play(p,previous)

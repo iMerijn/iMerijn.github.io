@@ -61,13 +61,23 @@ button {border:none;background:none;padding:0}
 }
 #felt::before {content:"";position:absolute;inset:22px;border-radius:inherit;border:3px dashed #ffdc634d}
 #dealer {
-    position:absolute;bottom:calc(69% + 15px);left:50%;transform:translateX(-50%);
-    width:min(32vw,calc(var(--unit)*25),300px);pointer-events:none;
+    position:absolute;bottom:calc(69% + 11px);left:50%;transform:translateX(-50%);
+    width:min(31vw,calc(var(--unit)*28),320px);pointer-events:none;
 }
-#brain {width:100%;animation:bob 2.6s steps(2) infinite}
-@keyframes bob {50%{transform:translateY(4px)}}
+.portrait {aspect-ratio:1/.94;overflow:hidden}
+.portrait img {
+    width:100%;height:auto;image-rendering:auto;filter:drop-shadow(0 3px 3px #160e30a8);
+    animation:bob 2.6s ease-in-out infinite
+}
+@keyframes bob {50%{transform:translateY(2%)}}
+#dealer.shocked::before {
+    content:"!?";position:absolute;left:2%;top:9%;transform:rotate(-15deg);
+    color:var(--gold);font:clamp(16px,calc(var(--unit)*3),36px)/1 Arcade,monospace;
+    text-shadow:0 3px var(--ink),0 0 6px var(--ink)
+}
 #quip {
-    position:absolute;left:101%;top:5%;width:max-content;max-width:min(23vw,245px);
+    position:absolute;left:101%;top:max(5%,calc(100% - var(--unit)*31 + 96px));
+    width:max-content;max-width:min(23vw,245px);
     background:var(--cream);padding:10px 15px;border:3px solid var(--ink);border-radius:12px;
     font:700 clamp(16px,1.55vw,24px)/1.08 Pixel,monospace;color:var(--ink);
     box-shadow:0 4px var(--ink);transform:rotate(3deg)
@@ -163,6 +173,9 @@ small {display:block;margin-top:12px;color:#c7b9f4}
 #controls {display:flex;gap:10px;align-items:center;height:clamp(54px,calc(var(--unit)*7.8),80px);margin-top:10px}
 #controls .btn {min-width:min(25vw,166px)}
 main.playing .pile,main.multi .pile {opacity:.6;width:min(14vw,200px);bottom:5%}
+@media (max-width:1080px) {
+    #dealer {width:min(44vw,calc(var(--unit)*32 - 84px))}
+}
 @media (max-width:760px) {
     header {gap:6px;inset:14px 2% auto}
     .btn.square {width:42px;height:44px}
@@ -171,8 +184,7 @@ main.playing .pile,main.multi .pile {opacity:.6;width:min(14vw,200px);bottom:5%}
     #wallet img {width:21px}
     #friends {padding:0 10px 4px;font-size:17px;gap:6px;height:44px}
     #felt {width:150%;border-top-left-radius:50% 10%;border-top-right-radius:50% 10%}
-    #dealer {width:min(41vw,calc(var(--unit)*23))}
-    #quip {left:91%;font-size:15px;padding:7px 8px;max-width:29vw;top:-7%}
+    #quip {left:91%;font-size:15px;padding:7px 8px;max-width:29vw;top:max(-7%,calc(100% - var(--unit)*31 + 82px))}
     #surface {inset:33% 2% 6%}
     h1 {width:min(62vw,calc(var(--unit)*59));margin-bottom:calc(var(--unit)*6.5)}
     .fan {font-size:min(9vw,calc(var(--unit)*8))}
