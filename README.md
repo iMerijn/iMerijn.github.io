@@ -77,6 +77,12 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
   - *Verzamelen:* slopmunten, levels, badges, een winkel waar je een steen koopt, deelplaatjes en certificaten. Main character energy.
   - *Samen:* emoji's op een moment in het nummer, topscores (alleen met bijnamen van de Quotes-pagina) en een kantoordoel.
 
+## 🦊 [EXIT Park Run](https://doetdednssechetnogwel.nl/subway/)
+
+Sprint met de vos door het EXIT Toys-park. Wissel van baan om dozen te ontwijken, spring over de rood-witte hordes en glijd onder de blauwe doelen door. De groene trampolines lanceren je en trekken munten naar je toe. Met 25 munten krijg je een schild dat één botsing opvangt.
+
+Veeg op je telefoon of gebruik de pijltjes of WASD. Met spatie spring je, met P pauzeer je en met M zet je het geluid aan of uit. Je verste afstand blijft op dit apparaat bewaard.
+
 ## 🃏 [Brainrot Blackjack](https://doetdednssechetnogwel.nl/gokken/)
 
 De dealer is een brein met een zonnebril. Hij kan tot 21 tellen. Meestal dan.
@@ -153,6 +159,7 @@ Nerd alert, maar we respect it. 🤓
 | `quotes/index.html` | Quotes-pagina |
 | `quotes/quotes.md` | Alle quotes (de bron), gescheiden door `---` |
 | `klantparels/index.html` | Klantparels-pagina |
+| `subway/` | EXIT Park Run, een 3D-hardloopspel met Three.js, Web Audio en een lokaal record |
 | `game/` | Quote Rush, een platformspel met Canvas, Web Audio en een lokale spelstand |
 | `.github/tests/` | Speltests met Node.js. Draai `npm --prefix game test` vanaf de hoofdmap |
 | `muziek/index.html` + `slopify.js` | Slopify: de pagina en de code erachter |

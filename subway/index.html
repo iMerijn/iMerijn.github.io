@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#26baff">
+  <title>EXIT Park Run – DNSSEC</title>
+  <meta name="description" content="Sprint met de vos door het EXIT Toys-park. Ontwijk dozen, spring over hordes en scoor munten op de trampoline.">
+  <link rel="icon" href="./fox.svg">
+  <link rel="preload" href="./vendor/lilita.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../game/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./style.css?v=dev">
+  <script type="importmap">{"imports":{"./run.js":"./run.js?v=dev","./park.js":"./park.js?v=dev","./models.js":"./models.js?v=dev"}}</script>
+  <script type="module" src="./game.js?v=dev"></script>
+</head>
+<body>
+  <canvas id="park" aria-label="EXIT Park Run, een hardloopspel met drie banen"></canvas>
+  <header>
+    <a class="square" href="/overzicht/" aria-label="Terug naar overzicht" title="Overzicht" id="back">
+      <svg viewBox="0 0 24 24"><path d="M11 5 4 12l7 7M4 12h16"/></svg>
+    </a>
+    <div class="pill" id="record">
+      <svg viewBox="0 0 24 24" class="cup"><path d="M5 5H2v2q0 5 6 5M19 5h3v2q0 5-6 5M12 14v5M7 21h10"/><path fill="currentColor" d="M6 3h12q0 12-6 12T6 3"/></svg>
+      <span id="best">0 m</span>
+    </div>
+    <div id="stats" hidden>
+      <div class="pill"><span id="meters">0 m</span></div>
+      <div class="pill"><span class="star">★</span><span id="coins">0</span></div>
+      <div class="power" aria-label="Schild"><div id="charge"></div></div>
+    </div>
+    <div class="spacer"></div>
+    <button class="square" id="sound" aria-label="Geluid" title="Geluid (M)" aria-pressed="true">
+      <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8M19 4q8 8 0 16"/><path id="muted" d="m16 9 6 6m-6 0 6-6"/></svg>
+    </button>
+    <button class="square" id="full" aria-label="Volledig scherm" title="Volledig scherm (F)">
+      <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></svg>
+    </button>
+    <button class="square" id="help" aria-label="Speluitleg" title="Speluitleg">?</button>
+    <button class="square" id="pause" aria-label="Pauze" title="Pauze (P)" hidden>
+      <svg viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14M17 5v14"/></svg>
+    </button>
+  </header>
+  <main id="menu">
+    <h1 aria-label="EXIT Park Run">
+      <svg viewBox="0 0 600 238" aria-hidden="true">
+        <defs>
+          <linearGradient id="gold" x2="0" y2="100%"><stop stop-color="#fff89b"/><stop offset=".43" stop-color="#ffe73b"/><stop offset=".46" stop-color="#ffcf05"/><stop offset="1" stop-color="#ff9b08"/></linearGradient>
+          <linearGradient id="snow" x2="0" y2="100%"><stop offset=".5" stop-color="white"/><stop offset=".51" stop-color="#e6faff"/><stop offset="1" stop-color="#9beeff"/></linearGradient>
+          <g id="words" text-anchor="middle" stroke-linejoin="round">
+            <text x="314" y="115" font-size="147" letter-spacing="-5">EXIT</text>
+            <text x="307" y="205" font-size="113" letter-spacing="-4">PARK RUN</text>
+          </g>
+          <g id="flash" fill="#ffdf12" stroke="#113165" stroke-width="7" stroke-linejoin="round">
+            <path d="M115 69 40 51l44 46 37 6-27-19 42 5Z"/>
+            <path fill="white" d="M125 10q5 30 28 31-23 4-28 31-5-27-28-31 23-1 28-31Z"/>
+          </g>
+        </defs>
+        <use href="#flash"/><use href="#flash" transform="translate(617 0) scale(-1 1)"/>
+        <g transform="skewX(-11) translate(20 0)">
+          <use href="#words" stroke="#122955" stroke-width="23" transform="translate(0 11)"/>
+          <use href="#words" stroke="#122955" stroke-width="22"/>
+          <use href="#words" fill="#1e6cab" stroke="#1e6cab" stroke-width="4" transform="translate(0 6)"/>
+          <use href="#words" fill="url(#snow)" stroke="white" stroke-width="2"/>
+          <text x="307" y="205" text-anchor="middle" font-size="113" letter-spacing="-4" fill="url(#gold)" stroke="#fffa88" stroke-width="2">PARK RUN</text>
+        </g>
+      </svg>
+    </h1>
+    <div id="startbox">
+      <button class="primary" id="start" disabled><svg viewBox="0 0 24 24"><path d="M6 3 21 12 6 21Z" fill="currentColor"/></svg><span>Start run</span></button>
+      <div class="controls desktop"><span><kbd>←</kbd><kbd>→</kbd> Sturen</span><span><kbd>↑</kbd> Springen</span><span><kbd>↓</kbd> Glijden</span></div>
+      <div class="controls mobile">Veeg om te sturen, springen en glijden</div>
+    </div>
+  </main>
+  <div id="cue" role="status" hidden></div>
+  <dialog id="panel" aria-labelledby="heading">
+    <h2 id="heading"></h2>
+    <div id="results" hidden><b id="score"></b><div id="summary"></div><p id="reason"></p></div>
+    <div id="guide" hidden>
+      <p>Ren zo ver mogelijk door het EXIT Toys-park. Je gaat steeds sneller!</p>
+      <div class="row"><b>← →</b> Ontwijk de dozen.</div>
+      <div class="row"><b>↑</b> Spring over de horde.</div>
+      <div class="row"><b>↓</b> Glijd onder het doel door.</div>
+      <p class="desktop">Gebruik de pijltjes of WASD. Met spatie spring je en met P pauzeer je.</p>
+      <p class="mobile">Veeg in de richting van de pijlen.</p>
+      <p>Een groene trampoline lanceert je en trekt munten aan. Verzamel 25 munten voor een schild dat één klap opvangt.</p>
+    </div>
+    <button class="primary" id="action">Verder</button>
+    <button id="home">Hoofdmenu</button>
+  </dialog>
+  <p id="loading" role="status">Park laden…</p>
+  <noscript>Schakel JavaScript in om te spelen.</noscript>
+</body>
+</html>
