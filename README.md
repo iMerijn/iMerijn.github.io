@@ -82,14 +82,18 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
 
 De inbox is ontploft. Rennen dus. Verzamel de gouden aanhalingstekens, ren naar de brievenbus en maak de EXIT Toys-quote af. “Grote banaan? Dat ligt aan je …”
 
-- **Avontuur** voert je door 24 levels in zes werelden. Ontwijk retourdozen, lift mee op een luchtstroom en versla Error 500. Vastgelopen? Kies **Pauze → Voorbeeld** en kijk de sprong af.
-- **Collectie** bewaart je geredde quotes, acht outfits en elf badges. Haal de drie blauwe parels en speel foutloos voor alle 72 sterren.
+[Kies je personage](https://doetdednssechetnogwel.nl/game/#personages) en spring de [Brainrot Tour](https://doetdednssechetnogwel.nl/game/#tour) in. Gebruik de knuppel van **Tung Tung Tung Sahur** tegen Gongzilla of surf met **Tralalero Tralala** over een gat in het rif. Alle acht helden zijn meteen speelbaar. Voor een tweede speler kies je een eigen held en stijl.
+
+- **Avontuur en Tour** hebben samen 36 levels, negen bazen en 108 sterren. Vastgelopen? Kies **Pauze → Voorbeeld** en kijk de sprong af.
 - **Dagrun** geeft iedereen dezelfde drie levels, inclusief een eindbaas. Om middernacht in Nederland wisselt de route.
-- **Arena** heeft 36 echte quotes. Vestig je eigen record in Solo of spring in Kantoorduel eerder tegen het juiste woord dan je collega. In Bazenstrijd heb je drie hartjes voor alle zes bazen. Een quote meteen goed? Dan verdien je een verloren hartje terug.
+- **[Arena](https://doetdednssechetnogwel.nl/game/#arena)** heeft 48 echte quotes voor Solo en Kantoorduel. Ga samen op Pareljacht, oefen tegen een baas of versla ze alle negen in de Heldenstrijd.
+- **[Sprint](https://doetdednssechetnogwel.nl/game/#race)** heeft 27 racebanen. Speel met z’n tweeën op één scherm of deel een opname van je snelste rit als uitdaging.
+- **Levels** bevat ook de Levelstudio en Eindeloos. Bouw je eigen baan of kijk wie het langst overleeft in [dezelfde reeks](https://doetdednssechetnogwel.nl/game/#reeks=246811).
+- **Collectie** houdt je quotes, 36 stijlen, 24 badges en records bij. Onder **Records** kun je je spelstand meenemen naar een andere browser. Zet **Offline spelen** aan in de instellingen om ook zonder internet te spelen.
 
-Loop met **← →** of **A D**, spring met **spatie** of **W** en dash met **Shift** of **X**. Je kunt in de lucht nog een keer springen. In Kantoorduel gebruikt speler 1 **A D W** en speler 2 **← → ↑**. Op je telefoon verschijnen aanraakknoppen.
+Loop met **← →** of **A D**, spring met **spatie** of **W** en dash met **Shift** of **X**. Je kunt in de lucht nog een keer springen. In de Tour gebruik je **C** voor je speciale kracht. Op je telefoon verschijnen aanraakknoppen.
 
-Het spel heeft een eigen schermvullend ontwerp en linksboven een knop terug naar het overzicht. Scores en voortgang blijven in je browser. [Lees hoe je het spel lokaal draait en test](game/README.md).
+[Lees de speluitleg, de besturing voor twee spelers en de testinstructies](game/README.md).
 
 ## Vrijdagmiddag
 ### vrijdag.doetdednssechetnogwel.nl: waar de werkweek eindigt en de wereldreis begint
