@@ -1,4 +1,4 @@
-import {blackjack,rank,score} from './table.js'
+import {activeHand,blackjack,rank,score} from './table.js'
 
 // A few short lines from /quotes/quotes.md are mixed into the dealer's own lines.
 export const lines={
@@ -73,6 +73,16 @@ export const lines={
         'De NPC wint deze.', 'Ik bel m’n maker!', 'De robot heeft plot armor.',
         'L + ratio + robot.', 'Met groene groet,', 'Ik zet dit op LinkedIn.'
     ],
+    split:[
+        'Eén speler, twee tabs.', 'Ctrl + X, Ctrl + V.', 'Mijn RAM is dubbel bezet.',
+        'Welke hand, chef?', 'Bro speelt in stereo.', 'Twee keer de lore.'
+    ],
+    fold:[
+        'Ragequit met korting.', 'Even op stil.', 'Bro drukt op escape.', 'De helft gered.'
+    ],
+    five:[
+        'Vijf op een rij!', 'Bro verzamelt kaarten.', 'Full inventory!', 'Dat past nét.'
+    ],
     results:[
         'Wie is de GOAT?', 'Dank all', 'Wie clipte dit?', 'Tijd voor de aura check.',
         'Dit gaat in de chat.', 'De cijfers zijn binnen.', 'De VAR is eruit.'
@@ -84,7 +94,9 @@ export function situation(state,mode,p) {
         case 'bet':return mode==='solo'?'bet':'group'
         case 'dealer':return 'dealer'
         case 'play': {
-            const hand=state.players.find(other=>other.id===state.turn).cards
+            const seat=state.players.find(other=>other.id===state.turn)
+            const hand=activeHand(state,seat).cards
+            if(seat.split) return 'split'
             const ranks=hand.map(rank)
             if(ranks.includes('6') && ranks.includes('7')) return 'sixSeven'
             const points=score(hand)
@@ -94,7 +106,10 @@ export function situation(state,mode,p) {
         }
         case 'done':
             if(mode==='local') return 'results'
+            if(p.surrendered) return 'fold'
             if(!p.result[1]) return 'tie'
+            if(p.split) return p.result[1]>0?'win':'lose'
+            if(state.rules?.variant==='five' && p.cards.length>=5 && p.result[1]>0) return 'five'
             if(p.result[1]>0) return blackjack(p.cards)?'blackjack':'win'
             return score(p.cards)>21?'bust':'lose'
     }

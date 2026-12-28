@@ -2,5 +2,5 @@
   "name": "brainrot-blackjack",
   "type": "module",
   "private": true,
-  "scripts": { "test": "node --test ../.github/tests/blackjack.test.mjs" }
+  "scripts": { "test": "node --test ../.github/tests/blackjack*.test.mjs" }
 }
