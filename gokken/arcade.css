@@ -547,3 +547,10 @@ dialog progress::-moz-progress-bar {background:var(--accent)}
 #body .tile.learned {--fill:#23485a;--lo:#183344;--hi:#38617b;border-color:#65d5c9}
 #body .tile.learned>.icon:first-child {color:var(--gold)}
 #controls .btn.guide {--fill:#ffda33;--hi:#fff590;--lo:#ed8817;outline:2px solid #fff9bc;outline-offset:-1px}
+
+#choice {min-height:40px}
+#choice:not(:disabled) {text-decoration:underline dotted #ffe675b3 2px;text-underline-offset:.24em}
+#choice:focus-visible {border-radius:8px}
+.stake input {font:700 28px/1.1 Pixel,monospace;text-align:center;border-color:var(--gold);color:var(--gold)}
+.stake .row>.btn {flex:1}
+.stake .callout {text-align:center;overflow-wrap:anywhere}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {Table,player,actions,score,points,hands,outcome,shuffle,totalBet} from '../../gokken/table.js'
+import {Table,player,actions,score,points,hands,outcome,shuffle,totalBet,chipCounts} from '../../gokken/table.js'
 import {bots,botBet,botMove,leaders,guestAction} from '../../gokken/competition.js'
 
 function game(cards,variant='classic',money=1000) {
@@ -156,4 +156,11 @@ test('Honderden rondes met bots blijven binnen saldo, spelregels en één kaarts
             assert.ok(t.act(1,t.finished?'rematch':'next'))
         }
     }
+})
+
+test('Losse fiches blijven herkenbaar en grote voorkeuzes worden compact verdeeld',()=>{
+    assert.deepEqual(chipCounts([250,250,100,10,10]),{counts:[2,0,0,1,2],remainder:0})
+    assert.deepEqual(chipCounts([600]),{counts:[0,0,0,1,2],remainder:0})
+    assert.deepEqual(chipCounts([1015]),{counts:[1,0,0,0,4],remainder:5})
+    assert.deepEqual(chipCounts([25_000_000_000]),{counts:[0,0,0,0,100_000_000],remainder:0})
 })

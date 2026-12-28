@@ -76,6 +76,20 @@ export function validStack(amount,money) {
         (amount%stakes[0]===0 || amount===money)
 }
 
+// Break large presets into chip counts without creating one object per chip.
+export function chipCounts(stack) {
+    const counts=stakes.map(()=>0)
+    let remainder=0
+    for(let n of stack) {
+        for(let i=stakes.length-1;i>=0 && n>0;i--) {
+            counts[i]+=Math.floor(n/stakes[i])
+            n%=stakes[i]
+        }
+        remainder+=n
+    }
+    return {counts,remainder}
+}
+
 export function standings(players) {
     return [...players].sort((a,b)=>b.money-a.money || b.wins-a.wins)
 }

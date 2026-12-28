@@ -1,5 +1,5 @@
 import {logo,piles,scenery,chip,bossArt} from './art.js'
-import {hands,actions,score,stakes,validStack,variants} from './table.js'
+import {hands,actions,score,stakes,validStack,chipCounts,variants} from './table.js'
 import {modes,tour,bosses,lives,objectives,seriesRules} from './challenges.js'
 import {leaders} from './competition.js'
 import {level,starCount} from './profile.js'
@@ -79,7 +79,7 @@ export function createBoard(app) {
     $('clear').onclick=()=>{stack.length=0;betting(app.current())}
     function setAmount(amount) {
         stack.length=0
-        stack.push(amount)
+        if(amount) stack.push(amount)
         betting(app.current())
         tone(610)
     }
@@ -168,15 +168,21 @@ export function createBoard(app) {
         const empty=p.money<stakes[0] && !state.rules.rounds
         const selected=stack.reduce((sum,stake)=>sum+stake,0)
         const locked=empty || waiting || !!p.bet
+        $('choice').disabled=locked
+        $('choice').onclick=()=>app.menus().stake(selected,p,amount=>{
+            const current=app.current()
+            if(current.id===p.id && !current.bet && app.state.phase==='bet' && (!amount || validStack(amount,current.money))) setAmount(amount)
+        })
         $('chips').hidden=empty
         $('undo').disabled=$('clear').disabled=locked || !selected
         $('repeat').disabled=locked || !validStack(p.lastBet,p.money) || selected===p.lastBet
         $('repeat').title=p.lastBet?'Vorige inzet · '+fmt(p.lastBet):'Nog geen vorige inzet'
         $('max').disabled=locked || selected===p.money
+        const {counts}=chipCounts(stack)
         chips.forEach((btn,i)=>{
-            const count=stack.filter(stake=>stake===stakes[i]).length
+            const count=counts[i]
             btn.disabled=locked || stakes[i]>p.money-selected
-            btn.querySelector('b').textContent=count?'×'+count:''
+            btn.querySelector('b').textContent=count?'×'+(count>999?'999+':count):''
             btn.setAttribute('aria-label',stakes[i]+' coins toevoegen'+(count?' · '+count+' gekozen':''))
             btn.style.setProperty('--stack',Math.min(4,Math.max(0,count-1)))
         })
@@ -187,6 +193,7 @@ export function createBoard(app) {
             name.title=p.name
             $('choice').replaceChildren(name,el('span',' · '+prompt))
         } else $('choice').textContent=prompt
+        $('choice').setAttribute('aria-label',$('choice').textContent+(locked?'':' · Zelf je inzet invullen'))
         deal.disabled=!locked && !selected
         deal.textContent=empty?'+1.000 coins':waiting?'Deel link':p.bet?'Annuleer':multi?'Zet in':'DEAL!'
         if(!multi&&!empty) deal.append(icon('play'))
@@ -526,7 +533,7 @@ export function createBoard(app) {
         else if(key==='M') node=$('sound')
         else if(key==='ESCAPE' && !$('pause').hidden) node=$('pause')
         else if(app.state.phase==='bet') {
-            if(!app.state.rules.fixed) node=chips[Number(key)-1] || ({BACKSPACE:$('undo'),DELETE:$('clear'),V:$('repeat'),A:$('max')})[key]
+            if(!app.state.rules.fixed) node=chips[Number(key)-1] || ({BACKSPACE:$('undo'),DELETE:$('clear'),V:$('repeat'),A:$('max'),I:$('choice')})[key]
             if(key==='ENTER' && !event.target.matches('button,a')) node=$('deal')
         } else if(!$('controls').inert) {
             const action=Object.keys(keys).find(action=>keys[action]===key)

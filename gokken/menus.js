@@ -1,4 +1,4 @@
-import {variants,player,points,rank,activeHand,actions,score} from './table.js'
+import {variants,player,points,rank,activeHand,actions,score,stakes,validStack,chipCounts} from './table.js'
 import {modes,places,tour,bosses,seriesRules,objectives,today} from './challenges.js'
 import {bots} from './competition.js'
 import {checkDate,tourCount,starCount} from './profile.js'
@@ -9,7 +9,7 @@ import {club,settings,rewards} from './club.js'
 import {openSprint} from './sprint.js'
 import {openStacks,savedStacks} from './stack-game.js'
 import {lessons,lessonOptions,lessonStep} from './training.js'
-import {$,el,button,card,icon,meter,row,fmt,delta,options,starRow,labeled,copy} from './ui.js'
+import {$,el,button,icon,meter,row,fmt,delta,options,starRow,labeled,copy} from './ui.js'
 
 const code=()=>Array.from(crypto.getRandomValues(new Uint8Array(6)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')
 const link=hash=>location.origin+location.pathname+'#'+hash
@@ -402,6 +402,49 @@ export function createMenus(app) {
         })
     }
 
+    function stake(selected,p,apply) {
+        const body=page('Stapel fiches',null,'stake')
+        const field=el('input')
+        field.inputMode='numeric'
+        field.maxLength=16
+        field.value=selected||''
+        field.placeholder='Bijvoorbeeld 600'
+        field.setAttribute('aria-label','Inzet in nepcoins')
+        const preview=note('')
+        preview.setAttribute('role','status')
+        const submit=button('Leg fiches klaar','gold',()=>{
+            apply(Number(field.value))
+            close()
+        })
+        function update() {
+            const n=Number(field.value)
+            const valid=/^\d+$/.test(field.value) && validStack(n,p.money)
+            submit.disabled=!valid
+            if(!valid) {
+                preview.textContent=n>p.money?'Je hebt '+fmt(p.money)+' coins.':'Kies een veelvoud van 10 of je hele saldo.'
+                return
+            }
+            const {counts,remainder}=chipCounts([n])
+            const pieces=counts.flatMap((count,i)=>count?[fmt(count)+' × '+stakes[i]]:[]).reverse()
+            if(remainder) pieces.push(remainder+' losse coins')
+            preview.textContent=pieces.join(' + ')+' = '+fmt(n)
+        }
+        function preset(n) {field.value=n||'';update()}
+        const choices=row(button('Helft','mini',()=>preset(Math.floor(p.money/20)*10)),
+            button('+250','mini',()=>preset(Math.min(p.money,(Number(field.value)||0)+250))),
+            button('Max','mini',()=>preset(p.money)))
+        choices.firstChild.disabled=p.money<20
+        field.oninput=update
+        field.onkeydown=e=>{
+            if(e.key==='Enter') {e.preventDefault();submit.click()}
+        }
+        body.append(text('Saldo · '+fmt(p.money)+' nepcoins'),field,choices,preview,submit,
+            hint('Pas na '+(app.mode==='solo'?'Deal':'Zet in')+' is je inzet definitief. Je kunt eerst nog fiches toevoegen of de stapel wissen.'))
+        update()
+        field.focus()
+        field.select()
+    }
+
     function pause() {
         const body=page('Spelmenu')
         body.append(button('Verder spelen','gold',close))
@@ -425,13 +468,13 @@ export function createMenus(app) {
             note('Huidige tafel · '+variants[app.state.rules.variant].name+'. '+variants[app.state.rules.variant].description))
         if(app.mode==='solo') body.append(labeled('Leer spelen in 8 lessen','practice','violet',school))
         const groups=[
-            ['Fiches en nepcoins','Tik meerdere keren op fiches om te stapelen. Met de pijl neem je één stap terug. Vorige herhaalt de begininzet en Max zet je hele saldo klaar. Alleen Deal bevestigt. Onder 10 coins kun je in vrij spel gratis aanvullen.'],
+            ['Fiches en nepcoins','Tik meerdere keren op fiches om te stapelen. Tik op het bedrag om zelf een inzet in te vullen. Met de pijl neem je één stap terug. Vorige herhaalt de begininzet en Max zet je hele saldo klaar. Alleen Deal of Zet in bevestigt. Onder 10 coins kun je in vrij spel gratis aanvullen.'],
             ['Kaart, Pas en Dubbel','Kaart voegt één kaart toe. Met Pas stop je. Dubbel kost je inzet nog een keer en geeft precies één kaart. Dat kan met je eerste twee kaarten, ook na een split, als je saldo voldoende is.'],
             ['Splits en Opgeven','Splits twee gelijke kaartwaarden één keer tegen een extra inzet. Speel eerst hand 1, daarna hand 2. Gesplitste azen krijgen elk één kaart. Bij Opgeven krijg je de helft van de eerste inzet terug, afgerond naar beneden. Dit kan alleen vóór je eerste actie en niet in de tour of Boss Rush.'],
             ['Uitslag','Winst levert je inzet als winst op. Blackjack is een aas met een tien of plaatje als eerste twee kaarten en betaalt 3 op 2, naar boven afgerond. Een 21 na splitsen telt als gewone 21. Bij gelijkspel krijg je de inzet terug.'],
             ['Varianten',Object.values(variants).map(v=>v.name+'. '+v.description).join(' ')],
             ['Samen spelen','Speel vrij of kies 3, 5, 10 of 15 rondes voor een beker. Zodra iemand na uitbetaling op nul staat, eindigt de beker ook. Meeste coins wint, daarna tellen gewonnen rondes. Bij een gelijke stand deel je de beker.'],
-            ['Sneltoetsen','1–5 fiches • Backspace terug • Delete wissen • V vorige • A max • Enter delen buiten knoppen. K kaart • P pas • D dubbel • S splits • O opgeven • R ruil • B schild • N volgende • M geluid • H hulp.'],
+            ['Sneltoetsen','1–5 fiches • I inzet invullen • Backspace terug • Delete wissen • V vorige • A max • Enter delen buiten knoppen. K kaart • P pas • D dubbel • S splits • O opgeven • R ruil • B schild • N volgende • M geluid • H hulp.'],
             ['Account en privacy','Je speelt uitsluitend met nepcoins. Profiel, onderbroken solopartijen en solobeker staan lokaal. Bij online spelen ziet de host de tafel en het deck. Gebruik een bijnaam en deel de link alleen met vrienden.']
         ]
         for(const [title,description] of groups) {
@@ -441,6 +484,6 @@ export function createMenus(app) {
         }
         body.append(button('Begrepen!','gold',close))
     }
-    return {modes:showModes,tour:showTour,daily,duel,sprint,stacks,boss,practice,school,lessonResult,tourHint,tourResult,result,details,fold,pause,rules,startCup,
+    return {modes:showModes,tour:showTour,daily,duel,sprint,stacks,boss,practice,school,lessonResult,tourHint,tourResult,result,details,fold,stake,pause,rules,startCup,
         club:()=>club(app,page),settings:()=>settings(app,page),rewards:()=>rewards(app,page)}
 }
