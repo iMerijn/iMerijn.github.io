@@ -46,8 +46,16 @@
           <h2 id="roomTitle"></h2>
           <div class="seats" id="seats"></div>
         </div>
-        <div id="choice" aria-live="polite"></div>
-        <div id="chips" role="group" aria-label="Kies je inzet"></div>
+        <div id="stack">
+          <button class="btn square" id="undo" aria-label="Laatste fiche terugnemen" title="Laatste fiche terugnemen">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M1 8l7-7v5h5a6 6 0 0 1 0 12H7v-3h6a3 3 0 0 0 0-6H8v5z"/></svg>
+          </button>
+          <div id="choice" aria-live="polite"></div>
+          <button class="btn square" id="clear" aria-label="Inzet wissen" title="Inzet wissen">
+            <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M7 1h6v2h5v3H2V3h5zM4 7h12v12H4zm3 2v8h2V9zm4 0v8h2V9z" fill-rule="evenodd"/></svg>
+          </button>
+        </div>
+        <div id="chips" role="group" aria-label="Fiches toevoegen"></div>
         <button class="btn gold" id="deal"></button>
       </section>
       <section id="play" hidden>
@@ -63,6 +71,7 @@
     <button class="close" aria-label="Sluiten">×</button>
     <h2 id="rulesTitle">Hoe speel je?</h2>
     <p>Kom dichter bij <strong>21</strong> dan het brein. Ga je eroverheen, dan verlies je meteen. Ook als de dealer later bust gaat.</p>
+    <p>Tik op een fiche om het bij je inzet op te tellen. Twee keer 250 is dus <strong>500 coins</strong>. Met de pijl neem je het laatste fiche terug. De prullenbak wist je hele inzet.</p>
     <p>Plaatjes zijn 10. Een aas telt automatisch als 1 of 11. De dealer trekt tot minstens 17 en stopt ook op een zachte 17.</p>
     <p><strong>Kaart</strong> geeft je nog één kaart. Met <strong>Pas</strong> hou je je hand. <strong>Dubbel</strong> verdubbelt je inzet en geeft je precies één laatste kaart. Dit kan alleen met je eerste twee kaarten en voldoende coins.</p>
     <p>Winst levert je inzet als winst op. Een aas en een tien of plaatje als eerste twee kaarten is <strong>blackjack</strong> en betaalt 3:2. Gelijkspel? Je krijgt je inzet terug.</p>

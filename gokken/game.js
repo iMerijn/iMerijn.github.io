@@ -71,7 +71,7 @@ piles($('right'))
 new ResizeObserver(()=>scenery($('sky'))).observe($('sky'))
 document.querySelectorAll('.fan').forEach((fan,i)=>fan.append(...(i?[38,13]:[51,0]).map(card)))
 
-let mode='solo', me='solo', selected=50, table, state, link, roomCode, timer
+let mode='solo', me='solo', table, state, link, roomCode, timer
 const online=()=>mode==='host'||mode==='guest'
 function solo() {
     clearTimeout(timer)
@@ -107,14 +107,25 @@ function current() {
     return state.players.find(p=>p.id===me)
 }
 
+// Keep unconfirmed chips local, even when other players update the room.
+const stack=[]
+let stackOwner
+$('undo').onclick=()=>{
+    stack.pop()
+    betting(current())
+}
+$('clear').onclick=()=>{
+    stack.length=0
+    betting(current())
+}
 const chips=stakes.map((stake,i)=>{
     const btn=el('button','','chip')
     const canvas=el('canvas','')
     chip(canvas,i)
-    btn.append(canvas,el('span',stake))
-    btn.setAttribute('aria-label',stake+' coins')
+    btn.append(canvas,el('span',stake),el('b',''))
+    btn.setAttribute('aria-label',stake+' coins toevoegen')
     btn.onclick=()=>{
-        selected=stake
+        stack.push(stake)
         tone(480+70*i)
         betting(current())
     }
@@ -134,17 +145,21 @@ function betting(p) {
             return seat
         }))
     }
-    const empty=p.money<10
-    if(p.money<selected && !empty) selected=stakes.filter(n=>n<=p.money).at(-1)
+    const empty=p.money<stakes[0]
+    const selected=stack.reduce((sum,stake)=>sum+stake,0)
+    const locked=empty || waiting || !!p.bet
     $('chips').hidden=empty
+    $('undo').disabled=$('clear').disabled=locked || !selected
     chips.forEach((btn,i)=>{
-        btn.disabled=!!p.bet || stakes[i]>p.money
-        btn.setAttribute('aria-pressed',stakes[i]===(p.bet||selected))
+        const count=stack.filter(stake=>stake===stakes[i]).length
+        btn.disabled=locked || stakes[i]>p.money-selected
+        btn.querySelector('b').textContent=count?'×'+count:''
     })
     $('choice').textContent=empty?'Coins op!':waiting?'Nodig iemand uit':p.bet?'Wachten op de rest…':
-        mode==='local'?p.name+', kies je inzet':'Kies je inzet'
+        (mode==='local'?p.name+' · ':'')+(selected?'Inzet '+fmt(selected):'Stapel fiches')
     const deal=$('deal')
-    deal.textContent=empty?'+1.000 coins':waiting?'Deel link':p.bet?'Annuleer':multi?'Zet '+selected+' in':'DEAL!'
+    deal.disabled=!locked && !selected
+    deal.textContent=empty?'+1.000 coins':waiting?'Deel link':p.bet?'Annuleer':multi?'Zet in':'DEAL!'
     if(!multi&&!empty) deal.insertAdjacentHTML('beforeend','<svg viewBox="0 0 12 14" aria-hidden="true"><path d="M0 0h3v2h3v2h3v2h3v2H9v2H6v2H3v2H0z"/></svg>')
     deal.onclick=()=>{
         if(empty) act('refill')
@@ -250,6 +265,8 @@ function render(snapshot) {
     if(mode==='solo') save('money',p.money)
     $('money').textContent=fmt(p.money)
     const bettingNow=state.phase==='bet'
+    if(!bettingNow || stackOwner!==p.id) stack.length=0
+    stackOwner=p.id
     $('bets').hidden=!bettingNow
     $('play').hidden=bettingNow
     $('friends').disabled=mode==='solo'&&!bettingNow&&state.phase!=='done'

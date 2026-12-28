@@ -1,4 +1,8 @@
 export const stakes = [10,20,50,100,250]
+// Every chip is a multiple of the smallest, which can also be stacked on its own.
+function validStack(amount,money) {
+    return Number.isSafeInteger(amount) && amount>0 && amount<=money && amount%stakes[0]===0
+}
 export const suits = ['♠','♥','♣','♦']
 export const rank = card => 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ')[card%13]
 
@@ -97,7 +101,7 @@ export class Table {
         } else if(this.phase==='bet') {
             if(action==='refill' && p.money<stakes[0]) p.money=1000
             else if(action==='cancel' && p.bet) p.bet=0
-            else if(action==='bet' && !p.bet && stakes.includes(amount) && p.money>=amount) {
+            else if(action==='bet' && !p.bet && validStack(amount,p.money)) {
                 p.bet=amount
                 this.tryDeal()
             } else return false

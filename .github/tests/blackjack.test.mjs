@@ -25,6 +25,43 @@ function game(count=2) {
     return new Table(Array.from({length:count},(_,i)=>player(i+1,'Speler '+(i+1))),true)
 }
 
+test('De host accepteert alleen stapels die met de fiches en het saldo mogelijk zijn',()=>{
+    const t=game()
+    const [a,b]=t.players
+    for(const amount of [0,-10,5,255,30.5,1010,NaN,Infinity,'500',[500],null]) {
+        assert.equal(t.act(1,'bet',amount),false)
+        assert.equal(a.bet,0)
+    }
+    assert.ok(t.act(1,'bet',250+250+100))
+    assert.equal(a.money,1000)
+    assert.ok(!t.act(1,'bet',10))
+    assert.ok(t.act(1,'cancel'))
+    assert.equal(a.money,1000)
+    assert.ok(t.act(1,'bet',4*250))
+    assert.ok(t.act(2,'bet',250+20+10))
+    assert.deepEqual([a.money,b.money],[0,720])
+    assert.deepEqual([a.bet,b.bet],[1000,280])
+})
+
+test('Een gestapelde solo-inzet telt één keer mee bij verdubbelen en uitbetalen',()=>{
+    const p=player(1,'Jij')
+    const t=new Table([p])
+    assert.ok(t.act(1,'bet',500))
+    assert.equal(p.money,500)
+    t.phase='play'
+    t.turn=1
+    p.cards=[4,5]
+    t.deck=[9]
+    t.dealer=[9,7]
+    assert.ok(t.act(1,'double'))
+    assert.equal(p.money,0)
+    assert.equal(p.bet,1000)
+    t.dealerStep()
+    assert.equal(p.money,2000)
+    assert.ok(t.act(1,'next'))
+    assert.equal(t.players[0].bet,0)
+})
+
 test('Online inzet is per speler. Geen losse start, dubbele inzetten, vijfde stoel of zicht op de gesloten kaart',()=>{
     const t=game(1)
     assert.ok(t.act(1,'bet',100))
