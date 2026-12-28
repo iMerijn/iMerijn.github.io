@@ -1,3 +1,5 @@
+import { HuntView } from './hunt-view.js';
+import { pickup } from './objects.js';
 import { drawHero } from './cat.js';
 import { worlds } from './data.js';
 import { icon } from './icons.js';
@@ -12,7 +14,11 @@ const colors=['#4affca','#ff9ddd'];
 export function preview(canvas,options) {
   const mode=canvas.dataset.preview;
   const c=canvas.getContext('2d');
-  if(mode==='rush') {
+  if(mode==='hunt') {
+    drawHero(c,{dir:1,x:37,y:64,vy:-5},options,0);
+    pickup(c,{x:82,y:30,kind:'gem'},0,true);
+    sparkle(c,72,17,'#ffffbe',4);
+  } else if(mode==='rush') {
     monster(c,{id:5,hp:4,x:57,y:32,next:2,shots:[]},.3);
   } else if(mode==='duel') {
     drawHero(c,{dir:1,x:32,y:62,ground:true,vx:150,gait:1},options,0);
@@ -37,9 +43,13 @@ export class Ring {
   load(match,options) {
     this.m=match;
     this.options=options;
-    const world=worlds[match.duo?3:2];
+    const world=worlds[match.world ?? (match.duo?3:2)];
+    this.hunt=match.hunt?new HuntView(match,options):null;
+    this.el.classList.toggle('hunt',!!this.hunt);
+    $('round-no').classList.remove('urgent');
     this.el.style.backgroundImage='linear-gradient(#130b3490,#130b3424 60%,#130b34), url(./art/'+world.id+'.webp)';
     this.el.classList.toggle('duo',match.duo);
+    if(this.hunt) return this.draw();
     this.floor=paintTile({ x:0,ox:0,w:fieldWidth,kind:'ground' },world);
     this.round=0;
     this.lastState='';
@@ -69,6 +79,7 @@ export class Ring {
   }
 
   draw() {
+    if(this.hunt) return this.hunt.draw();
     const {m,c}=this;
     if (this.round!==m.round) this.updateQuestion();
     if (m.verdict && !this.answered) {

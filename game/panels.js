@@ -1,3 +1,4 @@
+import { huntModes, huntWorlds } from './hunt.js';
 import { crew, heroes } from './crew.js';
 import { icon } from './icons.js';
 import { isFinale, worldPages, levels, worlds, skins, preciseTime } from './data.js';
@@ -253,12 +254,18 @@ export function arenaPanel(profile,touch) {
       profile.soloBest?'Record · '+points(profile.soloBest)+' punten':touch?'Lopen en springen':'← → en spatie of A D en W')+
     card('duel',3,'Kantoorduel','Spring als eerste tegen het juiste woord. Mis? De ander scoort. Tot vijf punten of twaalf rondes.',
       touch?'Speler 1 links · Speler 2 rechts':'1P · A D W &nbsp; / &nbsp; 2P · ← → ↑')+
+    card('hunt',7,'Pareljacht','Vang parels, pak de gouden quotes en ontwijk de bommen. Speel alleen, samen of tegen elkaar.',
+      '60 seconden · 3 speelvelden')+
     card('rush',5,'Bazenstrijd','Versla zes bazen met drie hartjes. Maak een quote meteen goed af om een hartje terug te krijgen.',
       best?'Record · '+best.cleared+'/6 · '+points(best.score)+' pt':'Spring of dash tegen de baas')+
     '</div>'+tagline('48 EXIT Toys-quotes. Je scores staan los van je avontuur.');
 }
 
 export function matchPausePanel(match) {
+  if(match.hunt) return title('Pauze')+label('Pareljacht · '+huntModes[match.hunt])+
+    tagline('Vang parels en gouden quotes. Koffie beschermt tegen een bom.')+
+    actions(button('ring-resume','Verder spelen','play',focus))+
+    actions(button('ring-retry','Opnieuw','reset'),button('hunt','Pareljacht','gem'))+actions(home());
   return title('Pauze')+label(match.duo?'Kantoorduel':'Quote-arena · Solo')+
     tagline('Ga onder het juiste antwoord staan en spring ertegenaan.')+
     actions(button('ring-resume','Verder spelen','play',focus))+
@@ -275,4 +282,41 @@ export function matchEndPanel(match,record,saved) {
       (saved?'':' De score blijft alleen deze sessie bewaard.'))+
     actions(button('ring-retry','Nog een keer','reset',focus))+
     actions(button('arena','Arena','bolt'),home());
+}
+
+export function huntPanel(profile,stage,touch) {
+  const w=worlds[huntWorlds[stage]];
+  const mode=(id,hint)=>{
+    const best=profile.huntBest[id]?.[stage];
+    return '<button class="setting" data-action="hunt-start" data-value="'+id+'">'+
+      '<span><strong>'+huntModes[id]+'</strong><small>'+hint+'</small></span>'+
+      (best?'<b>'+points(best)+' pt</b>':'')+icon('play')+'</button>';
+  };
+  return title('Pareljacht')+
+    '<div class="world-banner" '+banner(w)+'>'+
+      '<button class="pixel-btn square" aria-label="Vorig speelveld" data-action="hunt-stage" data-value="-1">'+icon('right')+'</button>'+
+      '<div>'+label('Veld '+(stage+1)+' / 3')+'<h3>'+w.name+'</h3></div>'+
+      '<button class="pixel-btn square" aria-label="Volgend speelveld" data-action="hunt-stage" data-value="1">'+icon('right')+'</button>'+
+    '</div>'+
+    actions(changeHero(profile),changeHero(profile,true))+
+    '<div class="hunt-rules">'+icon('gem')+' 100 pt '+icon('quote')+' 300 pt <b>Bom −100 pt</b></div>'+
+    '<div class="settings">'+mode('solo','Verbeter in 60 seconden je record.')+
+    mode('team','Deel samen één combo en één score.')+mode('versus','Wie pakt de meeste punten?')+'</div>'+
+    tagline('Spring twee keer voor extra hoogte. Pak binnen 3 seconden de volgende parel voor een combo. Koffie geeft een schild.')+
+    tagline(touch?'Speler 1 links · Speler 2 rechts':'1P · A D W &nbsp; / &nbsp; 2P · ← → ↑');
+}
+
+export function huntEndPanel(match,result,options) {
+  const [a,b]=match.scores;
+  const versus=match.hunt==='versus';
+  const winner=a===b?'Gelijkspel!':(a>b?'1P · ':'2P · ')+crew[a>b?options.hero:options.partner].short+' wint!';
+  return label('Pareljacht · '+huntModes[match.hunt])+
+    '<h2 id="dialog-title">'+(versus?winner:result.high?'Nieuw record!':'Tijd om!')+'</h2>'+
+    '<div class="final-score"'+(versus || result.high?' data-celebrate':'')+'>'+
+    (versus?points(a)+' – '+points(b):points(match.total)+' punten')+'</div>'+
+    (match.hunt==='team'?tagline('1P · '+points(a)+' pt &nbsp; / &nbsp; 2P · '+points(b)+' pt'):'')+
+    tagline('Beste combo · '+match.bestCombo+'× &nbsp; / &nbsp; Bommen geraakt · '+match.hits)+
+    (result.saved===false?tagline('Alleen deze sessie bewaard.'):'')+
+    actions(button('ring-retry','Nog een keer','reset',focus))+
+    actions(button('hunt','Pareljacht','gem'),button('arena','Arena','bolt'))+actions(home());
 }

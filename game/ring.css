@@ -149,3 +149,66 @@
   #ring.duo .touch-controls>div { gap:4px }
   .actions .extra-actions button { padding-inline:.73em }
 }
+
+/* Pareljacht deelt het wedstrijdmenu, de tellers en de aanraakknoppen. */
+#ring:not(.hunt) #hunt-screen,.hunt .riddle,.hunt .arena-track { display:none }
+.hunt #hunt-screen {
+  display:block; image-rendering:pixelated;
+  position:absolute; width:min(100vw,114dvh); height:auto;
+  left:50%; top:52%; transform:translate(-50%,-50%);
+  border-radius:12px;
+}
+.hunt #ring-feedback { top:auto; bottom:max(14px,env(safe-area-inset-bottom)) }
+.hunt #round-no.urgent { color:#ff968a }
+#panel[data-mode=hunt] { width:min(640px,94vw) }
+[data-mode=hunt] .world-banner { height:clamp(78px,17vh,133px) }
+.hunt-rules {
+  margin:20px auto 15px; display:flex; gap:9px; align-items:center;
+  justify-content:center; font-size:17px; font-weight:700;
+}
+.hunt-rules b { color:#ff9da7; margin-left:6px }
+[data-mode=hunt] .setting { gap:8px; padding:12px 15px }
+[data-mode=hunt] .setting>span { flex:1 }
+[data-mode=hunt] .setting strong { font:700 21px/1.2 Pixel,monospace; color:var(--mint) }
+[data-mode=hunt] .setting b { color:var(--gold); white-space:nowrap; margin-right:6px }
+[data-mode=hunt] .setting:last-child strong { color:#ffa3cb }
+[data-mode=hunt] .tagline:last-child { color:#ffe78f; margin-top:0 }
+[data-mode=arena] .match-options button:nth-child(3) b { color:#ffdc63 }
+@media(min-width:741px) {
+  .match-options { grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px }
+  .match-options button {
+    grid-template-columns:31% 1fr; grid-template-rows:auto 1fr auto;
+    gap:7px 12px; padding:15px 13px 15px 0; font-size:clamp(14px,1.3vw,16px);
+  }
+  .match-options .preview { margin:-15px 0; grid-row:1/4 }
+}
+@media(max-aspect-ratio:1/1) {
+  .hunt #hunt-screen { top:46% }
+  .hunt #ring-feedback,.touch-mode .hunt #ring-feedback { top:auto; bottom:calc(8dvh + min(16vw,86px) + 10px) }
+}
+@media(max-width:600px) {
+  .hunt-rules { gap:6px; font-size:14px }
+  [data-mode=hunt] .setting { padding:9px }
+  [data-mode=hunt] .setting strong { font-size:19px }
+  [data-mode=hunt] .setting small,[data-mode=hunt] .setting b { font-size:13px }
+}
+@media(max-height:600px) and (min-aspect-ratio:1001/1000) {
+  .hunt #hunt-screen { width:min(100vw,111dvh); top:50% }
+  .hunt #ring-feedback,.touch-mode .hunt #ring-feedback { top:auto; bottom:7px }
+  [data-mode=hunt] .setting { padding:8px }
+  .hunt-rules { margin:12px auto 8px; font-size:14px }
+}
+@media(max-height:570px) and (min-width:540px) {
+  #panel[data-mode=hunt] { width:min(940px,94vw); padding:13px 18px }
+  [data-mode=hunt] header { margin-bottom:9px }
+  [data-mode=hunt] .world-banner { width:46%; float:left; height:88px }
+  [data-mode=hunt] .buttons { flex-direction:column; padding-left:10px; gap:8px }
+  [data-mode=hunt] .swap { min-height:38px; height:38px }
+  [data-mode=hunt] .settings { flex-direction:row }
+  [data-mode=hunt] .setting { flex:1; padding:7px; flex-wrap:wrap }
+  [data-mode=hunt] .setting .icon { width:14px }
+  [data-mode=hunt] .setting strong { font-size:18px }
+  [data-mode=hunt] .setting small { font-size:12px }
+  [data-mode=hunt] .setting b { font-size:12px }
+  [data-mode=hunt] .tagline { font-size:13px }
+}

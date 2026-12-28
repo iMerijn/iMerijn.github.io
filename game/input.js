@@ -131,28 +131,38 @@ export class Input {
 
   poll() {
     // De standaardindeling gebruikt dezelfde knoppen voor Xbox en PlayStation.
-    let pad;
+    let pads;
     try {
-      pad = Array.from(navigator.getGamepads?.() ?? []).find(p => p?.mapping==='standard');
+      pads=Array.from(navigator.getGamepads?.() ?? []).filter(p=>p?.mapping==='standard');
     } catch { return; }
-    if (!pad) {
-      if (this.pad.connected) {
-        this.pad = {};
-        this.blur();
-      }
+    const [pad,second]=pads;
+    const mode=this.mode();
+    // Pauzeer bij loskoppelen. Zo verhuist de invoer van de tweede speler
+    // nooit midden in een duel ongemerkt naar de eerste speler.
+    if(this.pad.connected && (pad?.index!==this.pad.index ||
+      mode==='duel' && this.pad.second!=null && second?.index!==this.pad.second)) {
+      this.pad={};
+      this.blur();
       return;
     }
+    if(!pad) return;
     const button = i => !!pad.buttons[i]?.pressed;
     const current = {
+      index:pad.index, second:second?.index,
+      twoLeft:!!second && (second.buttons[14]?.pressed || second.axes[0]<-.38),
+      twoRight:!!second && (second.buttons[15]?.pressed || second.axes[0]>.38),
+      twoJump:!!second?.buttons[0]?.pressed,
+      twoPause:!!second?.buttons[9]?.pressed,
       connected:true, left:button(14)||pad.axes[0]<-.38, right:button(15)||pad.axes[0]>.38,
       up:button(12)||pad.axes[1]<-.6, down:button(13)||pad.axes[1]>.6,
       jump:button(0), power:button(3), dash:button(2)||button(5), back:button(1), start:button(9),
     };
     const tapped = action => current[action] && !this.pad[action];
-    const mode = this.mode();
-    if (tapped('back') || tapped('start') && mode!=='home') this.command('back');
+    if ((mode==='duel'||mode==='ring-pause') && tapped('twoPause')) this.command('back');
+    else if (tapped('back') || tapped('start') && mode!=='home') this.command('back');
     else if (moving(mode)) {
-      for (const action of ['left','right','jump','dash','power']) {
+      const actions=mode==='duel'?['left','right','jump','twoLeft','twoRight','twoJump']:['left','right','jump','dash','power'];
+      for (const action of actions) {
         if (current[action]) this.press('pad-'+action, action);
         else this.release('pad-'+action);
       }

@@ -2,6 +2,7 @@ import { adventure, worldPages, isFinale, levels, skins, worlds, preciseTime } f
 import { STEP } from './motion.js';
 import { Run } from './run.js';
 import { playback } from './guides.js';
+import { Hunt, huntWorlds, huntModes } from './hunt.js';
 import { Match } from './match.js';
 import { Rush } from './rush.js';
 import { Ring, preview } from './ring.js';
@@ -31,7 +32,7 @@ const input = new Input(command,()=>mode);
 const hud = new Hud(input);
 const view = new View(screen,$('backdrop'));
 const ring = new Ring();
-let match, rush;
+let match, rush, huntStage=0;
 let slot='hero', crewOrigin='home';
 const inMatch = () => mode==='solo'||mode==='duel';
 const active = () => mode==='playing'||mode==='demo';
@@ -182,8 +183,14 @@ function showDaily() {
   show('daily',panels.dailyPanel(profile,currentDay));
 }
 
-function startMatch(duo) {
-  match=new Match(duo,e=>sound.play(e));
+function showHunt(focus) {
+  mainMenu();
+  show('hunt',panels.huntPanel(profile,huntStage,input.touch),focus);
+}
+
+function startMatch(duo,hunt) {
+  const emit=e=>sound.play(e);
+  match=hunt?new Hunt(hunt,huntStage,emit):new Match(duo,emit);
   home.hidden=true;
   ring.el.hidden=false;
   ring.load(match,options);
@@ -196,7 +203,7 @@ function resumeMatch(fresh=false) {
   mode=match.duo?'duel':'solo';
   elapsed=0;
   input.reset();
-  sound.track(match.duo?3:2,false,fresh);
+  sound.track(match.world ?? (match.duo?3:2),false,fresh);
   wake();
 }
 
@@ -210,6 +217,12 @@ function tickMatch(dt) {
   sound.tick();
   if (match.finished) {
     sound.stop();
+    if(match.hunt) {
+      const result=profile.finishHunt(match);
+      if(result.high) stored=result.saved;
+      sound.play('win');
+      return show('ring-end',panels.huntEndPanel(match,result,options));
+    }
     const record=!match.duo && match.scores[0]>profile.soloBest;
     if(record) {
       profile.soloBest=match.scores[0];
@@ -367,12 +380,14 @@ function retry() {
 
 function back() {
   if(mode==='crew') {
+    if(crewOrigin==='hunt') return showHunt();
     if(crewOrigin==='arena') return command('arena');
     if(crewOrigin==='levels') return showLevels(page*4);
     mainMenu();
     home.querySelector('[data-action="crew"]').focus({preventScroll:true});
     return;
   }
+  if(mode==='hunt') return command('arena');
   if (inMatch()) {
     sound.stop();
     return show('ring-pause',panels.matchPausePanel(match));
@@ -415,7 +430,7 @@ async function copyResult() {
 
 function command(action,value) {
   if (action!=='blur' && action!=='focus') sound.unlock();
-  if (['levels','page','world','collection','settings','tab','help','daily','option','skin','crew','hero','random','seat','tour'].includes(action)) sound.play('click');
+  if (['levels','page','world','collection','settings','tab','help','daily','option','skin','crew','hero','random','seat','tour','hunt','hunt-stage'].includes(action)) sound.play('click');
   switch(action) {
     case 'crew':
       slot=value==='partner'?'partner':'hero';
@@ -459,11 +474,19 @@ function command(action,value) {
         showCollection(1,'[data-action="skin"][data-value="'+value+'"]');
       }
       break;
+    case 'hunt': showHunt(); break;
+    case 'hunt-stage':
+      huntStage=(huntStage+Number(value)+huntWorlds.length)%huntWorlds.length;
+      showHunt('[data-action="hunt-stage"][data-value="'+value+'"]');
+      break;
+    case 'hunt-start':
+      if(mode==='hunt' && Object.hasOwn(huntModes,value)) startMatch(false,value);
+      break;
     case 'arena': mainMenu(); show('arena',panels.arenaPanel(profile,input.touch)); break;
     case 'solo': case 'duel': startMatch(action==='duel'); break;
     case 'rush': startRush(); break;
     case 'ring-resume': resumeMatch(); break;
-    case 'ring-retry': startMatch(match.duo); break;
+    case 'ring-retry': startMatch(match.duo,match.hunt); break;
     case 'daily': mainMenu(); showDaily(); break;
     case 'daily-start':
       // Na middernacht eerst het nieuwe parcours tonen. Een dagrun die al

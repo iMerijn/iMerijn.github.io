@@ -1,3 +1,4 @@
+import { huntWorlds } from './hunt.js';
 import { validHero, heroes } from './crew.js';
 import { chapter, adventure, tour, TOUR_START, levels, skins } from './data.js';
 
@@ -43,6 +44,13 @@ export class Profile {
     const raw = this.read(prefix) || {};
     const options = raw.options || {};
     this.records = levels.map(l => cleanRecord(raw.records?.[l.index]));
+    this.huntBest={};
+    for(const mode of ['solo','team']) {
+      this.huntBest[mode]=huntWorlds.map((_,i)=>{
+        const score=raw.huntBest?.[mode]?.[i];
+        return valid(score)?score:0;
+      });
+    }
     this.soloBest=valid(raw.soloBest) ? raw.soloBest : 0;
     const r=raw.rushBest;
     this.rushBest=Number.isInteger(r?.cleared) && r.cleared>=1 && r.cleared<=6 && valid(r.score) && valid(r.time)
@@ -90,8 +98,8 @@ export class Profile {
 
   save() {
     try {
-      const { options, records, daily, soloBest, rushBest } = this;
-      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest }));
+      const { options, records, daily, soloBest, rushBest, huntBest } = this;
+      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest, huntBest }));
       return true;
     } catch { return false; }
   }
@@ -134,6 +142,13 @@ export class Profile {
     return { saved:this.save(), high:!old || score>old.score };
   }
 
+  finishHunt(match) {
+    const {hunt,stage,total}=match;
+    if(!match.finished || hunt==='versus' || total<=this.huntBest[hunt][stage]) return {high:false};
+    this.huntBest[hunt][stage]=total;
+    return {high:true,saved:this.save()};
+  }
+
   finishFight({cleared,score,time}) {
     // Vergelijk complete series. Meer verslagen bazen gaat vóór punten en tijd.
     const old=this.rushBest;
@@ -162,6 +177,8 @@ export class Profile {
       ['Glitchvrij','Red alle twaalf quotes uit de Tour.',this.tourCompleted===tour.length],
       ['Gekroond','Haal met dezelfde held drie verschillende Tourlevels.',heroes.some(id=>this.crowned(id))],
       ['Volle bezetting','Haal met alle acht helden een Tourlevel.',heroes.every(id=>this.heroWins(id)>0)],
+      ['Parelduiker','Pak 3.000 punten in je eentje in Pareljacht.',this.huntBest.solo.some(n=>n>=3000)],
+      ['Tandem','Verzamel samen 5.000 punten in Pareljacht.',this.huntBest.team.some(n=>n>=5000)],
       ['Tour de force','Pak alle 36 sterren van de Tour.',this.tourStars===tour.length*3],
     ];
   }
