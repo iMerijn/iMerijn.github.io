@@ -304,15 +304,25 @@ export function runner(scene, tobi = false) {
   return { root, body, arms, legs, bat, eyes, features, head, tobi }
 }
 
-export function animate(actor, { time, phase, idle, air, duck, stagger, lean, caught = 0, side = 1 }) {
+export function animate(
+  actor,
+  { time, phase, idle, air, duck, stagger, lean, caught = 0, side = 1, rising = 0, skim = 0 },
+) {
   const { body, arms, legs, bat, head, eyes, tobi } = actor
   const breath = Math.sin(time * 2.7)
-  const swing = idle ? 0.12 : air ? 0.88 : Math.sin(phase)
-  const height = idle ? 0.945 + breath * 0.017 : duck ? 0.401 : 0.948 + Math.abs(swing) * 0.098
+  const swing = idle ? 0.12 : air ? 0.81 + 0.22 * rising : Math.sin(phase)
+  const height = idle ? 0.945 + breath * 0.017 : duck ? 0.411 : 0.898 + swing * swing * 0.139
   body.position.y = height
-  body.rotation.x = duck ? 1.268 : idle ? -0.037 : air ? -0.084 : 0.143 + stagger * 0.32
+  body.rotation.x = duck
+    ? 1.237 + 0.115 * skim
+    : idle
+      ? -0.037
+      : air
+        ? -0.051 - rising * 0.158
+        : 0.197 + stagger * 0.32
   body.rotation.y = idle ? breath * 0.041 : -swing * 0.147
-  body.rotation.z = lean + (idle ? 0.028 : stagger * 0.121)
+  body.rotation.z = lean + (idle ? 0.028 : duck ? -0.24 * skim : stagger * 0.121)
+  body.position.z = duck ? -0.43 * skim : 0
   if (head) {
     head.rotation.x = idle ? -0.09 : -0.154
     head.rotation.y = idle ? 0.094 + breath * 0.056 : 0
@@ -321,10 +331,17 @@ export function animate(actor, { time, phase, idle, air, duck, stagger, lean, ca
   if (eyes) eyes.scale.y = 1 - 0.9 * Math.pow(Math.max(0, Math.cos(time * 1.77 - 3)), 215)
   for (const { thigh, shin, s } of legs) {
     thigh.position.y = height
+    thigh.position.z = body.position.z
     thigh.rotation.z = idle ? s * 0.093 : s * 0.046 + lean * 0.42
     const bend = Math.max(0, s * Math.cos(phase))
-    thigh.rotation.x = idle ? s * 0.135 : duck ? 1.055 : air ? s * 0.916 - 0.41 : s * swing * 0.85 - 0.262
-    shin.rotation.x = idle ? 0.046 : duck ? 0.307 : air ? 1.05 : 0.33 + 0.92 * bend
+    thigh.rotation.x = idle
+      ? s * 0.135
+      : duck
+        ? 1.12 + s * 0.12
+        : air
+          ? s * (0.79 + 0.29 * rising) - 0.49
+          : s * swing * 0.94 - 0.282
+    shin.rotation.x = idle ? 0.046 : duck ? 0.251 : air ? 1.062 + rising * 0.283 : 0.29 + 1.14 * bend
   }
   for (const { arm, lower, s } of arms) {
     arm.rotation.x = idle
@@ -332,7 +349,7 @@ export function animate(actor, { time, phase, idle, air, duck, stagger, lean, ca
       : duck
         ? 0.208
         : air
-          ? -s * 0.91
+          ? -s * (0.89 + rising * 0.28)
           : -s * swing * 0.906 + 0.42
     arm.rotation.z = idle
       ? s * (tobi ? 0.366 : 0.132 + breath * 0.023)

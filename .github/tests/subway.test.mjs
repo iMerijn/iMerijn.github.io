@@ -1,127 +1,284 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { newRun, move, step, charge, chaseTime, startSpeed, maxSpeed } from '../../subway/run.js'
+import { newRun, move, step, charge, chaseProgress, chaseTime, magnetTime } from '../../subway/run.js'
+import { ahead, groundAt, maxSpeed, startSpeed, ramp } from '../../subway/course.js'
 
 function advance(run, distance, events = []) {
   while (run.distance < distance && !run.crash) step(run, 1 / 90, (event) => events.push(event))
   return events
 }
 
-test('Bij de eerste botsing loopt Tobi in, bij de tweede pakt hij de speler', () => {
+function laneWith(...items) {
   const run = newRun()
-  assert.equal(run.speed, 16)
-  advance(run, 37)
-  const initialGap = run.gap
-  assert.deepEqual(advance(run, 39), ['stumble'])
+  run.items = items.map(([kind, at, lane = 0]) => ({ kind, lane, at, y: 0 }))
+  run.next = 1000
+  run.decks = []
+  return run
+}
+
+test('Tobi blijft weg tot de eerste kleine misser en pakt de speler na de tweede', () => {
+  const run = newRun()
+  assert.equal(run.speed, startSpeed)
+  advance(run, 33)
+  assert.equal(run.pressure, 0)
+  assert.equal(chaseProgress(run), 0)
+  assert.deepEqual(advance(run, 35), ['stumble'])
   assert.ok(run.pressure > chaseTime - 0.1 && run.speed < startSpeed)
-  advance(run, 50)
-  assert.ok(run.gap < initialGap - 1)
+  advance(run, 37)
+  assert.ok(chaseProgress(run) > 0 && chaseProgress(run) < 1)
+  advance(run, 45)
+  assert.equal(chaseProgress(run), 1)
   const events = advance(run, 80)
   assert.equal(run.crash, 'gate')
-  assert.equal(Math.floor(run.distance), 68)
-  assert.equal(run.coins, 15)
+  assert.equal(chaseProgress(run), 1)
+  assert.equal(Math.floor(run.distance), 60)
   assert.equal(events.at(-1), 'crash')
-  const snapshot = structuredClone(run)
+  const snapshot = JSON.stringify(run)
   assert.equal(move(run, 'left'), false)
   step(run, 0.01, () => assert.fail())
-  assert.deepEqual(run, snapshot)
+  assert.equal(JSON.stringify(run), snapshot)
+  assert.equal(chaseProgress(newRun()), 0)
 })
 
-test('Introductie is speelbaar met één sprong, één glijbeweging en één baanwissel', () => {
+test('De hoge route beloont springen, glijden en sturen met een magneet en een trampolinesprong', () => {
   const run = newRun()
-  advance(run, 27)
+  advance(run, 29)
   assert.ok(move(run, 'up'))
   assert.ok(!move(run, 'up'))
-  advance(run, 57)
+  advance(run, 55)
   move(run, 'down')
-  advance(run, 75)
+  advance(run, 70)
   move(run, 'left')
   assert.ok(!move(run, 'left'))
-  advance(run, 76)
+  advance(run, 71)
   assert.ok(run.tobiX < 0 && run.tobiX > run.x)
-  const events = advance(run, 136)
+  advance(run, 82)
+  assert.ok(run.floor > 1 && run.floor < ramp.rise)
+  assert.equal(run.floor, run.height)
+  const events = advance(run, 93)
+  assert.equal(run.height, ramp.rise)
+  assert.equal(run.pressure, 0)
+  assert.equal(run.streak, 2)
+  assert.ok(run.magnet > magnetTime - 0.25)
+  advance(run, 128, events)
   assert.equal(run.crash, null)
-  assert.equal(run.pressure, 0)
   assert.equal(run.x, -1)
-  assert.ok(run.tobiX < -0.99)
-  assert.equal(run.coins, charge)
-  assert.ok(run.shield && run.boost && run.height > 3)
-  assert.ok(events.includes('shield') && events.includes('bounce'))
-  advance(run, 151)
-  assert.ok(run.coins > charge)
+  assert.ok(run.boost && run.height > 6)
+  assert.ok(events.includes('magnet') && events.includes('bounce'))
+  const skip = { ...run, items: structuredClone(run.items) }
+  assert.ok(move(run, 'right'))
+  advance(run, 145, events)
+  const skipped = advance(skip, 145)
+  assert.ok(!skipped.includes('hoop'))
+  assert.equal(skip.pressure, 0)
+  assert.equal(skip.crash, null)
+  assert.ok(events.includes('hoop') && events.includes('land'))
+  assert.equal(run.floor, 0)
   assert.equal(run.pressure, 0)
+  assert.equal(run.coins, skip.coins + 10)
+  assert.ok(run.coins >= charge && run.shield)
 })
 
-test('Het schild vangt een botsing op zonder Tobi dichterbij te laten komen', () => {
+test('De benedenroute is bereikbaar zonder door de steiger te lopen', () => {
+  const run = newRun()
+  move(run, 'right')
+  advance(run, 41)
+  move(run, 'left')
+  advance(run, 56)
+  move(run, 'down')
+  advance(run, 68)
+  move(run, 'right')
+  advance(run, 81)
+  move(run, 'up')
+  advance(run, 95)
+  move(run, 'left')
+  advance(run, 101)
+  assert.equal(move(run, 'left'), false)
+  assert.equal(groundAt(run, -1, 101), ramp.rise)
+  advance(run, 104)
+  move(run, 'down')
+  advance(run, 144)
+  assert.equal(run.pressure, 0)
+  assert.equal(run.crash, null)
+  assert.equal(run.height, 0)
+  assert.equal(run.magnet, 0)
+})
+
+test('Een frontale botsing met dozen of een bus beëindigt de run direct, ook tijdens een achtervolging', () => {
+  for (const kind of ['boxes', 'van']) {
+    for (const shield of [true, false]) {
+      for (const pressure of [0, 3]) {
+        const run = laneWith([kind, 6])
+        run.shield = shield
+        run.pressure = pressure
+        move(run, 'up')
+        assert.deepEqual(advance(run, 12), ['crash'])
+        assert.equal(run.crash, kind)
+        assert.equal(run.pressure, 0)
+        assert.equal(chaseProgress(run), 0)
+      }
+    }
+  }
+})
+
+test('Bal en bus naderen de speler en kruisen de baan op de geplande afstand', () => {
+  const run = laneWith(['ball', 20], ['van', 20, 1])
+  for (const item of run.items) {
+    assert.ok(ahead(item, 0) > 20)
+    assert.equal(ahead(item, 20), 0)
+    assert.ok(ahead(item, 21) < -1)
+  }
+  assert.ok(advance(run, 21).includes('stumble'))
+  assert.ok(run.pressure > 0)
+})
+
+test('Het schild vangt één lichte botsing op zonder achtervolging', () => {
   const run = newRun()
   run.shield = true
-  const events = advance(run, 70)
+  const events = advance(run, 45)
   assert.ok(events.includes('save'))
   assert.equal(run.shield, false)
+  assert.equal(chaseProgress(run), 0)
+  assert.equal(run.pressure, 0)
+  advance(run, 65, events)
   assert.equal(run.crash, null)
   assert.ok(run.pressure > 0)
   assert.equal(events.filter((x) => x === 'stumble').length, 1)
 })
 
-test('Na vijf seconden zonder nieuwe botsing ben je Tobi weer voor', () => {
-  const run = newRun()
-  advance(run, 45)
+test('Tobi verdwijnt na vijf seconden zonder tweede misser en kan daarna terugkomen', () => {
+  const run = laneWith(['hurdle', 5], ['gate', 124])
+  advance(run, 5)
   assert.ok(run.pressure > 0)
-  move(run, 'left')
-  advance(run, 127)
+  for (let n = 0; n < 432; n++) step(run, 1 / 90, () => {})
+  assert.ok(chaseProgress(run) > 0 && chaseProgress(run) < 1)
+  for (let n = 0; n < 20; n++) step(run, 1 / 90, () => {})
   assert.equal(run.pressure, 0)
+  assert.equal(chaseProgress(run), 0)
+  assert.deepEqual(advance(run, 126), ['stumble'])
   assert.equal(run.crash, null)
-  assert.ok(run.gap > 2)
 })
 
 test('Met de trampoline schud je Tobi direct af', () => {
   const run = newRun()
-  advance(run, 32)
+  advance(run, 29)
   move(run, 'up')
-  advance(run, 75)
+  advance(run, 68)
   assert.ok(run.pressure > 0)
   move(run, 'left')
-  advance(run, 127)
+  advance(run, 116)
   assert.ok(run.pressure > 0)
-  advance(run, 130)
+  advance(run, 119)
   assert.ok(run.boost)
   assert.equal(run.pressure, 0)
+  assert.equal(chaseProgress(run), 0)
   assert.equal(run.crash, null)
 })
 
-test('Een sprong helpt niet tegen een stapel dozen', () => {
-  const run = newRun()
-  move(run, 'left')
-  advance(run, 33)
+test('Omlaag breekt een sprong af en een nét te vroege sprong wordt bij de landing uitgevoerd', () => {
+  const run = laneWith(['gate', 9])
   move(run, 'up')
-  assert.ok(advance(run, 41).includes('stumble'))
+  advance(run, 5)
+  move(run, 'down')
+  advance(run, 10)
+  assert.equal(run.height, 0)
+  assert.ok(run.slide)
+  assert.equal(run.streak, 1)
+  move(run, 'up')
+  assert.equal(run.slide, 0)
+  advance(run, 20)
+  assert.equal(move(run, 'up'), false)
+  assert.ok(run.buffer > 0)
+  const events = advance(run, 23)
+  assert.deepEqual(events, ['land', 'up'])
+  assert.ok(run.velocity > 0 && run.air)
 })
 
-test('Een speler kan ook op topsnelheid alle rijen 10 km lang zonder botsingen passeren', (t) => {
-  let seed = 374
-  t.mock.method(Math, 'random', () => (seed = (seed * 16807) % 2147483647) / 2147483647)
-  const run = newRun()
-  let last = 0,
-    count = 0
-  while (run.distance < 10000) {
-    const next = run.items.find((item) => item.kind !== 'coin' && item.at > last)
-    assert.ok(next)
-    if (next.at - run.distance < 14) {
-      const row = run.items.filter((item) => item.at === next.at && item.kind !== 'bounce')
-      const lane = [0, -1, 1].find((x) => row.every((item) => item.lane !== x))
-      assert.notEqual(lane, undefined)
-      while (lane !== run.lane) assert.ok(move(run, lane < run.lane ? 'left' : 'right'))
-      last = next.at
-      count++
-    }
-    step(run, 1 / 90, (event) => assert.ok(['coin', 'shield', 'bounce'].includes(event), event))
-    assert.ok(run.items.length < 55)
-    assert.equal(run.crash, null)
+test('Drie stunts verdubbelen munten tot een misser, de magneet trekt ook uit andere banen', () => {
+  const run = laneWith(
+    ['hurdle', 8],
+    ['gate', 28],
+    ['ball', 48],
+    ['coin', 51],
+    ['magnet', 52],
+    ['coin', 55, -1],
+    ['gate', 68],
+    ['coin', 72, 1],
+  )
+  for (const [at, direction] of [
+    [2, 'up'],
+    [22, 'down'],
+    [42, 'up'],
+  ]) {
+    advance(run, at)
+    move(run, direction)
   }
-  assert.ok(count > 340)
-  assert.equal(run.speed, maxSpeed)
-  assert.equal(maxSpeed, 30)
+  advance(run, 57)
+  assert.equal(run.streak, 3)
+  assert.equal(run.coins, 4)
+  advance(run, 76)
+  assert.equal(run.longest, 3)
+  assert.equal(run.streak, 0)
+  assert.equal(run.coins, 5)
+  assert.ok(run.pressure)
+  advance(run, 182)
+  assert.equal(run.magnet, 0)
+})
+
+test('De geoefende speler krijgt verschillende openingsacties en gespiegelde schansen', () => {
+  const variants = [0.1, 0.51, 0.88].map((n) => newRun(() => n, true))
+  assert.equal(new Set(variants.map((r) => r.decks[0].lane)).size, 2)
+  assert.equal(new Set(variants.map((r) => r.items.find((i) => i.lane === 0 && i.at === 35).kind)).size, 3)
+})
+
+test('Volg het muntspoor op topsnelheid met echte stuur-, spring- en glijacties', () => {
+  for (let seed = 1; seed <= 8; seed++) {
+    let state = seed
+    const run = newRun(
+      () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296,
+      seed % 2 === 0,
+    )
+    const done = new Set()
+    let changes = 0,
+      stunts = 0
+    const clean = (event) => {
+      assert.ok(
+        !['crash', 'save', 'stumble'].includes(event),
+        event + ' op ' + Math.round(run.distance) + ' m, route ' + seed,
+      )
+      if (event === 'trick') stunts++
+    }
+    while (run.distance < 10000 && !run.crash) {
+      let next
+      for (const item of run.items) {
+        if (item.kind === 'coin' && item.at > run.distance + 1.6 && (!next || item.at < next.at)) next = item
+      }
+      if (next && next.lane !== run.lane && next.at < run.distance + run.speed * 0.315) {
+        assert.ok(move(run, next.lane > run.lane ? 'right' : 'left'))
+        changes++
+      }
+      const obstacle = run.items.find(
+        (item) =>
+          item.lane === run.lane &&
+          !item.passed &&
+          item.at > run.distance &&
+          item.at - run.distance <= run.speed * 0.306 + 0.52 &&
+          ['ball', 'hurdle', 'gate'].includes(item.kind),
+      )
+      if (obstacle && !done.has(obstacle)) {
+        done.add(obstacle)
+        assert.ok(move(run, obstacle.kind === 'gate' ? 'down' : 'up'))
+      }
+      for (let i = 0; i < 3; i++) step(run, 1 / 90, clean)
+      assert.ok(run.items.length < 85 && run.decks.length <= 2)
+      assert.equal(run.pressure, 0)
+      assert.equal(chaseProgress(run), 0)
+    }
+    assert.ok(changes > 180 && stunts > 140)
+    assert.equal(run.crash, null)
+    assert.equal(run.speed, maxSpeed)
+  }
 })
 
 test('De pagina laadt het lokale beeldmerk en alle spelmodules met de Pages-versie', () => {
@@ -130,7 +287,7 @@ test('De pagina laadt het lokale beeldmerk en alle spelmodules met de Pages-vers
   assert.match(html, /id="brand" src="\.\/exit-toys\.svg\?v=dev"/)
   assert.match(read('exit-toys.svg'), /#638C1C/i)
   const { imports } = JSON.parse(html.match(/<script type="importmap">([\s\S]+?)<\/script>/)[1])
-  for (const name of ['game.js', 'run.js', 'park.js', 'actors.js', 'models.js', 'scenery.js']) {
+  for (const name of ['game.js', ...Object.keys(imports)]) {
     for (const [, path] of read(name).matchAll(/from ['"](\.\/[^'"]+)['"]/g)) {
       if (!path.includes('vendor/')) assert.equal(imports[path], path + '?v=dev')
     }

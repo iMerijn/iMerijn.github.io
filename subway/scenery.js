@@ -1,4 +1,7 @@
+import { PlaneGeometry } from './vendor/three-180.js'
 import { group, box, ball, tube, ring, bake, texture, decal, badge } from './models.js'
+
+import { arch, surface, poolside, stadium, zoneAt } from './zones.js'
 
 const lime = 0x9eca28,
   blue = 0x008fb9,
@@ -125,20 +128,22 @@ function turf(c, w, h) {
   }
 }
 
-function section(index, ground, distant = false) {
+function section(index, ground, zone) {
   const g = group()
   box(g, 0x88c638, 0, -0.139, -12, 64, 0.21, 24.01)
+  if (zone === 1) poolside(g, index)
+  if (zone === 2) stadium(g, index)
   for (const s of [-1, 1]) {
     const n = (index + (s > 0 ? 1 : 0)) % 3
     for (let i = 0; i < 8; i++) {
+      tree(g, (11 + (i % 3) * 3 + (zone === 1 ? 3 : 0)) * s, -i * 3, 1 + ((i + index) % 4) * 0.35)
+      if (zone) continue
       box(g, i % 2 ? white : 0x72a329, 5.74 * s, 0.107, -1.5 - 3 * i, 0.33, 0.255, 3)
-      if (distant && i % 2) continue
-      tree(g, (11 + (i % 3) * 3) * s, -i * 3, 1 + ((i + index) % 4) * 0.35)
       ball(g, i % 2 ? 0x67bd28 : 0x3bbb4c, 7.27 * s, 0.485, -i * 3, 0.94, 0.748, 1.3, true)
     }
+    if (zone) continue
     tree(g, 7.5 * s, -12, 1.28)
     tree(g, 8 * s, -1, 1.05)
-    if (distant) continue
     attraction(g, s, -6, n)
     attraction(g, s, -17, index === 2 ? 3 : (n + 1) % 3)
     for (let j = 0; j < 2; j++) {
@@ -183,15 +188,16 @@ function section(index, ground, distant = false) {
   }
   bake(g)
   const track = decal(g, ground, 0, 0, -12, 24, 24.01)
+  track.geometry = new PlaneGeometry(1, 1, 1, 16)
   track.rotation.x = -Math.PI / 2
-  if (distant) return g
+  if (zone === 1) return g
   for (const s of [-1, 1]) {
     for (let j = 0; j < 2; j++) {
-      if (j === 0 && index !== 0) continue
+      if (!zone && j === 0 && index !== 0) continue
       const board = decal(g, sign, 5.968 * s, 0.77, -4.44 - 12 * j, 4.86, 1.171)
       board.rotation.y = (-s * Math.PI) / 2
     }
-    if (index === 1) continue
+    if (zone || index === 1) continue
     const flag = group(g, 6.12 * s, 4.79, -9)
     flag.rotation.y = -s * 0.49
     badge(flag, -0.88 * s, 0.348, 0.039, 1.584)
@@ -213,21 +219,59 @@ export function createScenery(scene) {
     c.fillText('GO PLAY!', 377, 175, 636)
   })
   sign.anisotropy = 4
-  const base = [0, 1, 2].map((i) => section(i, ground))
-  const far = section(0, ground, true)
-  const tiles = [...base, ...base.map((t) => t.clone())].map((near) => {
-    const pair = group()
-    pair.add(near, far.clone())
-    return pair
+  const boards = [0, 1, 2].map(arch)
+  scene.add(...boards)
+  const tiles = [ground, surface(1), surface(2)].map((map, zone) =>
+    Array.from({ length: zone ? 2 : 3 }, (_, i) => section(i, map, zone)),
+  )
+  const slots = Array.from({ length: 6 }, () => {
+    const root = group(scene)
+    // De vakken delen geometrie en texturen. Alleen het huidige thema is zichtbaar.
+    const options = tiles.map((list) =>
+      list.map((model) => {
+        const copy = model.clone()
+        copy.visible = false
+        root.add(copy)
+        return copy
+      }),
+    )
+    return { root, options, active: null }
   })
-  for (const t of tiles) scene.add(t)
-  return (dist, zGame) => {
-    tiles.forEach((g, i) => {
-      g.position.z = 36 - ((31 + i * 24 - (dist % 144) + 144) % 144)
-      g.visible = g.position.z > -75 && g.position.z < zGame + 21
-      const detailed = g.position.z > -48
-      g.children[0].visible = detailed
-      g.children[1].visible = !detailed
-    })
+  return (dist, zGame, items) => {
+    const start = Math.floor((dist + 5 - zGame) / 24)
+    for (const board of boards) board.visible = false
+    for (let i = 0; i < slots.length; i++) {
+      const n = start + i
+      const slot = slots[i]
+      const z = dist + 5 - 24 * n
+      const zone = zoneAt(n)
+      const list = slot.options[zone]
+      const active = list[(n + list.length) % list.length]
+      if (active !== slot.active) {
+        if (slot.active) slot.active.visible = false
+        active.visible = true
+        slot.active = active
+      }
+      slot.root.position.z = z
+      slot.root.visible = z > -79
+      if (n % 6 === 3 && z > -76 && z < zGame) {
+        const board = boards[zone]
+        board.visible = true
+        // Een hogere, vaste doorgang bij een springplank. Kies de hoogte
+        // bij het inrijden van dit vak zodat de poort niet meebeweegt.
+        const position = 24 * n - 5
+        if (board.userData.at !== position || dist < 1) {
+          board.userData.at = position
+          const airborne = items.some(
+            (item) => item.kind === 'bounce' && position - item.at >= -4 && position - item.at < 43,
+          )
+          const raised = items.some((item) => item.y > 2 && Math.abs(position - item.at) < 20)
+          const extra = airborne ? 5.2 : raised ? 2.6 : 0
+          board.children[0].scale.y = 1 + extra / 6.5
+          board.children[1].position.y = extra
+        }
+        board.position.z = z
+      }
+    }
   }
 }

@@ -79,9 +79,11 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
 
 ## 🏃 [EXIT Park Run](https://doetdednssechetnogwel.nl/subway/)
 
-Sprint met Tung door het EXIT Toys-park en blijf Tobi voor. Je begint op 16 m/s en versnelt tot 30 m/s. Bij een botsing komt Tobi dichterbij. Raak je binnen vijf seconden weer een obstakel, dan heeft hij je te pakken.
+Ren met Tung door het speelpark, het waterpark en het stadion van EXIT Toys. Het tempo loopt op van 18 naar 33 m/s. Volg het muntspoor, spring over hordes en rollende ballen en glijd onder de blauwe doelen. Een frontale botsing met een stapel dozen of een EXIT-bus beëindigt de run meteen.
 
-Wissel van baan om dozen te ontwijken, spring over de rood-witte hordes en glijd onder de blauwe doelen door. De groene trampolines lanceren je, trekken munten naar je toe en schudden Tobi af. Met 25 munten krijg je een schild dat één botsing opvangt.
+- **Tobi** verschijnt bij een kleine misser. Blijf vijf seconden foutloos of spring op een trampoline om hem af te schudden. Maak je in die tijd nog een onbeschermde misser, dan pakt hij je.
+- **De hoge route** begint met een schans. Pak de magneet voor zes seconden extra bereik en stuur na de trampolinesprong door de gouden ring voor tien bonusmunten.
+- **Drie stunts** op rij verdubbelen de waarde van de gewone munten tot je volgende fout. Met veertig munten verdien je een Tobi-schild dat één kleine misser opvangt.
 
 Veeg op je telefoon of gebruik de pijltjes of WASD. Met spatie spring je, met P pauzeer je en met M zet je het geluid aan of uit. Je verste afstand blijft op dit apparaat bewaard.
 

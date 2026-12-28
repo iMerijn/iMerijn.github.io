@@ -1,113 +1,119 @@
-// Posities langs de baan zijn in meters. De simulatie kent geen schermcoördinaten.
+import {
+  ahead,
+  buildCourse,
+  groundAt,
+  gravity,
+  jumpSpeed,
+  launchSpeed,
+  ramp,
+  speedAt,
+  startSpeed,
+} from './course.js'
+
 export const laneWidth = 2.85
-export const charge = 25
+export const charge = 40
+export const magnetTime = 6
 export const chaseTime = 5
-export const startSpeed = 16
-export const maxSpeed = 30
 export const advice = {
   gate: 'Glijd onder het blauwe doel door.',
   hurdle: 'Spring over de rood-witte horde.',
-  boxes: 'Wissel van baan om de dozen te ontwijken.',
-}
-const pick = (list) => list[Math.floor(Math.random() * list.length)]
-const lanes = [-1, 0, 1]
-const intro = [
-  { route: 0, free: 1, action: 'hurdle' },
-  { route: 0, free: -1, action: 'gate' },
-  { route: -1, free: -1, action: 'free' },
-  { route: -1, free: -1, action: 'bounce' },
-]
-const speedAt = (d) => Math.min(maxSpeed, startSpeed + d / 66)
-
-function nextRow(run) {
-  const d = run.next
-  const i = run.row++
-  const place = (kind, lane, at = d) => run.items.push({ kind, lane, at })
-  // Volg de muntjes met hoogstens één baanwissel. Er is ook altijd een
-  // doorgang zonder springen of glijden, eventueel twee banen verderop.
-  let row = intro[i]
-  if (!row) {
-    const route = pick(lanes.filter((lane) => Math.abs(lane - run.path) <= 1))
-    row = {
-      route,
-      free: pick(lanes.filter((lane) => lane !== route)),
-      action: i % 7 === 3 ? 'bounce' : pick(['gate', 'hurdle', 'free', 'free']),
-    }
-  }
-  for (const lane of lanes) {
-    if (lane === row.route) {
-      if (row.action !== 'free') place(row.action, lane)
-    } else if (lane !== row.free || row.action === 'free') {
-      place(intro[i] ? 'boxes' : pick(['boxes', 'boxes', 'hurdle', 'gate']), lane)
-    }
-  }
-  for (let j = 0; j < 5; j++) place('coin', row.route, d - 15 + j * 2.45)
-  run.path = row.route
-  // Minimaal 0,9 s tussen twee rijen, ook op topsnelheid.
-  run.next += intro[i] ? 30 : Math.max(22, speedAt(d + 32) * 0.9) + Math.random() * 4
+  boxes: 'Ontwijk de stapel dozen door van baan te wisselen.',
+  van: 'Wissel van baan om de EXIT-bus te ontwijken.',
+  ball: 'Spring over de rollende bal.',
 }
 
-export function newRun() {
+// Bij een misstap komt Tobi van onder uit beeld aangelopen.
+// In de laatste halve seconde van de achtervolging valt hij weer terug.
+export function chaseProgress({ pressure }) {
+  return Math.min(1, (chaseTime - pressure) / 0.44, pressure / 0.5)
+}
+
+export function newRun(random = Math.random, veteran = false) {
   const run = {
     distance: 0,
     lane: 0,
     x: 0,
     speed: startSpeed,
-    air: 0,
+    air: false,
     slide: 0,
     boost: false,
     height: 0,
+    floor: 0,
+    velocity: 0,
+    buffer: 0,
+    landing: 0,
     coins: 0,
     shield: false,
     energy: 0,
     grace: 0,
+    magnet: 0,
+    streak: 0,
+    longest: 0,
     items: [],
+    decks: [],
     row: 0,
-    next: 39,
+    next: 0,
     path: 0,
+    repeat: false,
+    sequence: [],
+    pattern: null,
+    random,
+    veteran,
     crash: null,
     pressure: 0,
     stumble: 0,
     tobiX: 0,
-    gap: 1.9,
+    dodge: 0,
   }
-  for (let j = 0; j < 5; j++) run.items.push({ kind: 'coin', lane: 0, at: 6 + j * 2.7 })
-  while (run.next < 100) nextRow(run)
+  buildCourse(run)
   return run
 }
 
 function launch(run, boost) {
-  run.slide = 0
+  run.slide = run.buffer = run.landing = 0
   run.boost = boost
-  run.air = boost ? 1.52 : 0.8
+  run.air = true
+  run.velocity = boost ? launchSpeed : jumpSpeed
 }
 
 export function move(run, direction) {
   if (run.crash) return false
-  if (direction === 'up' && !run.air) {
+  if (direction === 'up') {
+    if (run.air) {
+      if (run.velocity < 0) run.buffer = 0.13
+      return false
+    }
     launch(run, false)
     return true
   }
-  if (direction === 'down' && !run.boost) {
-    run.air = run.height = 0
-    run.slide = 0.76
+  if (direction === 'down') {
+    run.buffer = 0
+    if (run.air) run.velocity = -33
+    run.slide = 0.63
     return true
   }
   if (direction === 'left' || direction === 'right') {
     const target = run.lane + (direction === 'left' ? -1 : 1)
-    if (Math.abs(target) <= 1) {
-      run.lane = target
-      return true
-    }
+    if (Math.abs(target) > 1) return false
+    // Je kunt van een steiger afspringen, maar niet door de zijkant heen lopen.
+    if (groundAt(run, target, run.distance + run.speed * 0.065) > run.height + 0.42) return false
+    run.lane = target
+    return true
   }
   return false
 }
 
-function collide(run, item, emit) {
+function impact(run, item, emit) {
   item.taken = true
-  if (run.shield) {
+  run.streak = 0
+  // Een frontale botsing stopt de run. Alleen kleine missers starten de achtervolging.
+  if (item.kind === 'boxes' || item.kind === 'van') {
+    run.crash = item.kind
+    run.pressure = 0
+    emit('crash')
+  } else if (run.shield) {
     run.shield = false
-    run.grace = 0.55
+    run.grace = 0.45
     emit('save')
   } else if (run.pressure > 0) {
     run.crash = item.kind
@@ -115,61 +121,128 @@ function collide(run, item, emit) {
   } else {
     run.pressure = chaseTime
     run.stumble = 0.38
-    run.air = run.height = run.slide = 0
+    run.air = run.boost = false
+    run.height = run.floor
+    run.slide = run.velocity = run.buffer = 0
     emit('stumble')
   }
+}
+
+function physics(run, dt, emit) {
+  const previous = run.x
+  const dx = run.lane - previous
+  run.x += Math.sign(dx) * Math.min(Math.abs(dx), dt * 8.3)
+  run.tobiX += (run.x - run.tobiX) * Math.min(1, dt * 6.2)
+  const lane = Math.round(run.x)
+  run.floor = groundAt(run, lane, run.distance)
+  if (lane !== Math.round(previous) && run.floor > run.height + 0.54) {
+    run.lane = Math.round(previous)
+    run.x = previous
+    run.floor = groundAt(run, run.lane, run.distance)
+  }
+  if (!run.air && run.height > run.floor + 0.05) run.air = true
+  if (run.air) {
+    run.height += run.velocity * dt - gravity * dt * dt * 0.5
+    run.velocity -= gravity * dt
+    if (run.height <= run.floor && run.velocity <= 0) {
+      run.air = false
+      run.landing = run.boost ? 0.22 : 0.12
+      run.boost = false
+      run.velocity = 0
+      run.height = run.floor
+      emit('land')
+      if (run.buffer > 0) {
+        launch(run, false)
+        emit('up')
+      }
+    }
+  }
+  if (!run.air) run.height = run.floor
+}
+
+function collect(run, item, emit) {
+  item.taken = true
+  const count = item.kind === 'hoop' ? 10 : run.streak >= 3 ? 2 : 1
+  run.coins += count
+  if (!run.shield && (run.energy += count) >= charge) {
+    run.shield = true
+    run.energy = 0
+    emit('shield')
+  } else if (item.kind === 'coin') emit('coin')
+}
+
+function trick(run, emit) {
+  run.streak++
+  run.longest = Math.max(run.longest, run.streak)
+  emit('trick')
 }
 
 export function step(run, dt, emit) {
   if (run.crash) return
   run.speed = speedAt(run.distance) * (1 - run.stumble * 0.8)
   run.distance += dt * run.speed
-  run.x += Math.sign(run.lane - run.x) * Math.min(Math.abs(run.lane - run.x), dt * 8.6)
-  run.tobiX += (run.x - run.tobiX) * Math.min(1, dt * 6.2)
-  const targetGap = run.pressure > 0 ? 1.62 : 3.38
-  run.gap += (targetGap - run.gap) * Math.min(1, dt * (run.pressure ? 6 : 2.1))
-  for (const key of ['slide', 'air', 'grace', 'pressure', 'stumble']) run[key] = Math.max(0, run[key] - dt)
-  if (!run.air) run.boost = false
-  const t = run.air / (run.boost ? 1.52 : 0.8)
-  run.height = 4 * t * (1 - t) * (run.boost ? 4.8 : 1.9)
-  while (run.next < run.distance + 92) nextRow(run)
+  for (const key of ['slide', 'grace', 'pressure', 'stumble', 'buffer', 'landing', 'magnet', 'dodge'])
+    run[key] = Math.max(0, run[key] - dt)
+  physics(run, dt, emit)
+  buildCourse(run)
   for (const item of run.items) {
-    const ahead = item.at - run.distance
-    if (ahead > 0.55 || item.passed) continue
-    const near = Math.abs(run.x - item.lane) < 0.55
+    if (item.passed) continue
+    const d = ahead(item, run.distance)
+    const lateral = Math.abs(run.x - item.lane)
     if (item.kind === 'coin') {
-      if (near || run.boost) {
-        item.taken = true
-        run.coins++
-        if (!run.shield && ++run.energy === charge) {
-          run.shield = true
-          run.energy = 0
-          emit('shield')
-        } else emit('coin')
-      }
-      if (ahead < -0.4) item.passed = true
+      if (d > 11) continue
+      if (run.magnet || run.boost) item.pulled = true
+      if (d <= 0.58 && (item.pulled || (lateral < 0.53 && Math.abs(run.height - item.y) < 1.48)))
+        collect(run, item, emit)
+      if (d < -0.5) item.passed = true
       continue
     }
+    if (d > 0.52) continue
     item.passed = true
-    if (!near) continue
+    if (item.kind === 'van' && lateral >= 0.49) emit('pass')
+    if (lateral >= 0.49) {
+      if (item.kind === 'van' && lateral < 0.88) {
+        run.dodge = 0.32
+        trick(run, emit)
+      }
+      continue
+    }
+    const above = run.height - item.y
     if (item.kind === 'bounce') {
-      if (run.height < 0.8) {
+      if (Math.abs(above) < 0.85) {
         launch(run, true)
         run.pressure = 0
         emit('bounce')
       }
       continue
     }
-    if (
-      run.grace ||
-      run.stumble ||
-      run.boost ||
-      (item.kind === 'hurdle' && run.height > 0.68) ||
-      (item.kind === 'gate' && run.slide)
-    )
+    if (item.kind === 'hoop') {
+      if (run.boost && Math.abs(above) < 1.02) {
+        collect(run, item, emit)
+        emit('hoop')
+      }
       continue
-    collide(run, item, emit)
+    }
+    if (item.kind === 'magnet') {
+      if (Math.abs(above) < 2.3) {
+        item.taken = true
+        run.magnet = magnetTime
+        emit('magnet')
+      }
+      continue
+    }
+    if (above < -0.5) continue
+    if (run.boost || above > 2.42) continue
+    if (
+      (item.kind === 'hurdle' && above > 0.68) ||
+      (item.kind === 'ball' && above > 1.02) ||
+      (item.kind === 'gate' && run.slide && above < 0.28)
+    ) {
+      trick(run, emit)
+    } else if (item.kind === 'boxes' || item.kind === 'van' || (!run.grace && !run.stumble))
+      impact(run, item, emit)
     if (run.crash) break
   }
-  run.items = run.items.filter((item) => !item.taken && item.at > run.distance - 9)
+  run.items = run.items.filter((item) => !item.taken && item.at > run.distance - 10)
+  run.decks = run.decks.filter((deck) => deck.at + ramp.length > run.distance - 13)
 }

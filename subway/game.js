@@ -4,7 +4,8 @@ import { createPark } from './park.js'
 const el = (id) => document.getElementById(id)
 const canvas = el('park'),
   panel = el('panel')
-let finish = 0
+let finish = 0,
+  recordPassed = false
 let mode = 'menu',
   run = newRun(),
   park,
@@ -32,7 +33,11 @@ function effect(name) {
   if (!sound || !audio) return
   const [a, b, duration] =
     {
-      coin: [935, 1590, 0.093],
+      coin: [935 + (run.coins % 4) * 27, 1590 + (run.coins % 4) * 47, 0.071],
+      hoop: [540, 2240, 0.21],
+      land: [103, 44, 0.095],
+      magnet: [278, 1170, 0.19],
+      record: [410, 1320, 0.26],
       up: [254, 668, 0.169],
       down: [293, 65, 0.14],
       crash: [190, 36, 0.42],
@@ -56,6 +61,30 @@ function effect(name) {
   osc.start(now)
   osc.stop(now + duration)
 }
+// Korte ruispuls voor het glijden, een passerend busje en een harde landing.
+let noise
+function whoosh(duration, volume) {
+  if (!sound || !audio) return
+  if (!noise) {
+    noise = audio.createBuffer(1, audio.sampleRate, audio.sampleRate)
+    const data = noise.getChannelData(0)
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1
+  }
+  const now = audio.currentTime
+  const filter = audio.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(1600, now)
+  filter.frequency.exponentialRampToValueAtTime(140, now + duration)
+  const gain = audio.createGain()
+  gain.gain.setValueAtTime(0.0001, now)
+  gain.gain.exponentialRampToValueAtTime(volume, now + duration * 0.19)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration)
+  const source = audio.createBufferSource()
+  source.buffer = noise
+  source.connect(filter).connect(gain).connect(audio.destination)
+  source.start(now)
+  source.stop(now + duration)
+}
 function robotCall() {
   if (!sound || !audio) return
   const t = audio.currentTime
@@ -78,11 +107,30 @@ function message(text, duration = 1.38) {
 }
 let lastMeters = -1,
   lastCoins = -1,
-  lastShield = false
+  lastShield = false,
+  lastStreak = -1,
+  lastMagnet = -1
 function hud() {
   const danger = !!run.pressure && !run.crash
   if (el('danger').hidden === danger) el('danger').hidden = !danger
   if (run.pressure) el('clock').style.transform = 'scaleX(' + run.pressure / chaseTime + ')'
+  const magnet = Math.ceil(run.magnet)
+  if (lastMagnet !== magnet) {
+    lastMagnet = magnet
+    el('magnet').hidden = !magnet
+    el('timeLeft').textContent = magnet + ' s'
+  }
+  if (lastStreak !== run.streak) {
+    lastStreak = run.streak
+    el('combo').hidden = run.streak < 3
+    el('streak').textContent = run.streak + ' stunts'
+  }
+  if (!recordPassed && best > 0 && Math.floor(run.distance) > best) {
+    recordPassed = true
+    el('distance').classList.add('record')
+    park.burst(26)
+    effect('record')
+  }
   if (lastMeters !== Math.floor(run.distance)) {
     lastMeters = Math.floor(run.distance)
     el('meters').textContent = format(lastMeters)
@@ -113,24 +161,30 @@ function show(next) {
     previous = performance.now()
     return
   }
-  el('heading').textContent = { help: 'Hoe speel je?', pause: 'Pauze', over: 'Tobi heeft je!' }[mode]
+  el('heading').textContent = {
+    help: 'Hoe speel je?',
+    pause: 'Pauze',
+    over: run.pressure ? 'Tobi heeft je!' : 'Gebotst!',
+  }[mode]
   el('guide').hidden = mode === 'over'
   el('results').hidden = mode !== 'over'
   el('action').textContent = { help: 'Begrepen', pause: 'Verder', over: 'Opnieuw' }[mode]
   el('home').hidden = mode === 'help'
   if (mode === 'over') {
     const meters = Math.floor(run.distance)
-    if (meters > best) {
+    const improved = meters > best
+    if (improved) {
       best = meters
-      el('heading').textContent = 'Nieuw record!'
       el('best').textContent = format(best)
       try {
         localStorage.setItem('parkRun.best', best)
       } catch {}
     }
     el('score').textContent = format(meters)
+    const collection = run.coins + ' ' + (run.coins === 1 ? 'munt' : 'munten')
+    const streak = run.longest > 1 ? ' · ' + run.longest + ' stunts' : ''
     el('summary').textContent =
-      run.coins + ' ' + (run.coins === 1 ? 'munt' : 'munten') + ' · Record ' + format(best)
+      collection + streak + ' · ' + (improved ? 'Nieuw record!' : 'Record ' + format(best))
     el('reason').textContent = advice[run.crash]
   }
   panel.showModal()
@@ -141,7 +195,9 @@ function reset(next) {
   finish = 0
   swipe = null
   el('cue').hidden = true
-  run = newRun()
+  run = newRun(Math.random, best >= 142)
+  recordPassed = false
+  el('distance').classList.remove('record')
   startedAt = time
   hud()
   show(next)
@@ -156,19 +212,44 @@ function resume() {
 }
 function signal(kind) {
   effect(kind)
-  if (kind === 'stumble') el('cue').hidden = true
-  if (kind === 'crash') {
-    robotCall()
+  if (kind === 'stumble' || kind === 'crash') {
+    el('cue').hidden = true
+    if (run.pressure) robotCall()
+    else whoosh(0.29, 0.28)
+    if (!reduced.matches) el('impact').animate([{ opacity: 1 }, { opacity: 0 }], { duration: 380 })
+    park.burst(24)
     return
   }
-  park.burst(kind === 'coin' ? 5 : 21)
-  if (kind === 'shield') message('Schild verdiend!')
-  if (kind === 'save') message('Gered door je schild!')
-  if (kind === 'bounce') el('cue').hidden = true
+  if (kind === 'pass') return whoosh(0.31, 0.16)
+  if (kind === 'land') {
+    if (run.landing > 0.18) {
+      whoosh(0.28, 0.15)
+      park.burst(16)
+    }
+    return
+  }
+  if (kind === 'up') return
+  if (kind === 'trick' && run.streak !== 3) return
+  park.burst(kind === 'coin' ? 4 : 21)
+  if (kind === 'hoop') {
+    if (!reduced.matches)
+      el('coins').parentElement.animate(
+        [{ transform: 'scale(1.25)', color: '#ffdc11' }, { transform: 'scale(1)' }],
+        { duration: 350 },
+      )
+  }
+  if (kind === 'trick') message('Dubbele munten!', 0.73)
+  if (kind === 'save') message('Tobi-schild gebruikt', 0.71)
+  if (kind === 'bounce') {
+    whoosh(0.53, 0.12)
+    el('cue').hidden = true
+  }
 }
 function play(direction) {
   if (mode === 'play' && move(run, direction)) {
     effect(direction)
+    if (direction === 'down') whoosh(0.27, 0.093)
+    if (direction === 'left' || direction === 'right') whoosh(0.16, 0.061)
     if (el('cue').dataset.hint === direction) el('cue').hidden = true
   }
 }
@@ -259,10 +340,9 @@ canvas.onpointercancel = () => {
 }
 // Toon de actie pas als je hem direct kunt uitvoeren.
 const hints = [
-  [27, 38, '↑  Spring!', 'up', () => run.lane === 0 && !run.air],
-  [57, 68, '↓  Glijd!', 'down', () => run.lane === 0 && !run.slide],
-  [73, 94, '←  Naar de linkerbaan', 'left', () => run.lane !== -1],
-  [103, 119, 'Trampoline links', '', () => true],
+  [24, 34, '↑  Spring!', 'up', () => run.lane === 0 && !run.air],
+  [50, 60, '↓  Glijd!', 'down', () => run.lane === 0 && !run.slide],
+  [63, 76, '←  Pak de schans', 'left', () => run.lane !== -1],
 ]
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let dirty = true
@@ -283,7 +363,7 @@ function render(now) {
       step(run, slice, signal)
       left -= slice
     }
-    if (el('cue').hidden) {
+    if (!run.veteran && el('cue').hidden && !run.crash) {
       for (const [a, b, text, direction, needed] of hints) {
         if (run.distance >= a && run.distance < b && needed()) {
           message(text, (b - run.distance) / run.speed)
@@ -295,10 +375,10 @@ function render(now) {
     if (run.crash) show('caught')
   }
   if (mode === 'caught') {
-    finish = reduced.matches ? 1 : Math.min(1, finish + dt / 0.78)
+    finish = reduced.matches ? 1 : Math.min(1, finish + dt / (run.pressure ? 0.67 : 0.46))
     if (finish === 1) show('over')
   }
-  park.draw(run, menu || mode === 'help', time - startedAt, dt, finish)
+  park.draw(run, menu || mode === 'help', time - startedAt, dt, finish, best)
 }
 async function boot() {
   await Promise.all([el('brand').decode(), document.fonts.load('900 24px Outfit').catch(() => {})])

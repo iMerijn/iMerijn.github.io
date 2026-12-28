@@ -5,12 +5,12 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#26baff">
   <title>EXIT Park Run – DNSSEC</title>
-  <meta name="description" content="Blijf Tobi voor in het EXIT Toys-park. Ontwijk dozen, spring over hordes en scoor munten op de trampoline.">
+  <meta name="description" content="Ren met Tung door het speelpark, waterpark en stadion. Ontwijk de EXIT-bussen en blijf Tobi voor op de hoge route.">
   <link rel="icon" href="./exit-toys.svg?v=dev">
   <link rel="preload" href="./vendor/lilita.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../game/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css?v=dev">
-  <script type="importmap">{"imports":{"./actors.js":"./actors.js?v=dev","./scenery.js":"./scenery.js?v=dev","./run.js":"./run.js?v=dev","./park.js":"./park.js?v=dev","./models.js":"./models.js?v=dev"}}</script>
+  <script type="importmap">{"imports":{"./zones.js":"./zones.js?v=dev","./course.js":"./course.js?v=dev","./equipment.js":"./equipment.js?v=dev","./actors.js":"./actors.js?v=dev","./scenery.js":"./scenery.js?v=dev","./run.js":"./run.js?v=dev","./park.js":"./park.js?v=dev","./models.js":"./models.js?v=dev"}}</script>
   <script type="module" src="./game.js?v=dev"></script>
 </head>
 <body>
@@ -24,9 +24,16 @@
       <span id="best">0 m</span>
     </div>
     <div id="stats" hidden>
-      <div class="pill"><span id="meters">0 m</span></div>
-      <div class="pill"><span class="star">★</span><span id="coins">0</span></div>
-      <div class="power" aria-label="Schild"><div id="charge"></div></div>
+      <div class="pill" id="distance"><span id="meters">0 m</span></div>
+      <div class="pill"><span class="star" aria-label="Munten">★</span><span id="coins">0</span></div>
+      <div class="power" aria-label="Tobi-schild"><div id="charge"></div></div>
+      <div id="bonuses">
+        <span id="combo" class="bonus" hidden><span>×2</span><b id="streak"></b></span>
+        <span id="magnet" class="bonus" hidden>
+          <svg viewBox="0 0 28 28" aria-label="Magneet"><path d="M5 10v6a9 9 0 0 0 18 0v-6" fill="none" stroke="#ff5c59" stroke-width="7"/><path d="M5 3v7M23 3v7" stroke="white" stroke-width="7"/></svg>
+          <span id="timeLeft"></span>
+        </span>
+      </div>
     </div>
     <div class="spacer"></div>
     <button class="square" id="sound" aria-label="Geluid" title="Geluid (M)" aria-pressed="true">
@@ -69,17 +76,19 @@
   </main>
   <div id="danger" hidden><span>Tobi is dichtbij!</span><div id="clock"></div></div>
   <div id="cue" role="status" hidden></div>
+  <div id="impact" aria-hidden="true"></div>
   <dialog id="panel" aria-labelledby="heading">
     <h2 id="heading"></h2>
     <div id="results" hidden><b id="score"></b><div id="summary"></div><p id="reason"></p></div>
     <div id="guide" hidden>
-      <p>Blijf Tobi, de chatbot van EXIT Toys, voor! Bots je twee keer binnen vijf seconden, dan pakt hij je.</p>
-      <div class="row"><b>← →</b> Ontwijk de dozen.</div>
-      <div class="row"><b>↑</b> Spring over de horde.</div>
-      <div class="row"><b>↓</b> Glijd onder het doel door.</div>
+      <p>Volg de munten de schans op. Stuur in de lucht door de ring voor 10 extra munten.</p>
+      <div class="row"><b>← →</b> Ontwijk de dozen en bussen.</div>
+      <div class="row"><b>↑</b> Spring over hordes en ballen.</div>
+      <div class="row"><b>↓</b> Glijd of duik omlaag.</div>
       <p class="desktop">Gebruik de pijltjes of WASD. Met spatie spring je en met P pauzeer je.</p>
       <p class="mobile">Veeg in de richting van de pijlen.</p>
-      <p>Schud Tobi af op de trampoline en trek munten aan. Met 25 munten krijg je een schild voor één botsing.</p>
+      <p>Dozen en bussen stoppen je meteen. Bij een kleine misser komt Tobi achter je aan. Ontwijk hem vijf seconden of pak een trampoline.</p>
+      <p>Na drie stunts tellen munten dubbel. Met 40 munten vang je één kleine misser op.</p>
     </div>
     <button class="primary" id="action">Verder</button>
     <button id="home">Hoofdmenu</button>
