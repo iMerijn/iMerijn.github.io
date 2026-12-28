@@ -1,5 +1,5 @@
 import { huntWorlds } from './hunt.js';
-import { validHero, heroes } from './crew.js';
+import { validHero, heroes, styles } from './crew.js';
 import { chapter, adventure, tour, TOUR_START, levels, skins } from './data.js';
 
 const prefix = 'quote-rush.v1';
@@ -84,8 +84,31 @@ export class Profile {
       slow:options.slow===true, ghost:options.ghost===true,
       hero:validHero(options.hero)?options.hero:'jekko',
       partner:validHero(options.partner)?options.partner:'tung',
+      styles:this.cleanStyles(options.styles,false),
+      partnerStyles:this.cleanStyles(options.partnerStyles,true),
       skin:Number.isInteger(options.skin) && skins[options.skin]?.cost <= this.stars ? options.skin : 0,
     };
+  }
+
+  canWear(id,index) {
+    return validHero(id) && Number.isInteger(index) &&
+      styles[id][index]?.cost<=(id==='jekko'?this.stars:this.tourStars);
+  }
+
+  cleanStyles(raw,second) {
+    const choices={};
+    for(const id of heroes) {
+      if((second || id!=='jekko') && this.canWear(id,raw?.[id])) choices[id]=raw[id];
+    }
+    return choices;
+  }
+
+  chooseStyle(slot,index) {
+    const id=this.options[slot];
+    if(!this.canWear(id,index)) return false;
+    if(slot==='hero' && id==='jekko') this.options.skin=index;
+    else this.options[slot==='partner'?'partnerStyles':'styles'][id]=index;
+    return true;
   }
 
   get stars() { return adventure.reduce((n,l)=>n+countStars(this.records[l.index]),0); }

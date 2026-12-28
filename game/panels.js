@@ -1,5 +1,5 @@
 import { huntModes, huntWorlds } from './hunt.js';
-import { crew, heroes } from './crew.js';
+import { crew, heroes, styles, styleOf } from './crew.js';
 import { icon } from './icons.js';
 import { isFinale, worldPages, levels, worlds, skins, preciseTime } from './data.js';
 import { countStars } from './storage.js';
@@ -21,10 +21,10 @@ const label = text => '<div class="label">'+text+'</div>';
 export const actions = (...buttons) => '<div class="buttons">'+buttons.join('')+'</div>';
 export const tagline = text => '<p class="tagline">'+text+'</p>';
 
-const mini = id => '<canvas data-hero="'+id+'" aria-hidden="true"></canvas>';
+const mini = (id,second=false) => '<canvas data-hero="'+id+'" '+(second?'data-second ':'')+'aria-hidden="true"></canvas>';
 export function changeHero(profile,second=false) {
   const id=second?profile.options.partner:profile.options.hero;
-  return button('crew',mini(id)+(second?'2P · ':'1P · ')+crew[id].short+icon('right'),'','swap',second?'partner':'hero');
+  return button('crew',mini(id,second)+(second?'2P · ':'1P · ')+crew[id].short+icon('right'),'','swap',second?'partner':'hero');
 }
 
 export function crewPanel(profile,slot,saved,fromHome=false) {
@@ -39,11 +39,12 @@ export function crewPanel(profile,slot,saved,fromHome=false) {
         '<canvas width="112" height="70" id="featured" aria-hidden="true"></canvas></div>'+
         '<div class="bio"><h3>'+hero.name+'</h3>'+
           '<b>'+icon('bolt')+' '+hero.power+'</b><p>'+hero.detail+'</p>'+
-          '<small>'+(profile.crowned(id)?icon('crown')+' Kroon verdiend':profile.heroWins(id)+'/3 Tourlevels voor je kroon')+'</small></div></div>'+
+          '<small>'+(profile.crowned(id)?icon('crown')+' Kroon verdiend':profile.heroWins(id)+'/3 Tourlevels voor je kroon')+'</small>'+
+          '<button class="choose-style" data-action="styles">Stijl · '+styles[id][styleOf(profile.options,id,slot==='partner')].name+icon('right')+'</button></div></div>'+
       '<div class="roster">'+heroes.map(key=>{
         const chosen=id===key;
         return '<button data-action="hero" data-value="'+key+'" aria-pressed="'+chosen+'" aria-label="'+crew[key].name+'">'+
-          mini(key)+'<span>'+crew[key].short+'</span>'+(chosen?icon('check'):'')+(profile.crowned(key)?icon('crown'):'')+'</button>';
+          mini(key,slot==='partner')+'<span>'+crew[key].short+'</span>'+(chosen?icon('check'):'')+(profile.crowned(key)?icon('crown'):'')+'</button>';
       }).join('')+'</div></div>'+
     (fromHome?
       actions('<button class="pixel-btn surprise" data-action="random" title="Verras me" aria-label="Verras me">'+icon('reset')+'</button>',
@@ -53,6 +54,22 @@ export function crewPanel(profile,slot,saved,fromHome=false) {
     tagline(!saved?'Je keuze blijft alleen deze sessie bewaard.':slot==='partner'?
       'Speler 2 doet mee in Kantoorduel, Pareljacht en Sprint. Bij een race tegen de computer kies je hier je tegenstander.':
       'Je kunt overal met je held spelen. Gebruik de speciale kracht in de Tour, de Heldenstrijd, Sprint, Eindeloos en je eigen levels.');
+}
+
+export function stylePanel(profile,slot,saved) {
+  const id=profile.options[slot], classic=id==='jekko';
+  const chosen=styleOf(profile.options,id,slot==='partner');
+  return title('Kies je stijl',total(classic?profile.stars:profile.tourStars,classic?72:36))+
+    label((slot==='partner'?'2P · ':'1P · ')+crew[id].name)+
+    '<div class="skins wardrobe">'+styles[id].map(({cost,name},i)=>{
+      const open=profile.canWear(id,i);
+      return '<button class="skin" data-action="style" data-value="'+i+'" '+(open?'':'disabled')+' aria-pressed="'+(i===chosen)+'">'+
+        '<canvas data-hero="'+id+'" data-look="'+i+'" aria-hidden="true"></canvas><b>'+name+'</b>'+
+        '<span>'+(open?chosen===i?icon('check')+' Gekozen':'Kiezen':icon('lock')+' '+cost+' '+icon('star'))+'</span></button>';
+    }).join('')+'</div>'+
+    actions(button('back','Klaar','check',focus))+
+    tagline(!saved?'Je keuze blijft alleen deze sessie bewaard.':
+      (classic?'Verzamel sterren in het avontuur.':'Verzamel sterren in de Brainrot Tour.')+' Je houdt je sterren als je een stijl kiest.');
 }
 
 export function levelPanel(profile,page) {
@@ -226,6 +243,7 @@ export function wonPanel(run,result,day) {
   if(run.gems<3) hints.push('Pak alle drie de parels');
   if(run.wrong || run.misses) hints.push('Speel zonder schade en kies meteen goed');
   const extra = (!result.saved ? 'Opslag niet beschikbaar. ' : '')+
+    (result.styles?'Zeven nieuwe kleurstijlen vrijgespeeld! ':'')+
     (result.crown ? 'Kroon verdiend voor '+crew[run.hero].name+'!' : result.unlock ? 'Nieuwe outfit · '+result.unlock : result.badge ? 'Badge verdiend · '+result.badge :
       result.high ? 'Nieuw puntenrecord!' : run.stars===3 ? 'Foutloos én alle parels!' : (hints[0]+' voor een extra ster.'));
   return '<div class="reward">'+stars(run.stars)+'</div>'+label((day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number)+

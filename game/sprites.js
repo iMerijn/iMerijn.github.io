@@ -25,8 +25,8 @@ function boots(c,a,color) {
   }
 }
 
-const wood='#cc6930', dark='#7c3427', light='#ffb756';
 function tung(c,a) {
+  const [wood,dark,light,highlight,grain]=a.colors;
   const {feet,lean:x,bob:y,arm,dash,closed}=a;
   for (const [u,v] of feet) {
     const k=u*.55+2;
@@ -45,12 +45,12 @@ function tung(c,a) {
   c.translate(x,y);
   patch(c,-9,-45,18,33,dark,5);
   box(c,wood,-7,-43,16,29,4);
-  block(c,'#ee8740',4,-40,4,23);
+  block(c,highlight,4,-40,4,23);
   block(c,light,7,-39,1,18);
-  for(const [u,v,h] of [[-5,-23,7],[-2,-20,6],[1,-23,5],[6,-19,4]]) block(c,'#b7552a',u,v,1,h);
+  for(const [u,v,h] of [[-5,-23,7],[-2,-20,6],[1,-23,5],[6,-19,4]]) block(c,grain,u,v,1,h);
   box(c,light,-8,-45,17,6,3);
   block(c,'#ffe79d',-5,-45,11,2);
-  block(c,'#dc823d',-3,-43,8,1);
+  block(c,grain,-3,-43,8,1);
   block(c,'#fff2c4',-6,-44,4,1);
   for(const u of [-2,7]) {
     patch(c,u-4,-38,8,9,white,3);
@@ -59,7 +59,7 @@ function tung(c,a) {
     line(c,dark,u-4,-39,u+1,-40,2);
     block(c,ink,u-1,-40,4,1);
   }
-  block(c,'#ffb96a',3,-33,1,4);
+  block(c,light,3,-33,1,4);
   block(c,dark,2,-29,3,1);
   pixels(c,['#.........#','.#WWWWWWW#.','..#######..','...#PPP#...','....###....'],{'#':ink,W:white,P:'#ff8291'},-3,-28);
   c.restore();
@@ -84,7 +84,6 @@ const sneaker=[
   '#WWLLLLLAWWWWW#',
   '.#############.',
 ];
-const sea={'#':ink,B:'#1547b4',T:'#0087ef',A:'#52dfff',W:white,L:'#9bbce5',S:'#326395',D:'#243f6e',H:'#6bb6da'};
 const shark=[
   '.................###.....................',
   '...............##DS#.....................',
@@ -112,6 +111,8 @@ const shark=[
   '...........#################.............',
 ];
 function tralalero(c,a) {
+  const [B,T,A,S,D,H,L]=a.colors;
+  const sea={'#':ink,B,T,A,S,D,H,L,W:white};
   const {feet,lean,bob,closed}=a;
   const x=lean*.65, y=bob-13;
   const shoe=(u,v)=>pixels(c,sneaker,sea,u-5,v-7);
@@ -119,8 +120,8 @@ function tralalero(c,a) {
     limb(c,x+base,y-7,u,v-7,fill,5);
     shoe(u,v);
   };
-  fin(9,15+feet[0][0]*.55,feet[0][1],'#a0b6d9');
-  fin(-13,-19+feet[0][0]*.36,feet[0][1]*.7,'#39618e');
+  fin(9,15+feet[0][0]*.55,feet[0][1],L);
+  fin(-13,-19+feet[0][0]*.36,feet[0][1]*.7,S);
   c.save();
   c.translate(Math.round(x),y);
   const tail=-7+Math.round(Math.sin(a.phase)*3);
@@ -141,7 +142,7 @@ function tralalero(c,a) {
 }
 
 function fritto(c,a) {
-  const pink='#ff6c9e';
+  const [pink,carton,shade,fries]=a.colors;
   for(const [x,y] of a.feet) {
     limb(c,0,-18+a.bob,x-2,-10+y,pink,2);
     limb(c,x-2,-10+y,x,y-3,pink,2);
@@ -150,11 +151,11 @@ function fritto(c,a) {
   c.translate(a.lean,a.bob);
   for(let i=-3;i<=2;i++) {
     const h=-32-(i*7+27)%6;
-    limb(c,i*3-3,-20,i*4-4,h,gold);
+    limb(c,i*3-3,-20,i*4-4,h,fries);
     block(c,white,i*4-5,h-1,2,2);
   }
-  patch(c,-14,-25,22,12,red,2);
-  block(c,'#b72a50',-13,-17,20,3);
+  patch(c,-14,-25,22,12,carton,2);
+  block(c,shade,-13,-17,20,3);
   for(let i=0;i<3;i++) block(c,'#ffe9a8',-11+6*i,-24,3,9);
   limb(c,5,-18,12,-24,pink,6);
   limb(c,12,-24,9,-35,pink,6);
@@ -173,7 +174,7 @@ function fritto(c,a) {
 }
 
 function disco(c,a) {
-  const mint='#32e6bc', purple='#6c4ac9';
+  const [mint,purple,light,glint,shine,blue]=a.colors;
   for(const x of [-14,-3,10]) {
     const y=a.air ? -5 : -3;
     patch(c,x-3,y-3,6,5,purple,2);
@@ -191,7 +192,7 @@ function disco(c,a) {
   line(c,ink,13,-21,16,-20,2);
   line(c,ink,16,-20,19,-23,2);
   patch(c,-22,-37,26,26,purple,9);
-  const tiles=['#ad88ff','#ff7dbc',cyan,white,'#ec51cd','#7b73ed'];
+  const tiles=[light,glint,cyan,white,shine,blue];
   for(let i=-2;i<=2;i++) for(let j=-2;j<=2;j++) {
     if(Math.hypot(i,j)>2.6) continue;
     block(c,tiles[(17+i+j*4+a.frame)%tiles.length],i*4-10,j*4-25,3,3);
@@ -202,8 +203,8 @@ function disco(c,a) {
 }
 
 function melon(c,a) {
-  const green='#82dc42';
-  boots(c,a,'#7444a9');
+  const [green,rind,flesh,wing,shine,shoe]=a.colors;
+  boots(c,a,shoe);
   c.translate(a.lean,a.bob);
   const rise=Math.floor(a.air?-7:Math.cos(a.phase)*4);
   for(const s of [-1,1]) {
@@ -211,15 +212,15 @@ function melon(c,a) {
       const px=s*(11+i), y=-28+Math.round(i/18*(rise-8))+Math.round(2*Math.cos(i*.28));
       const height=16-Math.floor(i*.5)-Math.round(Math.abs(Math.sin(i*.42))*6);
       block(c,ink,px,y,1,height+2);
-      block(c,'#843baf',px,y+2,1,height-2);
-      block(c,'#d05cf0',px,y+2,1);
+      block(c,wing,px,y+2,1,height-2);
+      block(c,shine,px,y+2,1);
     }
     limb(c,s*7,-31,s*9,-41,green,5);
   }
-  patch(c,-14,-38,29,28,'#14744f',10);
+  patch(c,-14,-38,29,28,rind,10);
   box(c,green,-13,-37,27,24,9);
   box(c,'#eaff99',-11,-36,24,22,8);
-  box(c,'#ff5263',-10,-35,23,20,7);
+  box(c,flesh,-10,-35,23,20,7);
   for(const x of [-4,6]) eye(c,x,-26,a.closed);
   for(const [x,y] of [[-8,-23],[-1,-32],[4,-33],[10,-23],[-4,-19]]) block(c,'#612244',x,y,1,2);
   box(c,ink,-3,-22,10,4,1);
@@ -232,10 +233,11 @@ function melon(c,a) {
 }
 
 function robo(c,a) {
+  const [red,body,shade,cyan]=a.colors;
   boots(c,a,red);
   c.translate(a.lean,a.bob);
-  patch(c,-12,-36,25,25,'#ea3546',4);
-  block(c,'#91264d',-11,-24,23,10);
+  patch(c,-12,-36,25,25,body,4);
+  block(c,shade,-11,-24,23,10);
   patch(c,-8,-24,18,11,'#443159',1);
   block(c,'#ffce87',-1,-23,4,6);
   patch(c,4,-19,6,4,white,1);
@@ -244,7 +246,7 @@ function robo(c,a) {
   patch(c,-10,-34,21,10,'#232245',3);
   for(const x of [-4,5]) block(c,cyan,x,-31,3,a.closed?1:5);
   patch(c,-7,-43,15,7,'#c7e9fa',2);
-  for(const [x,y] of [[-5,-39],[0,-39],[3,-42],[-3,-42]]) box(c,dark,x,y,5,3,1);
+  for(const [x,y] of [[-5,-39],[0,-39],[3,-42],[-3,-42]]) box(c,'#7c3427',x,y,5,3,1);
   for(const s of [-1,1]) {
     const u=s*15-a.arm*.5;
     limb(c,s*10,-24,u,-18,'#baaed8',4);
@@ -258,16 +260,17 @@ function robo(c,a) {
 }
 
 function kiwi(c,a) {
-  boots(c,a,'#ff9827');
+  const [shoe,border,peel,flesh,center,wing]=a.colors;
+  boots(c,a,shoe);
   c.translate(a.lean,a.bob);
   const tx=-14-a.arm*.35;
   limb(c,-5,-36,tx,-41,'#99613d',2);
   sparkle(c,tx,-41,red,5);
   sparkle(c,tx,-41,gold,3);
-  patch(c,-15,-38,29,28,'#9b5031',10);
-  box(c,'#d98537',-13,-37,26,24,9);
-  box(c,'#a2db3c',-9,-36,23,23,9);
-  box(c,'#ffea94',-4,-32,14,16,6);
+  patch(c,-15,-38,29,28,border,10);
+  box(c,peel,-13,-37,26,24,9);
+  box(c,flesh,-9,-36,23,23,9);
+  box(c,center,-4,-32,14,16,6);
   for(let i=0;i<13;i++) {
     const angle=i*2*Math.PI/13;
     block(c,'#454329',2+8*Math.cos(angle),-26+9*Math.sin(angle),1,2);
@@ -275,18 +278,18 @@ function kiwi(c,a) {
   eye(c,3,-27,a.closed);
   limb(c,8,-24,23,-19,'#ff9b35',3);
   line(c,gold,8,-25,23,-20,1);
-  patch(c,-17,-26,11,9,'#a65335',4);
+  patch(c,-17,-26,11,9,wing,4);
   block(c,'#ed9f4e',-15,-25,6,2);
   block(c,white,0,-31,5,1);
 }
 
 const artists={tung,tralalero,fritto,disco,melon,robo,kiwi};
 
-export function drawCrew(c,id,pose,frame,blink,[x1,y1,x2,y2,arm,lift]) {
+export function drawCrew(c,id,pose,frame,blink,[x1,y1,x2,y2,arm,lift],colors) {
   const dash=pose==='dash';
   artists[id](c,{
     feet:[[x1,y1],[x2,y2]], lean:dash?7:pose==='run'?3:0,
-    arm, dash, frame, bob:lift+(dash?4:0), closed:blink || pose==='hurt',
+    arm, dash, frame, colors, bob:lift+(dash?4:0), closed:blink || pose==='hurt',
     phase:frame*Math.PI/4, air:pose==='jump'||pose==='fall',
   });
 }

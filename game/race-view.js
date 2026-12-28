@@ -1,4 +1,4 @@
-import { crew } from './crew.js';
+import { crew, styleOf } from './crew.js';
 import { worlds, preciseTime } from './data.js';
 import { icon } from './icons.js';
 import { STEP } from './motion.js';
@@ -14,7 +14,7 @@ const setup=()=>button('race','Kies race','map');
 const start='primary default';
 const change=(action,items,current)=>'<div class="tabs">'+items.map((item,i)=>
   '<button data-action="'+action+'" data-value="'+i+'" aria-pressed="'+(current===i)+'">'+item+'</button>').join('')+'</div>';
-const mini=hero=>'<canvas data-hero="'+hero+'" aria-hidden="true"></canvas>';
+const mini=(hero,second=false)=>'<canvas data-hero="'+hero+'" '+(second?'data-second ':'')+'aria-hidden="true"></canvas>';
 const person=(race,i)=>i===0?'1P':race.duo?'2P':race.rival?'Rivaal':'CPU';
 
 function controls(touch,duo) {
@@ -26,7 +26,7 @@ function controls(touch,duo) {
 export function racePanel(profile,track,pace,rival,touch) {
   const w=worlds[track.world], best=profile.raceBest[track.index];
   const courses=tracks.filter(t=>t.world===track.world);
-  const select=rival?'<div class="race-opponent">'+mini(rival.hero)+
+  const select=rival?'<div class="race-opponent">'+mini(rival.hero,true)+
     '<div><b>'+crew[rival.hero].name+'</b>Te kloppen tijd · '+preciseTime(rival.frames*STEP)+'</div></div>':
     change('race-course',courses.map(t=>t.number+' '+(profile.raceBest[t.index]?icon('check'):'')),courses.indexOf(track));
   const options=rival?actions(button('race-start','Versla de tijd','play',start))+actions(setup()):
@@ -58,7 +58,7 @@ export function raceEnd(race,result) {
     race.duo?'Speler '+(race.winner+1)+' wint!':race.winner===0?'Je wint!':race.rival?'Rivaal wint!':'Computer wint!';
   const podium=race.runners.map((r,i)=>{
     const score=r.finished?preciseTime(race.time):Math.floor(100*race.progress(i))+'%';
-    return '<div>'+mini(r.hero)+'<b>'+person(race,i)+' · '+crew[r.hero].short+'</b><strong>'+score+'</strong></div>';
+    return '<div>'+mini(r.hero,i===1)+'<b>'+person(race,i)+' · '+crew[r.hero].short+'</b><strong>'+score+'</strong></div>';
   }).join('');
   return '<div class="pause-banner'+(result.record?' ending':'')+'" '+theme(w)+'>'+
     '<div class="label">'+race.track.title+'</div><h2 id="dialog-title">'+winner+'</h2></div>'+
@@ -92,7 +92,8 @@ export class RaceView {
     text($('race-title'),race.track.number+' · '+race.track.title);
     this.lanes.forEach(({view,info},i)=>{
       const run=race.runners[i];
-      view.load(run,{...profile.options,hero:run.hero},null,profile.crowned(run.hero));
+      const previewStyle=styleOf(profile.options,run.hero,i===1);
+      view.load(run,{...profile.options,hero:run.hero,previewStyle},null,profile.crowned(run.hero));
       text(info.children[0],person(race,i)+' · '+crew[run.hero].short);
       info.children[2].innerHTML=(i===1&&!race.duo&&!race.rival?'':icon('bolt'))+'<small></small>';
     });

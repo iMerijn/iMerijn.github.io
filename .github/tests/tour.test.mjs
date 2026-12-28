@@ -5,7 +5,7 @@ import { playback } from '../../game/guides.js';
 import { Profile } from '../../game/storage.js';
 import { Run } from '../../game/run.js';
 import { idle } from '../../game/motion.js';
-import { crew, heroes } from '../../game/crew.js';
+import { crew, heroes, styles, styleOf } from '../../game/crew.js';
 
 function memory(data={}) {
   const values=new Map([['quote-rush.v1',JSON.stringify(data)]]);
@@ -186,4 +186,37 @@ test('Mist, dubbele dash en pitten raken de juiste doelen',()=>{
   assert.equal(target.dead,true);
   assert.equal(kiwi.kills,1);
   assert.equal(kiwi.power.seeds.length,0);
+});
+
+test('Beide spelers kiezen onafhankelijk uit 36 stijlen, sterren worden niet uitgegeven',()=>{
+  const storage=memory(), p=new Profile(storage);
+  assert.equal(heroes.reduce((n,id)=>n+styles[id].length,0),36);
+  p.options.hero='tung';
+  assert.ok(p.chooseStyle('hero',1));
+  assert.equal(p.chooseStyle('partner',2),false);
+  assert.equal(styleOf(p.options,'tung'),1);
+  assert.equal(styleOf(p.options,'tung',true),0);
+  for(let i=24;i<30;i++) {
+    p.finish({level:levels[i],time:9,score:400,gems:3,wrong:0,misses:0,hero:'tung'});
+    assert.equal(p.canWear('tung',2),i>=25);
+    for(const id of heroes.slice(1)) assert.equal(p.canWear(id,3),i===29);
+  }
+  assert.equal(p.chooseStyle('partner',3),true);
+  assert.equal(p.tourStars,18);
+  assert.equal(p.canWear('jekko',1),false);
+  assert.equal(p.chooseStyle('hero',4),false);
+  p.save();
+  const next=new Profile(storage);
+  assert.equal(styleOf(next.options,'tung'),1);
+  assert.equal(styleOf(next.options,'tung',true),3);
+  assert.equal(next.tourStars,18);
+});
+
+test('Geblokkeerde stijlen en ongeldige waarden uit oude opslag worden genegeerd',()=>{
+  const p=new Profile(memory({options:{styles:{tung:3,kiwi:-1,disco:1.5,melon:1},
+    partnerStyles:{jekko:7,tralalero:'1',fritto:1,constructor:0}}}));
+  assert.deepEqual(p.options.styles,{melon:1});
+  assert.deepEqual(p.options.partnerStyles,{fritto:1});
+  assert.equal(styleOf(p.options,'tung'),0);
+  assert.equal(p.canWear('constructor',0),false);
 });

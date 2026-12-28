@@ -1,3 +1,4 @@
+import { styleOf, styles } from './crew.js';
 import { drawCrew } from './sprites.js';
 import { skins } from './data.js';
 import { ink, block, box, line, pixels, sparkle, surface } from './pixel.js';
@@ -89,7 +90,7 @@ const cache = new Map();
 function makeFrame(hero, skin, pose, frame, blink) {
   if(hero!=='jekko') return surface(78,60,c=>{
     c.translate(39,57);
-    drawCrew(c,hero,pose,frame,blink,poses[pose][frame]);
+    drawCrew(c,hero,pose,frame,blink,poses[pose][frame],styles[hero][skin].colors);
   });
   const s = skins[skin];
   const colors = {
@@ -153,7 +154,7 @@ function makeFrame(hero, skin, pose, frame, blink) {
 export function drawHero(c,p,options,t,second=false) {
   const {reduced}=options;
   const hero=second?options.partner:options.hero;
-  const skin=hero==='jekko'?options.skin:0;
+  const skin=options.previewStyle??styleOf(options,hero,second);
   const pose = p.stun ? 'hurt' : p.dash || p.swing ? 'dash' : !p.ground ? p.vy<=0 ? 'jump':'fall' :
     Math.abs(p.vx)>8 ? 'run' : 'idle';
   const frame = pose === 'run' ? Math.floor(p.gait) % 8 : pose === 'idle' ? Math.floor(t * 2.8) % 2 : 0;
@@ -175,7 +176,7 @@ export function portrait(canvas, hero, skin=0) {
   canvas.width = 64;
   canvas.height = 52;
   const c = canvas.getContext('2d');
-  drawHero(c,{x:34,y:48,dir:1,vx:0,ground:true},{hero,skin},0);
+  drawHero(c,{x:34,y:48,dir:1,vx:0,ground:true},{hero,previewStyle:skin},0);
 }
 
 // Speel een korte loopcyclus op de sokkel. De dialoog ruimt zijn eigen

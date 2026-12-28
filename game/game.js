@@ -17,7 +17,7 @@ import { Input } from './input.js';
 import { Sound } from './sound.js';
 import { Profile, dayKey, dailyLevels } from './storage.js';
 import { icon, supplyIcons } from './icons.js';
-import { crew, heroes, validHero } from './crew.js';
+import { crew, heroes, validHero, styleOf } from './crew.js';
 import { portrait, showcase } from './cat.js';
 import { celebrate } from './celebration.js';
 import * as panels from './panels.js';
@@ -50,7 +50,6 @@ const active = () => mode==='playing'||mode==='demo';
 
 function setup() {
   supplyIcons();
-  drawPortraits(home);
   // Haal alleen de eerstvolgende achtergrond op als de speler werkelijk
   // naar de startknop gaat. De arena en dagrun hebben een eigen route.
   const play=home.querySelector('[data-action="play"]');
@@ -146,8 +145,10 @@ function hidePanel() {
 }
 
 function drawPortraits(root) {
-  for(const canvas of root.querySelectorAll('[data-hero]')) {
-    portrait(canvas,canvas.dataset.hero,options.skin);
+  for(const canvas of root.querySelectorAll('canvas[data-hero]')) {
+    const id=canvas.dataset.hero;
+    const style=canvas.hasAttribute('data-look')?Number(canvas.dataset.look):styleOf(options,id,canvas.hasAttribute('data-second'));
+    portrait(canvas,id,style);
   }
 }
 
@@ -201,7 +202,8 @@ function mainMenu() {
   stage.hidden=true;
   home.hidden=false;
   syncPoster();
-  portrait($('current-hero'),options.hero,options.skin);
+  drawPortraits(home);
+  portrait($('current-hero'),options.hero,styleOf(options,options.hero));
   $('hero-name').textContent=crew[options.hero].name;
   $('play-label').textContent=profile.completed && profile.completed<adventure.length ? 'Verder' : 'Spelen';
   $('twinkles').style.display=options.reduced?'none':'';
@@ -481,12 +483,13 @@ function answer(index) {
     day.gems+=run.gems;
     result=day.position===2 ? profile.finishDay(day.date,day.score,day.time) : {saved:true};
   } else {
-    const before=profile.stars;
+    const before=profile.stars, beforeTour=profile.tourStars;
     const badges=profile.badges();
     const wasCrowned=profile.crowned(run.hero);
     result=profile.finish(run);
     result.crown=!wasCrowned && profile.crowned(run.hero);
     result.unlock=skins.find(s=>s.cost>before && s.cost<=profile.stars)?.name;
+    result.styles=[6,18].some(n=>beforeTour<n && profile.tourStars>=n);
     result.badge=profile.badges().find((b,i)=>b[2] && !badges[i][2])?.[0];
   }
   stored=result.saved;
@@ -524,6 +527,7 @@ function retry() {
 }
 
 function back() {
+  if(mode==='styles') return showCrew('[data-action="styles"]');
   if(mode==='crew') {
     if(crewOrigin==='race-setup') return showRace();
     if(crewOrigin==='battles') return showBattles();
@@ -599,7 +603,7 @@ async function copyText(action,text) {
 
 function command(action,value) {
   if (action!=='blur' && action!=='focus') sound.unlock();
-  if (['levels','page','world','collection','settings','tab','help','daily','option','skin','crew','hero','random','seat','tour','hunt','hunt-stage','race','rush','race-world','race-course','pace'].includes(action)) sound.play('click');
+  if (['levels','page','world','collection','settings','tab','help','daily','option','skin','styles','style','crew','hero','random','seat','tour','hunt','hunt-stage','race','rush','race-world','race-course','pace'].includes(action)) sound.play('click');
   switch(action) {
     case 'crew':
       slot=value==='partner'?'partner':'hero';
@@ -609,6 +613,13 @@ function command(action,value) {
     case 'seat':
       slot=value==='partner'?'partner':'hero';
       showCrew('[data-action="seat"][data-value="'+slot+'"]');
+      break;
+    case 'styles': show('styles',panels.stylePanel(profile,slot,stored)); break;
+    case 'style':
+      if(mode==='styles' && profile.chooseStyle(slot,Number(value))) {
+        save();
+        show('styles',panels.stylePanel(profile,slot,stored),'[data-action="style"][data-value="'+value+'"]');
+      }
       break;
     case 'random':
     case 'hero': {

@@ -225,3 +225,28 @@
   [data-mode=arena] .match-options .preview { margin-block:-9px }
   [data-mode=arena] .match-options small { font-size:12px }
 }
+
+.choose-style {
+  display:inline-flex; align-items:center; justify-content:center; gap:7px; margin-top:10px;
+  min-height:36px; width:100%; padding:5px 7px; border:2px solid #7356a9; border-radius:6px;
+  background:#332256; font:700 15px/1.1 Pixel,monospace;
+}
+.choose-style .icon { width:12px; color:var(--mint) }
+#panel[data-mode=styles] { width:min(745px,94vw) }
+.wardrobe { margin-top:16px }
+.wardrobe b { text-wrap:balance; overflow-wrap:anywhere; max-width:100% }
+.wardrobe canvas { width:90%; max-width:126px }
+@media(max-width:740px),(max-height:570px) {
+  .choose-style { margin-top:6px; min-height:32px; font-size:14px; padding:4px 3px }
+}
+@media(max-width:560px) {
+  .wardrobe { grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px }
+  .wardrobe .skin { padding:7px 2px }
+  .wardrobe canvas { max-width:74px }
+}
+@media(max-width:539px) and (max-height:680px) {
+  .choose-style { min-height:28px; font-size:13px }
+  .bio p { font-size:12px }
+  .bio small { font-size:11px }
+  #panel[data-mode=crew] .buttons .pixel-btn { min-height:40px }
+}
