@@ -86,14 +86,59 @@ export const lines={
     results:[
         'Wie is de GOAT?', 'Dank all', 'Wie clipte dit?', 'Tijd voor de aura check.',
         'Dit gaat in de chat.', 'De cijfers zijn binnen.', 'De VAR is eruit.'
+    ],
+    tour:[
+        'Customer journey', 'Inchecken', 'Bro doet sidequests.',
+        'Route terug? Welke route?', 'Sterrenspeedrun!', 'De GPS zegt slay.'
+    ],
+    perfect:[
+        'Drie sterren. Michelin?', 'Bro heeft de lore uit.', 'Aura in 4K.',
+        'Sterren voor de squad!', 'Driemaal sigma!', 'Dit was geen toeval.'
+    ],
+    arena:[
+        'Bossfight in de kantine.', 'Ik hoor de airfryer.', 'Ga even met die tank praten',
+        'Baas geladen. RAM op.', 'Wie heeft PvP aangezet?', 'Mijn hartjes! Mijn lore!'
+    ],
+    victory:[
+        'Baas.exe is gestopt.', 'Bossfight? Lunchpauze.',
+        'Die gaat de cloud in.', 'GG, chef!', 'Bro heeft admin.', 'Eén baas minder.'
+    ],
+    training:[
+        'goedemorgen tech-wizards!', 'Even warmdraaien.', 'Intunen',
+        'Ik zet de VAR aan.', 'Mijn rekenmachine laadt.', 'Tutorial arc!'
+    ],
+    series:[
+        'Objectives & key results', 'Meeting ingeschoten', 'Ik deel de lore.',
+        'Eén deck, twee breinen.', 'Dezelfde chaos voor elk.', 'Vijf rondjes om de kerk.'
+    ],
+    champion:[
+        'Beker voor de lore!', 'Iedereen op de foto.', 'Zet maar op LinkedIn.',
+        'Eredivisie van de pauze.', 'Staande ovatie in Teams.', 'De schaal is binnen!'
+    ],
+    shield:[
+        'Firewall aan!', 'Geen schade, wel drama.', 'Bro heeft een forcefield.',
+        'Auraschild geladen.', 'Die kaatst terug.', 'Ik tik even op het glas.'
+    ],
+    swap:[
+        'thanks voor de quickfix!', 'Ctrl + Z maar dan anders.', 'Patch live!',
+        'Deze is vers gedrukt.', 'Nieuwe kaart, wie dis?', 'Omruilen zonder bon.'
     ]
 }
 
-export function situation(state,mode,p) {
+export function situation(state,mode,p,run={},previous) {
     switch(state.phase) {
-        case 'bet':return mode==='solo'?'bet':'group'
+        case 'bet':
+            if(run.kind==='tour') return 'tour'
+            if(run.kind==='practice') return 'training'
+            if(run.kind==='boss') return 'arena'
+            if(run.kind==='daily' || run.kind==='duel') return 'series'
+            return mode==='solo'?'bet':'group'
         case 'dealer':return 'dealer'
         case 'play': {
+            if(run.kind==='boss' && previous) {
+                if(previous.players[0].shield && !p.shield) return 'shield'
+                if(previous.players[0].swap && !p.swap) return 'swap'
+            }
             const seat=state.players.find(other=>other.id===state.turn)
             const hand=activeHand(state,seat).cards
             if(seat.split) return 'split'
@@ -105,6 +150,9 @@ export function situation(state,mode,p) {
             return points>=17?'high':'play'
         }
         case 'done':
+            if(state.finished) return 'champion'
+            if(run.kind==='tour' && run.stars===3) return 'perfect'
+            if(run.kind==='boss' && !run.enemy) return 'victory'
             if(mode==='local') return 'results'
             if(p.surrendered) return 'fold'
             if(!p.result[1]) return 'tie'

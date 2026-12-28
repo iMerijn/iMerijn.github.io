@@ -27,6 +27,17 @@ export function createBoard(app) {
     shoe.id='shoe'
     shoe.setAttribute('aria-hidden','true')
     $('play').prepend(shoe)
+    const chatter=['deal','play','group','bet']
+    let chatterIndex=0
+    $('robot').onclick=()=>{
+        if(!app.profile.settings.showQuotes || (!$('play').hidden && $('controls').inert)) return
+        app.currentQuip=app.quote(chatter[chatterIndex++%chatter.length])
+        $('quip').textContent=app.currentQuip
+        tone(410,.11,740)
+        if(app.motion()) $('robot').animate([
+            {transform:'none'},{transform:'translateY(-3%) rotate(-5deg)'},{transform:'none'}
+        ],{duration:280})
+    }
 
     function appearance() {
         const {settings}=app.profile
@@ -40,6 +51,7 @@ export function createBoard(app) {
         document.documentElement.classList.toggle('fourColor',settings.color)
         document.documentElement.classList.toggle('still',settings.speed==='off')
         $('quip').hidden=!settings.showQuotes
+        $('robot').disabled=!settings.showQuotes
         const lv=level(app.profile.xp)
         $('level').textContent='LV '+lv.number
         $('xp').style.width=100*lv.progress/150+'%'
@@ -162,8 +174,13 @@ export function createBoard(app) {
             btn.setAttribute('aria-label',stakes[i]+' coins toevoegen'+(count?' · '+count+' gekozen':''))
             btn.style.setProperty('--stack',Math.min(4,Math.max(0,count-1)))
         })
-        $('choice').textContent=empty?'Coins op!':waiting?'Nodig iemand uit':p.bet?'Wachten op de rest…':
-            (mode==='local'?p.name+' · ':'')+(selected?'Inzet '+fit(selected):p.money<10?'Kies Max':'Stapel fiches')
+        const prompt=empty?'Coins op!':waiting?'Nodig iemand uit':p.bet?'Wachten op de rest…':
+            selected?'Inzet '+fit(selected):p.money<10?'Kies Max':'Stapel fiches'
+        if(mode==='local') {
+            const name=el('span',p.name)
+            name.title=p.name
+            $('choice').replaceChildren(name,el('span',' · '+prompt))
+        } else $('choice').textContent=prompt
         deal.disabled=!locked && !selected
         deal.textContent=empty?'+1.000 coins':waiting?'Deel link':p.bet?'Annuleer':multi?'Zet in':'DEAL!'
         if(!multi&&!empty) deal.append(icon('play'))
@@ -223,11 +240,13 @@ export function createBoard(app) {
         const points=el('b',score(cards))
         title.append(el('span',name),points)
         const line=el('div','','cards')
-        const width=main.clientWidth
+        const width=$('surface').clientWidth
+        const height=main.clientHeight
+        const compact=height<625 && width<main.clientWidth*.8
         const house=cards===app.state.dealer
-        const available=house?Math.min(width*.53,Math.max(640,main.clientHeight)*.5,460)
+        const available=house?Math.min(width*.53,height*.5,460)
             :Math.min(width*.92/seats,seats===1?460:270)
-        const size=Math.min(width*(seats>2?.42/seats:.16),Math.max(640,main.clientHeight)*.097,118)
+        const size=Math.min(width*(seats>2?.42/seats:.16),height*(compact?.107:.097),118)
         const step=Math.min(.91,(available/size-1)/Math.max(cards.length-1,1))
         line.style.setProperty('--overlap',(Math.max(.32,step)-1)+'em')
         line.style.fontSize=Math.min(size,available/(1+.32*(cards.length-1)))+'px'
@@ -315,7 +334,7 @@ export function createBoard(app) {
         const done=phase==='done'
         const all=players.reduce((n,pl)=>n+hands(pl).length,0)
         // Keep four readable seats on phones. A secondary score opens the complete table.
-        const compact=main.clientWidth<640 && all>4
+        const compact=$('surface').clientWidth<640 && all>4
         const seats=compact?players.length:all
         $('hands').classList.toggle('many',seats>4)
         $('hands').replaceChildren(...players.flatMap(other=>{
@@ -461,7 +480,6 @@ export function createBoard(app) {
         $('play').hidden=bet
         $('overview').hidden=!free || !bet
         $('pause').hidden=free && bet
-        $('friends').disabled=mode==='solo' && !bet && state.phase!=='done'
         $('friends').querySelector('span').textContent=mode==='solo'?'Samen spelen':app.online()?app.roomCode:'Tafel'
         $('friends').setAttribute('aria-label',mode==='solo'?'Samen spelen':'Tafel beheren')
         $('friends').title=app.online()?'Tafel '+app.roomCode:'Samen spelen'

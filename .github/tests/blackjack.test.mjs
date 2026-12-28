@@ -191,3 +191,19 @@ test('Honderd rondes met vier spelers eindigen met de juiste saldi',()=>{
         assert.ok(t.act(1,'next'))
     }
 })
+
+test('De robot herkent de spelstand, krachten en een perfecte tourronde',()=>{
+    const p={id:'solo',shield:false,swap:false,cards:[7,8]}
+    const state={phase:'bet',players:[p],turn:'solo'}
+    const say=(run,previous)=>situation(state,'solo',p,run,previous)
+    assert.equal(say({kind:'tour'}),'tour')
+    assert.equal(say({kind:'boss'}),'arena')
+    assert.equal(say({kind:'daily'}),'series')
+    state.phase='play'
+    assert.equal(say({kind:'boss'},{players:[{shield:true}]}),'shield')
+    assert.equal(say({kind:'boss'},{players:[{swap:true}]}),'swap')
+    state.phase='done'
+    assert.equal(say({kind:'tour',stars:3}),'perfect')
+    assert.equal(say({kind:'boss',enemy:0}),'victory')
+    assert.equal(new Set(Object.values(lines).flat()).size,Object.values(lines).flat().length)
+})

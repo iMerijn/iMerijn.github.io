@@ -1,6 +1,9 @@
 /* Table trims and personal card backs */
 :root {--accent:#82ffde;--muted:#d0c3f6;--panel:#281e4d;--panelLine:#5e4d96}
 .icon {display:block;width:22px;height:auto;fill:currentColor;shape-rendering:crispEdges;flex:none}
+#robot {display:block;width:100%;pointer-events:auto}
+#robot:focus-visible {outline-offset:-3px;border-radius:30%}
+#quip {overflow-wrap:anywhere;hyphens:auto}
 main {--cloth:#108064;--shade:#00373bbf;--hud:calc(var(--unit)*6.8)}
 main[data-theme=ice] {--cloth:#187b9c;--shade:#02295acc}
 main[data-theme=sakura] {--cloth:#b63463;--shade:#520d40ce}
@@ -98,6 +101,9 @@ main.settled:has(#reward:not([hidden])) footer {display:none}
 .hand.current .cards {filter:drop-shadow(0 0 5px #fff27433)}
 .hand .caption span {white-space:nowrap}
 .seats div {overflow-wrap:anywhere}
+#choice:has(span) {display:flex;justify-content:center;align-items:center}
+#choice span:first-child {overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#choice span+span {flex:none;white-space:pre}
 
 /* Menus and shared controls */
 dialog {max-height:92dvh;overscroll-behavior:contain;scrollbar-color:#7757b7 #251a43}
@@ -405,4 +411,135 @@ dialog progress::-moz-progress-bar {background:var(--accent)}
     #body.stacks .waitingCards {margin-block:8px 0}
     .lanes .lane {padding-block:4px 8px;gap:4px}
     .stacks details {margin-top:10px}
+}
+
+/* Compact phones and short browser windows. */
+@media(max-height:700px) {
+    main {min-height:560px;--unit:clamp(5.6px,1dvh,7px)}
+    main.settled #reward {min-height:32px;bottom:-8.8%}
+    #controls {margin-top:3px}
+}
+@media(max-height:620px) {
+    header {inset:8px 2% auto}
+    #context {top:11.5%}
+    #dealer {width:min(39vw,calc(var(--unit)*32 - 78px))}
+    #quip {font-size:14px;max-width:31vw;top:-6%}
+    #dock .btn {height:48px}
+    #dock {bottom:5%}
+    #chips {margin-block:10px 12px}
+    #roomTitle {margin-bottom:7px}
+    #lobby {margin-bottom:9px}
+    #deal {height:48px}
+    #bets {padding:0}
+    #controls,#controls .btn {height:44px}
+    #controls.wide:has(.btn:nth-child(5)) .btn {height:40px}
+    #status {font-size:17px}
+    #hands .otherHand {height:23px}
+}
+
+/* Sit the robot next to the table on landscape phones. */
+@media(min-width:540px) and (min-aspect-ratio:6/5) and (max-height:620px) {
+    main {min-height:320px;--unit:clamp(3.2px,1dvh,6.2px);--rail:30%}
+    header {gap:6px;inset:max(6px,env(safe-area-inset-top)) max(2%,env(safe-area-inset-right)) auto max(2%,env(safe-area-inset-left))}
+    header .btn.square,#friends,#wallet {height:clamp(38px,11dvh,48px)}
+    header .btn.square {width:clamp(38px,11dvh,48px)}
+    #friends {padding-inline:10px;font-size:17px}
+    #wallet {font-size:12px;padding-inline:9px;gap:7px}
+    #wallet img {width:20px}
+    #sky {width:34%;height:100%}
+    #felt {top:0;left:var(--rail);width:80%;height:100%;border-radius:8% 0 0 8%;transform:none}
+    #felt::before {inset:11px}
+    #dealer {left:14%;width:min(23vw,42dvh);bottom:21%}
+    #dealer::after {
+        content:"";position:absolute;left:2%;bottom:-3px;width:96%;height:13%;border-radius:50%;
+        box-shadow:0 3px #8e61eb,0 6px var(--ink);background:#352553;border:2px solid #c0a3ff;z-index:-1
+    }
+    #dealer .portrait {border-radius:0 0 40% 40%}
+    #quip {top:auto;bottom:102%;left:50%;max-width:25vw;transform:translateX(-50%) rotate(2deg);font-size:clamp(13px,3.8dvh,18px);padding:5px 8px}
+    #quip::after {left:60%}
+    #context,main.playing[data-mode=boss] #context {
+        left:14%;transform:translateX(-50%);top:auto;bottom:max(2.2%,env(safe-area-inset-bottom));
+        width:max-content;max-width:26vw;padding:4px 7px;gap:2px 6px;display:grid;grid-template-columns:auto 1fr
+    }
+    #context svg {display:block;width:16px}
+    #context canvas {width:clamp(27px,11dvh,45px)}
+    #context b {font-size:clamp(15px,4dvh,21px)}
+    #context span {font-size:clamp(12px,3dvh,16px)}
+    #context .hp {height:4px}
+    .pile {display:none}
+    footer {left:var(--rail);font-size:11px;bottom:1%}
+    #surface,main:not(.playing) #surface {left:calc(var(--rail) + 1%);right:max(1.5%,env(safe-area-inset-right));top:max(48px,14%);bottom:21%}
+    main.playing #surface {bottom:8%}
+    #dock {left:calc(var(--rail) + 1%);right:max(1.5%,env(safe-area-inset-right));width:auto;bottom:max(6%,env(safe-area-inset-bottom));gap:4px; padding:0}
+    #dock .btn {height:clamp(40px,11dvh,52px);flex:0 1 auto;padding:0 6px 4px;gap:4px;flex-direction:row;font-size:clamp(14px,1.96vw,18px);white-space:nowrap}
+    #dock .icon {width:16px}
+    #dock .btn:first-child {min-width:0}
+    h1 {width:min(29vw,47dvh);margin-bottom:1.6dvh}
+    .fan {font-size:min(3.7vw,6.4dvh)}
+    #stack {gap:8px}
+    #choice {font-size:clamp(16px,4.6dvh,23px);width:min(38vw,16em);overflow-wrap:anywhere}
+    #stack .btn {height:clamp(36px,10dvh,46px);width:clamp(36px,10dvh,46px)}
+    #stack .btn svg {width:16px}
+    #chips {gap:2vw;margin:2.1dvh auto}
+    .chip {width:min(9vw,13.2dvh);font-size:min(1.8vw,2.7dvh)}
+    #deal {width:min(26vw,234px);height:clamp(44px,12.5dvh,68px);font-size:clamp(14px,3.7dvh,21px)}
+    #repeat,#max {font-size:17px;width:clamp(70px,13vw,106px);height:clamp(40px,11dvh,54px)}
+    #challenge {gap:5px;margin-bottom:8px}
+    #challenge h2 {font-size:clamp(22px,6dvh,32px)}
+    #challenge h2 canvas {width:12dvh}
+    #challenge p {font-size:clamp(18px,5dvh,24px)}
+    #challenge .bonus {font-size:14px}
+    #challenge .btn {height:36px;font-size:15px}
+    #roomTitle {font-size:clamp(19px,5dvh,23px);margin-bottom:5px}
+    .multi #choice {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .multi #lobby {margin-bottom:5px}
+    .seats div {padding:4px;font-size:13px;width:23%}
+    #controls,#controls.wide {gap:4px;min-height:0;margin-top:3px;width:100%;max-width:100%;height:auto}
+    #controls .btn,#controls.wide .btn {
+        height:clamp(40px,11.5dvh,55px);min-width:0;padding:0 min(2vw,24px) 5px;
+        font-size:clamp(17px,2.5vw,25px);border-width:3px
+    }
+    #controls.wide .btn {padding-inline:min(1.4vw,16px);font-size:clamp(16px,2.2vw,24px)}
+    #info {top:4%;right:3%}
+    #status {font-size:clamp(17px,4.6dvh,24px);margin:1px auto}
+    .hand {gap:3px}
+    #hands:has(.hand:nth-child(3)) .caption {flex-direction:row}
+    .hand .caption,#hands.many .caption {font-size:clamp(13px,3.6dvh,17px)}
+    .hand .caption b {padding:0 6px}
+    .hand small,#hands.many .hand small {font-size:clamp(12px,3.4dvh,16px)}
+    #hands .otherHand {height:21px;padding-block:0 3px}
+    #shoe {left:11%;font-size:min(6vw,9dvh)}
+    main.settled #reward {min-height:26px;font-size:14px;bottom:-10.3%}
+    #panel[open],#together {max-height:97dvh}
+    .panelHead {padding:6px 12px}
+    .panelHead h2 {font-size:23px}
+    .panelHead .close,.panelHead #back {width:36px;height:36px}
+    #body {padding:12px 16px}
+    .modeGrid {grid-template-columns:repeat(2,minmax(0,1fr))}
+    #body .modeGrid .tile {padding:8px 9px 11px;font-size:19px;min-height:64px;gap:9px}
+    #body .modeGrid .tile small {font-size:13px;margin-top:2px}
+    .modeGrid .tile>.icon:last-child {display:none}
+    #panel:has(.stacks .lanes) {width:min(760px,95vw)}
+    .stacks:has(.lanes) {display:grid;grid-template-columns:35% 63%;column-gap:2%;--cardSize:clamp(37px,13dvh,65px)}
+    .stacks:has(.lanes)>.row:first-child,.stacks progress,.stacks details {grid-column:1/-1}
+    .stacks:has(.lanes)>.row:first-child {margin:0}
+    .stacks .lanes {grid-row:3/5;grid-column:2;margin-top:8px}
+    .stacks .waitingCards {gap:3%;margin:0;grid-column:1}
+    .waitingCards>.btn.reserve {font-size:13px;width:35%;padding-block:5px 9px}
+    .waitingCards b:not(.card b),.waitingCards small {font-size:12px}
+    .stacks .stackMessage {font-size:13px;grid-column:1;align-self:start}
+    .lanes .lane {padding-block:3px 7px;gap:2px}
+    .lanes .lane>b,.laneNumber {font-size:15px}
+    .sprint .example,.sprint .sprintCards {font-size:13dvh;margin:4px auto}
+    .sprint .answers {margin:6px auto}
+    .answers .btn {flex-direction:row;margin:0;padding:4px 8px 9px}
+    .answers .card {font-size:14dvh}
+    .sprint h3 {margin-top:7px}
+    .sprintHint {min-height:25px}
+    .sprint .row {margin-bottom:3px}
+}
+@media(min-width:540px) and (max-width:805px) and (min-aspect-ratio:6/5) and (max-height:620px) {
+    #dock .icon {display:none}
+    #dock .btn {font-size:14px;padding-inline:5px}
+    #controls.wide .btn {padding-inline:6px}
 }

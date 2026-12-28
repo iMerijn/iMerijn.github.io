@@ -87,7 +87,7 @@ function show(snapshot) {
         if(p.lastBet) save('last',p.lastBet)
     }
     if(!app.online() && !checkpoint(table,app.run)) warn()
-    app.currentQuip=quote(situation(snapshot,app.mode,p))
+    app.currentQuip=quote(situation(snapshot,app.mode,p,app.run,previous))
     const delay=board.render(previous)
     social.update()
     return delay
