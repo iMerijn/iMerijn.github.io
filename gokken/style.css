@@ -14,7 +14,8 @@
 body,h1,h2,h3,p {margin:0}
 main {
     height:100vh;height:100dvh;min-height:640px;
-    position:relative;overflow:hidden;isolation:isolate;
+    /* A focused action must never scroll the table towards the overhanging felt. */
+    position:relative;overflow:hidden;overflow:clip;isolation:isolate;
     user-select:none;
     --unit:clamp(6.4px,1vh,12px);
     --unit:clamp(6.4px,1dvh,12px);
