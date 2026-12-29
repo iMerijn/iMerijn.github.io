@@ -48,6 +48,14 @@
 
         .intro p { font-size: 1.2rem; color: var(--text-muted); }
 
+        .intro .arcade {
+            display: inline-flex; align-items: center; gap: 9px; color: var(--text);
+            border: var(--border-width) solid var(--border); border-radius: var(--radius-pill);
+            padding: 9px 16px; margin-top: 16px; text-decoration: none; font-weight: 650;
+            background: var(--surface);
+        }
+        .intro .arcade:hover { border-color: var(--text); }
+
         .grid {
             display: grid;
             grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -157,6 +165,7 @@
         <div class="intro">
             <h1>Overzicht</h1>
             <p>Alles op een rij. Kijk maar ff.</p>
+            <a class="arcade" href="/games/"><img src="/games/icon.svg?v=dev" alt="" width="31" height="24">Alle games en dagkaart →</a>
         </div>
 
         <div class="grid">

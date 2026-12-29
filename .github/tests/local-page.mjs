@@ -14,6 +14,7 @@ const types = {
     svg: 'image/svg+xml',
     woff2: 'font/woff2',
     png: 'image/png',
+    jpg: 'image/jpeg',
     webp: 'image/webp',
     webmanifest: 'application/manifest+json',
     json: 'application/json'

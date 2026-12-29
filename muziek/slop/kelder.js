@@ -54,7 +54,8 @@ Slopify.module('kelder', S => {
     };
 
     S.PAGINAS.kelder = id => {
-        const spellen = id === 'spel';
+        const direct = /^spel\/(echt|gotchi)$/.exec(id);
+        const spellen = id === 'spel' || !!direct;
         $('inhoud').innerHTML = `
             <div class="k-kop"><h1>${spellen ? 'Spelletjes' : 'De Slopkelder'}</h1>
                 <p class="hero-sub">${spellen ? 'Drie quizzen, een koe, bingo en een hongerig huisdier.' : 'Hier staat alles wat we beter niet hadden kunnen bouwen. Pas op je hoofd.'}</p>
@@ -68,6 +69,12 @@ Slopify.module('kelder', S => {
                     <div class="k-kaarten">${lijst.map(kaart).join('')}</div></section>` : '';
             }).join('')}`;
         S.ververs();
+        if (direct && S.ACTIES['k-' + direct[1]]) {
+            // De speler tekent de pagina ook opnieuw bij het laden van de
+            // ranglijst. Open het spel alleen bij het volgen van de link.
+            history.replaceState(null, '', '#/kelder/spel');
+            S.ACTIES['k-' + direct[1]]();
+        }
     };
     S.ververs = () => { spelStatus(); if ($('k-blokken')) $('k-blokken').innerHTML = S.blokken.map(b => b()).join(''); };
 

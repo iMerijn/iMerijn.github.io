@@ -4,6 +4,12 @@ import { routeRandom, daily, endless, practice, challenge, today, coach, hoopGoa
 import { ParkLog, format, invite } from './scoreboard.js'
 
 const el = (id) => document.getElementById(id)
+if (document.referrer.startsWith(location.origin + '/games/')) {
+  el('back').href = '/games/'
+  el('back').title = 'Alle games'
+  el('back').setAttribute('aria-label', 'Terug naar alle games')
+}
+
 const canvas = el('park'),
   panel = el('panel')
 let finish = 0,

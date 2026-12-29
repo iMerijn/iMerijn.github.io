@@ -1,0 +1,106 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#141031">
+  <meta name="description" content="Speel Quote Rush, EXIT Park Run, Brainrot Blackjack en de zes spelletjes uit de Slopkelder. Vier je dag met vier uitdagingen.">
+  <title>DNSSEC Arcade · Alle games</title>
+  <link rel="icon" href="./icon.svg?v=dev" type="image/svg+xml">
+  <link rel="preload" href="/game/fonts/pixelify.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./arcade.css?v=dev">
+  <script type="module" src="./arcade.js?v=dev"></script>
+</head>
+<body>
+  <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="play" viewBox="0 0 16 16"><path d="M3 1h2v1h2v2h3v2h3v1h2v2h-2v1h-3v2H7v2H5v1H3z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 16 16"><path d="M5 1h3v2h2v2h2v2h2v2h-2v2h-2v2H8v2H5v-2h1v-2h2V9H1V7h7V5H6V3H5z"/></symbol>
+    <symbol id="cup" viewBox="0 0 20 20"><path d="M4 1h12v2h4v6h-2v2h-3v2h-3v3h4v3H4v-3h4v-3H5v-2H2V9H0V3h4zm-2 4v3h2V5zm14 0v3h2V5zM6 3v5h2V3z" fill-rule="evenodd"/></symbol>
+    <symbol id="dice" viewBox="0 0 18 18"><path fill-rule="evenodd" d="M3 1h12v2h2v12h-2v2H3v-2H1V3h2zm1 3v3h3V4zm7 0v3h3V4zM7.5 7.5v3h3v-3zM4 11v3h3v-3zm7 0v3h3v-3z"/></symbol>
+  </svg>
+  <main>
+    <header>
+      <a class="small back" href="/overzicht/"><svg aria-hidden="true"><use href="#arrow"/></svg> Overzicht</a>
+      <h1><img src="./icon.svg?v=dev" alt="" width="68" height="53">DNSSEC <span>Arcade</span></h1>
+      <button class="small" type="button" id="surprise" hidden><svg aria-hidden="true"><use href="#dice"/></svg> Verras me</button>
+      <a class="jump" href="#dagkaart"><svg aria-hidden="true"><use href="#cup"/></svg> Dagkaart <span id="jumpCount"></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+    </header>
+    <section class="library" aria-label="Alle games">
+      <article class="rush">
+        <a class="launch" href="/game/">
+          <div class="art"><img src="/game/art/cover.webp" alt="" fetchpriority="high" width="1672" height="941"></div>
+          <div class="info">
+            <h2>Quote Rush</h2>
+            <p>Spring over de daken, pak de parels en maak de quotes af.</p>
+            <span class="stat" id="rushRecord">36 levels · Solo of samen</span>
+            <span class="start"><svg aria-hidden="true"><use href="#play"/></svg> Spelen</span>
+          </div>
+        </a>
+        <div class="quick"><a href="/game/#cup">Arcadecup</a><a href="/game/#sterren">Sterrenjacht</a></div>
+      </article>
+      <article class="park">
+        <a class="launch" href="/subway/">
+          <div class="art"><img src="./park.jpg?v=dev" alt="" width="816" height="432"></div>
+          <div class="info">
+            <h2>EXIT Park Run</h2>
+            <p>Pak de munten en blijf Tobi voor op de drie banen.</p>
+            <span class="stat" id="parkRecord">3 banen · Solo</span>
+            <span class="start"><svg aria-hidden="true"><use href="#play"/></svg> Spelen</span>
+          </div>
+        </a>
+        <div class="quick"><a href="/subway/#oefenen">Oefenbaan</a><a href="/subway/#records">Records</a></div>
+      </article>
+      <article class="cards">
+        <a class="launch" href="/gokken/">
+          <div class="art table" aria-hidden="true">
+            <i class="sun"></i>
+            <i class="ace">A<b>♠</b></i>
+            <i class="king">K<b>♥</b></i>
+            <img src="/gokken/dealer.webp" alt="" width="640" height="640">
+            <i class="chip"></i><i class="chip red"></i>
+          </div>
+          <div class="info">
+            <h2>Brainrot Blackjack</h2>
+            <p>Speel tegen de robot of daag vrienden uit. Alleen met nepcoins.</p>
+            <span class="stat" id="cardRecord">10 spelstanden · Nepcoins</span>
+            <span class="start"><svg aria-hidden="true"><use href="#play"/></svg> Spelen</span>
+          </div>
+        </a>
+        <div class="quick"><a href="/gokken/#sprint21">21 Sprint</a><a href="/gokken/#stapel21">Stapel 21</a></div>
+      </article>
+      <article class="slop">
+        <a class="launch" href="/muziek/#/kelder/spel">
+          <div class="art"><img src="./slop.svg?v=dev" alt="" width="160" height="84"></div>
+          <div class="info">
+            <h2>Slopkelder</h2>
+            <p>Herken de slop, tik op de koebel of train je Slopgotchi.</p>
+            <span class="stat" id="slopRecord">6 spellen · Muziek &amp; quiz</span>
+            <span class="start"><svg aria-hidden="true"><use href="#play"/></svg> Spelen</span>
+          </div>
+        </a>
+        <div class="quick"><a href="/muziek/#/kelder/spel/echt">Echt of slop?</a><a href="/muziek/#/kelder/spel/gotchi">Slopgotchi</a></div>
+      </article>
+    </section>
+    <section id="dagkaart" aria-labelledby="dayTitle">
+      <div class="dayHeading">
+        <svg aria-hidden="true"><use href="#cup"/></svg>
+        <h2 id="dayTitle">Dagkaart</h2>
+        <time id="today"></time>
+        <span id="progress" role="status"></span>
+      </div>
+      <div class="challenges">
+        <a class="rush" href="/game/#dagrun"><i>1</i><span>Dagrun<small>Haal drie levels</small></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="park" href="/subway/#dagrit"><i>2</i><span>Dagrit<small>Ren 600 meter</small></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="cards" href="/gokken/#dagdeal"><i>3</i><span>Dagdeal<small>Speel vijf handen</small></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+        <a class="slop" href="/muziek/#/kelder/spel"><i>4</i><span>Slopkelder<small>Maak één spel af</small></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div id="victory" hidden>
+        <b>Volle kaart!</b> Alle vier gehaald. Morgen staan er nieuwe uitdagingen klaar.
+        <button type="button" id="share" class="small">Kopieer score</button>
+        <textarea id="copy" aria-label="Je dagscore" readonly hidden></textarea>
+      </div>
+    </section>
+    <footer id="notice">Je scores blijven in deze browser. De dagkaart wisselt om middernacht in Nederland.</footer>
+  </main>
+</body>
+</html>

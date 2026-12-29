@@ -26,6 +26,12 @@ import { celebrate } from './celebration.js';
 import * as panels from './panels.js';
 
 const $ = id => document.getElementById(id);
+if (document.referrer.startsWith(location.origin+'/games/')) {
+  const back=document.querySelector('#home .back');
+  back.href='/games/';
+  back.querySelector('span').textContent='Alle games';
+}
+
 const home=$('home'), stage=$('stage'), panel=$('panel'), screen=$('screen');
 let storage;
 try { storage=window.localStorage; } catch { /* Alleen de huidige sessie. */ }

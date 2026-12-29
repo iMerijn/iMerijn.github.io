@@ -1178,6 +1178,8 @@
             const ref = new URL(document.referrer);
             if (ref.origin === location.origin && ref.pathname.startsWith('/overzicht')) {
                 document.querySelector('a.back-link').href = '/overzicht/';
+            } else if (ref.origin === location.origin && ref.pathname.startsWith('/games/')) {
+                document.querySelector('a.back-link').href = '/games/';
             }
         } catch (e) {}
     </script>

@@ -11,6 +11,12 @@ import {checkOffline} from './offline.js'
 import {tone} from './sound.js'
 import {$,notify,clearDialogs} from './ui.js'
 
+if(document.referrer.startsWith(location.origin+'/games/')) {
+    $('overview').href='/games/'
+    $('overview').title='Alle games'
+    $('overview').setAttribute('aria-label','Terug naar alle games')
+}
+
 const pick=createPicker()
 let table,link,timer,pausedStep,lastFree,storageWarning=false
 const app={
