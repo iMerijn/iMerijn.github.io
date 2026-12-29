@@ -180,7 +180,7 @@ button.k-boek:hover { text-decoration: underline; }
 .k-snel { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
 .k-snel a, .k-arcade { display: inline-flex; align-items: center; padding: 10px 14px; min-height: 42px; border: var(--border-width) solid var(--border); border-radius: var(--radius-control); color: var(--text); text-decoration: none; font-weight: 600; }
 .k-snel a:hover, .k-arcade:hover { border-color: var(--text); }
-.k-kaart .k-vandaag { color: var(--green); margin-top: 6px; font-weight: 600; }
+.k-kaart .k-vandaag { color: var(--text); margin-top: 6px; font-weight: 600; }
 .k-dag { font-size: .95rem; margin-bottom: 15px; }
 #k-stand > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: .88rem; }
 #k-stand .k-stappen { margin: 8px 0 20px; }
@@ -213,3 +213,39 @@ button.k-boek:hover { text-decoration: underline; }
 }
 /* Een melding hoort geen antwoord of knop te blokkeren. */
 #slopvenster .toast { pointer-events: none; top: max(8px, env(safe-area-inset-top)); bottom: auto; max-width: min(78vw, 460px); }
+.k-ritme { display: flex; justify-content: space-between; gap: 6px; flex-wrap: wrap; font-size: .9rem; margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+#k-tik { font-weight: 650; }
+#k-hint { min-height: 3em; }
+#k-seconden { min-width: 3em; text-align: right; }
+@media (max-height: 500px) {
+    .k-koe { margin: 0 auto; padding: 6px 24px; font-size: 3.6rem; }
+    #k-hint { min-height: 0; margin-top: 2px; }
+    #k-hint + .voet { margin-top: 4px; }
+}
+
+/* Slopbingo en Dierenrij */
+.k-bingokop { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+#k-lijnen { font-size: .9rem; font-weight: 650; }
+#k-wissen { margin-top: 16px; }
+.k-bingo .bijna { outline: 2px dashed currentColor; outline-offset: -3px; }
+.k-bingo .lijn { box-shadow: inset 0 0 0 1px var(--green); cursor: default; }
+.k-dierenrij, .k-dierenkeus { display: flex; gap: clamp(4px, 1.5vw, 9px); margin: 20px auto; justify-content: center; }
+.k-dierenrij span, .k-dierenkeus button {
+    background: var(--surface); border: var(--border-width) solid var(--border); border-radius: var(--radius-control);
+    display: grid; place-items: center; color: var(--text); line-height: 1.25;
+}
+.k-dierenrij span { flex: 1; min-width: 0; max-width: 54px; aspect-ratio: 1 / 1.2; font-size: clamp(18px, 5.2vw, 30px); border-radius: 9px; }
+.k-dierenrij .raak { border-color: var(--green); }
+.k-dierenrij .mis { border-color: var(--red); }
+.k-dierenkeus button { flex: 1; font-size: clamp(1.7rem, 8vw, 2.4rem); padding: 9px 0; gap: 6px; cursor: pointer; touch-action: manipulation; }
+.k-dierenkeus button:hover { border-color: var(--text-muted); }
+.k-dierenkeus button:active { background: var(--border); }
+.k-dierenkeus kbd { color: var(--text-muted); }
+@media (max-width: 480px) {
+    #slopvenster:has(.k-bingo, .k-dierenrij) { padding-inline: 14px; }
+    .k-bingo { gap: 4px; }
+    .k-bingo button { min-height: 80px; padding: 6px 3px; font-size: clamp(.67rem, 2.95vw, .8rem); }
+    .k-bingokop { gap: 5px; }
+    #k-lijnen { font-size: .82rem; }
+    .k-dier { margin: 6px auto; }
+}
