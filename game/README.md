@@ -39,6 +39,12 @@ Een korte tik maakt een lage sprong. Houd de knop vast voor extra hoogte, laat l
 
 **Pauze → Voorbeeld** laat in het avontuur, de Tour en de bazengevechten een foutloze route zien. Sluit het voorbeeld om vanaf precies dezelfde plek verder te gaan. In **Instellingen** kun je ook op 75% snelheid spelen, beweging verminderen of tegen je eigen spook lopen.
 
+## Sterrenjacht en oefensprongen
+
+In [Sterrenjacht](https://doetdednssechetnogwel.nl/game/#sterren) zie je per level of je de quote hebt bezorgd, alle parels hebt gepakt en foutloos hebt gespeeld. Kies Avontuur of Brainrot Tour en ga direct naar een ontbrekende ster. De blauwe markeringen boven het speelveld laten zien waar de drie parels liggen.
+
+Mis je steeds dezelfde parel? Kies in **Pauze** de eerste, tweede of derde parel. Je begint op een platform vlak voor die sprong. Met **Kijk mee** zie je de sprong vertraagd. Oefen zo vaak je wilt en kies **Terug naar mijn ronde**. Tijd, positie, hartjes en score van je eigen poging veranderen niet.
+
 ## Arena
 
 | Spel | Doel |
@@ -51,13 +57,27 @@ Een korte tik maakt een lage sprong. Houd de knop vast voor extra hoogte, laat l
 | Training | Kies onder **Bazenstrijd** een van de negen bazen. Probeer je kracht uit of bekijk het voorbeeld. Oefenen verandert je records niet. |
 | Sprint | Race op 27 banen tegen de computer, naast elkaar op één scherm of tegen een gedeelde rit. Bereik als eerste de brievenbus binnen 90 seconden. |
 
+### [Arcadecup](https://doetdednssechetnogwel.nl/game/#cup)
+
+Speel achter elkaar de Quote-arena, Pareljacht en Sprint. Solo verdien je per gehaald doel één ster. Je beste cupresultaat per moeilijkheidsgraad blijft bewaard, los van de 108 levelsterren.
+
+| Cup | Quote-arena | Pareljacht in 60 seconden | Sprint |
+|---|---|---|---|
+| Brons | 3 van 6 goed | 2.600 punten | Win op tempo Rustig |
+| Zilver | 4 van 6 goed | 4.000 punten | Win op tempo Snel |
+| Goud | 5 van 6 goed | 5.500 punten | Win op tempo Expert |
+
+De computer loopt sneller in elke hogere klasse. Speel je met z'n tweeën op één scherm, dan krijgt de winnaar van een ronde twee punten. Bij gelijkspel krijgt ieder één punt. Na drie rondes wint de speler met de meeste punten.
+
+### Met twee spelers
+
 Bij **Kantoorduel** en **Pareljacht** loopt speler 1 met A en D en springt met W. Speler 2 gebruikt ←, → en ↑. Twee standaardcontrollers werken ook. Bij een losgekoppelde controller pauzeert het spel.
 
 In **Sprint** ren je automatisch. Speler 1 gebruikt A voor kracht, W voor springen en D voor dash. Speler 2 gebruikt daarvoor ←, ↑ en →. De computer volgt de voorbeeldroute op drie snelheden. **Deel jouw race** maakt een link met baan, personage, tijd en stuurcommando’s. De ontvanger speelt tegen de opgenomen rit. Een erg lange invoerreeks past soms niet in een link.
 
 ## Nog meer spelen
 
-- **Dagrun** kiest dagelijks drie levels uit verschillende werelden, inclusief een eindbaas. De wissel is om middernacht in Nederland.
+- De [Dagrun](https://doetdednssechetnogwel.nl/game/#dagrun) kiest dagelijks drie levels uit verschillende werelden, inclusief een eindbaas. Na de eerste en tweede ronde kun je later op dezelfde dag verder. De tussenstand staat in `quote-rush.v1.day`. Om middernacht in Nederland wisselt de route. Een voltooide Dagrun telt mee op je [dagkaart](https://doetdednssechetnogwel.nl/games/#dagkaart).
 - **Levels → Levelstudio** laat je achttien platforms bewerken. Kies afstanden, hoogtes, gevaren, een van negen werelden, een quote en eventueel een baas. Je kunt wijzigingen terugdraaien en je baan testen. Met **Bewaar** sla je één ontwerp lokaal op. Met **Deel link** kun je meer ontwerpen bewaren of iemand anders laten spelen. Een ontvangen baan vervangt je opgeslagen ontwerp pas als je zelf op **Bewaar** drukt.
 - **Levels → Eindeloos** geeft je drie hartjes voor een steeds moeilijkere reeks. Elke derde ronde wacht een baas. Met [een voorbeeldreeks](https://doetdednssechetnogwel.nl/game/#reeks=246811) krijgt iedereen dezelfde platforms, quotes en bazen. Je kunt ook je eigen recordreeks opnieuw spelen.
 
@@ -84,7 +104,13 @@ Voor de [tests](../.github/tests/) volstaat Node.js 22. Voer ze vanuit de hoofdm
 npm --prefix game test
 ```
 
-De tests vergelijken de vragen inclusief interpunctie met [de bronquotes](../quotes/quotes.md). Ze spelen alle 36 levels, negen losse gevechten en 27 racebanen met stuurcommando’s uit. Ze controleren ook de drie computertempo’s, het delen en opnieuw afspelen van ritten, de spelstand en de bestanden voor offline gebruik.
+De tests spelen alle 108 oefensprongen en controleren de drie cups, dagruns en tussenstanden. Ze vergelijken de vragen inclusief interpunctie met [de bronquotes](../quotes/quotes.md). Ze spelen alle 36 levels, negen losse gevechten en 27 racebanen met stuurcommando’s uit. Ze controleren ook de drie computertempo’s, het delen en opnieuw afspelen van ritten, de spelstand en de bestanden voor offline gebruik.
+
+Met Playwright, Chromium en WebKit kun je ook alle browsertests vanaf de hoofdmap draaien. De tests gebruiken lokale bestanden en een tijdelijk browserprofiel. De offlinetest stopt de lokale webserver voordat hij de spelkopieën opent.
+
+```sh
+node --test --test-concurrency=1 .github/tests/*.browser.mjs
+```
 
 Gebruik een apart browserprofiel voor tests met een lege spelstand. Controleer aanraakknoppen, draaien van het scherm, pauze, het sluiten van een voorbeeld, geluidsinstellingen en het opnieuw openen van een opgeslagen spelstand.
 

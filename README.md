@@ -72,10 +72,23 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
 - **👑 Premium:** €0,00 per maand. Haalt de nepreclame weg. Verder verandert er niks.
 - **🕳️ De Slopkelder:** Alles wat we beter niet hadden kunnen bouwen, op één pagina (`/muziek/#/kelder`). Enter at your own risk.
   - *Afspeelchaos:* slopklavier, de drop, sloproulette, een slaaptimer die je wakker maakt, kantoorruis en een skipboete.
-  - *Spelletjes:* Raad de slop, Maak de zin af, Echt of slop, Koebelheld, Slopbingo en een Slopgotchi die mokt als je niet luistert.
+  - [Speel de zes spelletjes uit de kelder](https://doetdednssechetnogwel.nl/muziek/#/kelder/spel). Vink ze alle zes af op één dag.
   - *Nepdiensten:* radio met nepfiles, horoscoop, concertkaartjes voor niks, klantenservice die niet helpt. Alles verzonnen, alles € 0,00.
   - *Verzamelen:* slopmunten, levels, badges, een winkel waar je een steen koopt, deelplaatjes en certificaten. Main character energy.
   - *Samen:* emoji's op een moment in het nummer, topscores (alleen met bijnamen van de Quotes-pagina) en een kantoordoel.
+
+## 🕹️ [DNSSEC Arcade](https://doetdednssechetnogwel.nl/games/)
+
+Begin via **Overzicht → Alle games en dagkaart** of laat **Verras me** een spel kiezen. Voor een volle [dagkaart](https://doetdednssechetnogwel.nl/games/#dagkaart) speel je de drie levels van de Dagrun, ren je 600 meter in de Dagrit, speel je de vijf handen van de Dagdeal en rond je één spel in de Slopkelder af. De volgorde kies je zelf.
+
+De Arcade leest de spelstanden in dezelfde browser. Je kunt tussendoor weg en later op de dag terugkomen. Bij vier vinkjes kun je je score kopiëren. Om middernacht in Nederland begint een nieuwe kaart.
+
+### [De zes keldergames](https://doetdednssechetnogwel.nl/muziek/#/kelder/spel)
+
+- **Raad de slop**, **Maak de zin af** en **Echt of slop?** houden je beste reeks bij. Bekijk na afloop wat je miste en oefen die vragen opnieuw. De herkansing levert geen extra punten op.
+- Bij **Koebelheld** tik je twintig seconden op de maat. Kijk na elke tik of je te vroeg of te laat was. Druk op **P** voor pauze. Je kunt ook meteen met losse tikken beginnen.
+- Streep bij **Slopbingo** af wat je hoort. Vier op een rij levert één beloning op. Speel door tot de kaart vol is.
+- Kies bij [Slopgotchi](https://doetdednssechetnogwel.nl/muziek/#/kelder/spel/gotchi) **Speel Dierenrij**. Onthoud drie tot acht dieren in de juiste volgorde en herhaal de rij met de knoppen of met **1** tot en met **4**.
 
 ## 🏃 [EXIT Park Run](https://doetdednssechetnogwel.nl/subway/)
 
@@ -85,7 +98,11 @@ Ren met Tung door het speelpark, het waterpark en het stadion van EXIT Toys. Het
 - **De hoge route** begint met een schans. Pak de magneet voor zes seconden extra bereik en stuur na de trampolinesprong door de gouden ring voor tien bonusmunten.
 - **Drie stunts** op rij verdubbelen de waarde van de gewone munten tot je volgende fout. Met veertig munten verdien je een Tobi-schild dat één kleine misser opvangt.
 
-Veeg op je telefoon of gebruik de pijltjes of WASD. Met spatie spring je, met P pauzeer je en met M zet je het geluid aan of uit. Je verste afstand blijft op dit apparaat bewaard.
+Begin op de [oefenbaan](https://doetdednssechetnogwel.nl/subway/#oefenen). Volg de pijlen over 300 meter op 70% snelheid. Na een botsing kun je door. Klaar voor de [Dagrit](https://doetdednssechetnogwel.nl/subway/#dagrit)? Iedereen krijgt hetzelfde parcours. Haal de finish op 600 meter voor één ster. Verzamel in dezelfde rit minstens 100 munten en pak twee gouden ringen voor de andere twee.
+
+Na **Ontsnap aan Tobi** kun je een vriend uitdagen om op hetzelfde parcours verder te komen. Tik op de beker voor [je records](https://doetdednssechetnogwel.nl/subway/#records).
+
+Veeg op je telefoon of gebruik de pijltjes of WASD. Met spatie spring je, met **P** pauzeer je en met **M** zet je het geluid aan of uit. Via **?** kun je de stuurknoppen in beeld zetten en het spel bewaren om zonder internet te spelen.
 
 ## 🃏 [Brainrot Blackjack](https://doetdednssechetnogwel.nl/gokken/)
 
@@ -98,7 +115,9 @@ In **Vrij spel** begin je met 1.000 coins. Tik op de fiches om te stapelen, bijv
 - Los in [de tour](https://doetdednssechetnogwel.nl/gokken/#tour) 18 puzzels op in zes werelden. Haal het doel, pak de bonus en speel zonder hint voor alle 54 sterren.
 - Versla in [Boss Rush](https://doetdednssechetnogwel.nl/gokken/#bossrush) zes bazen met je ruilkaart en schild. Na iedere baas krijg je beide krachten en maximaal twee levens terug.
 - Iedereen krijgt dezelfde vijf handen in de [Dagdeal](https://doetdednssechetnogwel.nl/gokken/#dagdeal). Om middernacht Nederlandse tijd start een nieuwe serie.
-- Maak zo vaak mogelijk 21 in 60 seconden in [21 Sprint](https://doetdednssechetnogwel.nl/gokken/#sprint21). In [Stapel 21](https://doetdednssechetnogwel.nl/gokken/#stapel21) verdeel je 52 kaarten over vier stapels met één reservekaart en drie levens.
+- Tik tijdens **Vrij spel** of **Oefenen** op **Coach** of druk op **C**. Leg proefkaarten op je hand en neem ze weer terug. De Kaartcoach gebruikt alleen de zichtbare kaarten. Sluit hem om verder te spelen met je eigen hand en inzet.
+- Maak zo vaak mogelijk 21 in 60 seconden in [21 Sprint](https://doetdednssechetnogwel.nl/gokken/#sprint21). Je kunt zonder klok oefenen of na afloop alleen de gemiste handen opnieuw proberen.
+- Verdeel in [Stapel 21](https://doetdednssechetnogwel.nl/gokken/#stapel21) 52 kaarten over vier stapels. Zet de kaartvooruitblik aan om te zien wat de huidige kaart per stapel doet. In de [Dagstapel](https://doetdednssechetnogwel.nl/gokken/#dagstapel) krijgt iedereen dezelfde volgorde. Die partij heeft een eigen bewaarplek en dagrecord. Je XP en missies blijven gelijk.
 - Kies aan de [oefentafel](https://doetdednssechetnogwel.nl/gokken/#oefenen) je beginhand en de open kaart van de robot. Via **Mijn club → Rondes** kun je ook een eerdere hand terugkijken en een andere zet proberen.
 
 ### Met vrienden of bots
@@ -123,7 +142,9 @@ De inbox is ontploft. Rennen dus. Verzamel de gouden aanhalingstekens, ren naar 
 [Kies je personage](https://doetdednssechetnogwel.nl/game/#personages) en spring de [Brainrot Tour](https://doetdednssechetnogwel.nl/game/#tour) in. Gebruik de knuppel van **Tung Tung Tung Sahur** tegen Gongzilla of surf met **Tralalero Tralala** over een gat in het rif. Alle acht helden zijn meteen speelbaar. Voor een tweede speler kies je een eigen held en stijl.
 
 - **Avontuur en Tour** hebben samen 36 levels, negen bazen en 108 sterren. Vastgelopen? Kies **Pauze → Voorbeeld** en kijk de sprong af.
-- **Dagrun** geeft iedereen dezelfde drie levels, inclusief een eindbaas. Om middernacht in Nederland wisselt de route.
+- In [Sterrenjacht](https://doetdednssechetnogwel.nl/game/#sterren) zie je welke sterren je nog mist. Via **Pauze** oefen je één van 108 parelsprongen. Na de oefening staat je oorspronkelijke ronde klaar.
+- De [Dagrun](https://doetdednssechetnogwel.nl/game/#dagrun) geeft iedereen dezelfde drie levels, inclusief een eindbaas. Je kunt na elke ronde verder in dezelfde browser tot de route om middernacht in Nederland wisselt.
+- In de [Arcadecup](https://doetdednssechetnogwel.nl/game/#cup) speel je de Quote-arena, Pareljacht en Sprint achter elkaar. Ga voor drie sterren per cup of versla een tweede speler op één scherm.
 - **[Arena](https://doetdednssechetnogwel.nl/game/#arena)** heeft 48 echte quotes voor Solo en Kantoorduel. Ga samen op Pareljacht, oefen tegen een baas of versla ze alle negen in de Heldenstrijd.
 - **[Sprint](https://doetdednssechetnogwel.nl/game/#race)** heeft 27 racebanen. Speel met z’n tweeën op één scherm of deel een opname van je snelste rit als uitdaging.
 - **Levels** bevat ook de Levelstudio en Eindeloos. Bouw je eigen baan of kijk wie het langst overleeft in [dezelfde reeks](https://doetdednssechetnogwel.nl/game/#reeks=246811).
@@ -179,9 +200,12 @@ Nerd alert, maar we respect it. 🤓
 | `quotes/index.html` | Quotes-pagina |
 | `quotes/quotes.md` | Alle quotes (de bron), gescheiden door `---` |
 | `klantparels/index.html` | Klantparels-pagina |
-| `subway/` | EXIT Park Run, een 3D-hardloopspel met Three.js, Web Audio en een lokaal record |
+| `games/` | DNSSEC Arcade met de dagkaart en snelkoppelingen naar alle spellen |
+| `subway/` | EXIT Park Run met Three.js, oefenbaan, Dagrit en deelbare routes |
+| `gokken/` | Brainrot Blackjack met tien spelstanden, Kaartcoach en lokale spelstanden |
 | `game/` | Quote Rush, een platformspel met Canvas, Web Audio en een lokale spelstand |
-| `.github/tests/` | Speltests met Node.js. Draai `npm --prefix game test` vanaf de hoofdmap |
+| `game/offline.js` en `game/offline-worker.js` | Download en herstel van de offlinekopieën van Quote Rush, Park Run en Blackjack. Elk spel heeft een eigen registratie en cache |
+| `.github/tests/` | Draai `npm --prefix game test` vanaf de hoofdmap. Met Playwright, Chromium en WebKit kun je ook `node --test --test-concurrency=1 .github/tests/*.browser.mjs` draaien |
 | `muziek/index.html` + `slopify.js` | Slopify: de pagina en de code erachter |
 | `muziek/bieb.js` | Alles rond een nummer: menu, wachtrij, eigen playlists, offline bewaren en vegen |
 | `muziek/sw.js` + `app.webmanifest` + `app/` | Laat Slopify zonder internet openen en als app op je telefoon staan. Geldt alleen voor `/muziek/` |
