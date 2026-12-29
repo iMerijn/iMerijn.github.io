@@ -84,10 +84,6 @@
   .lane-info { font-size:12px; top:2px; padding:3px 6px 6px }
   .lane-info>div { height:3px }
 }
-@media(min-width:741px) {
-  .match-options .race-option { grid-column:1/-1; grid-template-columns:16% 1fr; min-height:94px }
-  .race-option canvas { max-width:145px }
-}
 @media(max-height:650px) and (max-width:600px) {
   #panel[data-mode=race-setup] { padding-block:12px 16px }
   #panel[data-mode=race-setup] header { margin-bottom:9px }

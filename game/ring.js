@@ -14,7 +14,25 @@ const colors=['#4affca','#ff9ddd'];
 export function preview(canvas,options) {
   const mode=canvas.dataset.preview;
   const c=canvas.getContext('2d');
-  if(mode==='hunt') {
+  if(mode==='cup') {
+    // De handvatten, kelk en voet van de beker.
+    for(const x of [30,66]) {
+      box(c,ink,x,16,19,24,5);
+      box(c,'#ffa028',x+2,18,15,20,4);
+      box(c,ink,x+5,21,9,13,2);
+    }
+    block(c,ink,51,43,12,17);
+    block(c,'#ffb121',53,43,8,15);
+    box(c,ink,38,53,38,13);
+    box(c,'#fff269',40,55,34,8);
+    box(c,ink,37,10,40,36,7);
+    box(c,'#ffac1a',39,12,36,32,6);
+    box(c,'#ffe040',39,12,29,30,6);
+    block(c,'#fff7b7',39,13,35,4);
+    sparkle(c,57,28,'#fff',8);
+    sparkle(c,25,11,'#ffec5d',4);
+    sparkle(c,88,49,'#ffec5d',5);
+  } else if(mode==='hunt') {
     drawHero(c,{dir:1,x:37,y:64,vy:-5},options,0);
     pickup(c,{x:82,y:30,kind:'gem'},0,true);
     sparkle(c,72,17,'#ffffbe',4);
@@ -63,7 +81,7 @@ export class Ring {
   updateQuestion() {
     const m=this.m;
     const q=m.question;
-    $('round-no').textContent='Ronde '+m.round+(m.duo?' / 12':'');
+    $('round-no').textContent='Ronde '+m.round+(m.duo?' / 12':Number.isFinite(m.limit)?' / '+m.limit:'');
     $('ring-quote').innerHTML='“'+q.lead+'<span>…</span>'+q.tail+'”';
     this.pads.forEach((pad,i)=>{
       pad.textContent=m.answers[i];

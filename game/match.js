@@ -43,7 +43,8 @@ export const answerX = i => fieldWidth*(i+.5)/3;
 export const padAt = x => [0,1,2].find(i=>Math.abs(answerX(i)-x)<=72) ?? -1;
 
 export class Match {
-  constructor(duo,emit=()=>{},random=Math.random) {
+  constructor(duo,emit=()=>{},random=Math.random,limit=Infinity) {
+    this.limit=limit;
     this.duo=duo;
     this.emit=emit;
     this.random=random;
@@ -112,7 +113,7 @@ export class Match {
     if(this.wait>0) {
       this.wait=Math.max(0,this.wait-STEP);
       if(!this.wait && this.verdict) {
-        const done=this.duo ? Math.max(...this.scores)>=5 || this.round>=12 : !this.lives;
+        const done=this.duo ? Math.max(...this.scores)>=5 || this.round>=12 : !this.lives || this.round>=this.limit;
         if(done) this.finished=true;
         else this.beginRound();
       }

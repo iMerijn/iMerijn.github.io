@@ -74,6 +74,10 @@ export class Profile {
         this.raceBest[index]={time,hero,code:typeof code==='string' && code.length<=1850?code:null};
       }
     }
+    this.cupBest=[0,1,2].map(i=>{
+      const n=raw.cupBest?.[i];
+      return Number.isInteger(n) && n>=0 && n<=3?n:0;
+    });
     this.soloBest=valid(raw.soloBest) ? raw.soloBest : 0;
     this.rushBest=fightRecord(raw.rushBest,6);
     this.heroesBest=fightRecord(raw.heroesBest,9);
@@ -158,8 +162,8 @@ export class Profile {
 
   save() {
     try {
-      const { options, records, daily, soloBest, rushBest, heroesBest, raceBest, huntBest, studio, marathon } = this;
-      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest, heroesBest, raceBest, huntBest, studio, marathon }));
+      const { options, records, daily, soloBest, rushBest, heroesBest, raceBest, huntBest, cupBest, studio, marathon } = this;
+      this.storage.setItem(prefix,JSON.stringify({ options, records, daily, soloBest, rushBest, heroesBest, raceBest, huntBest, cupBest, studio, marathon }));
       return true;
     } catch { return false; }
   }
@@ -194,6 +198,25 @@ export class Profile {
     const faster=!old || run.time<old.time;
     if(faster && saved) this.updateGhost(i,run.t<180?run.ghost:null);
     return { saved, faster, high:!!old && run.score>old.score, gained:countStars(record)-countStars(old) };
+  }
+
+  dayCheckpoint(date) {
+    const saved=this.read(prefix+'.day');
+    if(saved?.date!==date || ![1,2].includes(saved.position)) return null;
+    const {position,score,gems,time}=saved;
+    if(!Number.isSafeInteger(gems) || gems<0 || gems>position*3 ||
+      !Number.isSafeInteger(score) || score<0 || score>position*100000 || !valid(time) || !time) return null;
+    return {date,position,score,gems,time,levels:dailyLevels(date)};
+  }
+
+  saveDay({date,position,score,time,gems}) {
+    try {
+      // Een ronde die gisteren begon mag de nieuwe dagrun niet overschrijven.
+      if(date!==dayKey()) return true;
+      if(position===2) this.storage.removeItem(prefix+'.day');
+      else this.storage.setItem(prefix+'.day',JSON.stringify({date,position:position+1,score,time,gems}));
+      return true;
+    } catch { return false; }
   }
 
   finishDay(date,score,time) {

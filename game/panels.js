@@ -151,6 +151,7 @@ export function collectionPanel(profile,tab) {
 
 export function dailyPanel(profile,day) {
   const best = profile.daily[day.date];
+  const saved=profile.dayCheckpoint(day.date);
   const list=day.levels.map(i=>{
     const level=levels[i], w=worlds[level.world];
     return '<div class="day-stage" '+banner(w)+'>'+label(level.number+' · '+(level.boss?'Eindbaas':w.name))+
@@ -160,8 +161,10 @@ export function dailyPanel(profile,day) {
     '<div class="day-stages">'+list+'</div>'+
     '<p class="personal">'+(best?'Jouw beste score vandaag · '+points(best.score)+' punten<br>Snelste tijd · '+preciseTime(best.time):
       'Je eerste poging van vandaag. Hoeveel punten pak je?')+'</p>'+
-    actions(button('daily-start','Start dagrun','time',focus))+
-    tagline('Deze scores tellen apart. Je avontuur blijft bewaard.');
+    (saved?tagline(points(saved.score)+' punten · '+saved.gems+' parels bewaard')+
+      actions(button('daily-resume','Verder met ronde '+(saved.position+1),'play',focus),button('daily-start','Vanaf het begin','reset')):
+      actions(button('daily-start','Start dagrun','time',focus)))+
+    tagline('Na elke ronde kun je later op de dag verder. Je avontuur blijft bewaard.');
 }
 
 export function settingsPanel(profile,storageOK,offline) {
@@ -316,7 +319,7 @@ export function victoryPanel(profile,day,level) {
 
 export function arenaPanel(profile,touch) {
   const card=(action,world,name,description,hint)=>
-    '<button data-action="'+action+'" '+(action==='race'?'class="race-option" ':'')+banner(worlds[world])+'>'+
+    '<button data-action="'+action+'" '+banner(worlds[world])+'>'+
     '<span class="preview"><canvas width="114" height="74" data-preview="'+action+'" aria-hidden="true"></canvas></span>'+
     '<b>'+name+icon('right')+'</b><span>'+description+'</span><small>'+hint+'</small></button>';
   return title('Arena')+actions(changeHero(profile),changeHero(profile,true))+'<div class="match-options">'+
@@ -330,6 +333,8 @@ export function arenaPanel(profile,touch) {
       'Klassiek · Heldenstrijd · Training')+
     card('race',6,'Sprint','Race tegen elkaar of de computer. Deel je rit met vrienden.',
       '27 banen · 3 snelheden · 1 of 2 spelers')+
+    card('cup',8,'Arcadecup','Speel de quote-arena, Pareljacht en Sprint in één toernooi.',
+      '3 bekers · Solo of duel')+
     '</div>'+tagline('48 EXIT Toys-quotes. Je scores staan los van je avontuur.');
 }
 

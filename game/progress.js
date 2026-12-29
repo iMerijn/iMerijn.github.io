@@ -8,8 +8,8 @@ export const maxBackupBytes=2*1024*1024;
 const format='quote-rush.progress.v1';
 
 function results(p) {
-  const {records,daily,soloBest,rushBest,heroesBest,raceBest,huntBest,marathon}=p;
-  return {records,daily,soloBest,rushBest,heroesBest,raceBest,huntBest,marathon};
+  const {records,daily,soloBest,rushBest,heroesBest,raceBest,huntBest,cupBest,marathon}=p;
+  return {records,daily,soloBest,rushBest,heroesBest,raceBest,huntBest,cupBest,marathon};
 }
 
 export function exportProgress(profile) {
@@ -65,6 +65,7 @@ export function previewProgress(current,text) {
     next.daily[date]=old?{time:Math.min(old.time,entry.time),score:Math.max(old.score,entry.score)}:entry;
   }
   for(const date of Object.keys(next.daily).sort().slice(0,-90)) delete next.daily[date];
+  next.cupBest=next.cupBest.map((n,i)=>Math.max(n,incoming.cupBest[i]));
   next.soloBest=Math.max(next.soloBest,incoming.soloBest);
   for(const key of ['rushBest','heroesBest','marathon']) next[key]=betterSeries(next[key],incoming[key]);
   for(const mode of ['solo','team']) {

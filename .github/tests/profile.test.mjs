@@ -87,3 +87,21 @@ test('Training telt nooit mee en beide bazenseries hebben een eigen record',()=>
   assert.equal(q.tourCompleted,0);
   assert.ok(q.badges().find(([name])=>name==='Boss boven baas')[2]);
 });
+
+test('Een tussenstand hervat bij de volgende ronde van vandaag en blijft gescheiden van dagrecords',()=>{
+  const s=memory(), p=new Profile(s), date=dayKey();
+  assert.equal(p.dayCheckpoint(date),null);
+  const day={date,position:0,time:14,score:870,gems:2};
+  assert.ok(p.saveDay(day));
+  assert.deepEqual(new Profile(s).dayCheckpoint(date),{...day,position:1,levels:dailyLevels(date)});
+  assert.equal(p.dayCheckpoint('1990-01-01'),null);
+  assert.deepEqual(p.daily,{});
+  p.saveDay({...day,position:1,score:1880,gems:5});
+  assert.equal(p.dayCheckpoint(date).position,2);
+  assert.equal(p.dayCheckpoint(date).score,1880);
+  p.saveDay({...day,position:2});
+  assert.equal(p.dayCheckpoint(date),null);
+  p.saveDay({...day,position:0,gems:4});
+  assert.equal(p.dayCheckpoint(date),null);
+  assert.equal(new Profile(null).saveDay(day),false);
+});

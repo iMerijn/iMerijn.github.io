@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { circuits } from '../../game/cup.js';
 import assert from 'node:assert/strict';
 import { Race, tracks, readRace } from '../../game/race.js';
 import { Profile } from '../../game/storage.js';
@@ -136,4 +137,12 @@ test('Racebesten blijven lokaal per baan bewaard en ontgrendelen geen quotes',()
   assert.deepEqual(q.raceBest[0],race.result);
   assert.equal(q.tourCompleted+q.completed,0);
   assert.equal(q.unlocked(1),false);
+});
+
+test('De computerrivaal is in alle drie de Arcadecups te verslaan',()=>{
+  for(const [pace,c] of circuits.entries()) {
+    const track=tracks.find(t=>t.index===c.track);
+    const race=play(new Race(track,team,{pace}));
+    assert.equal(race.winner,0,c.name);
+  }
 });

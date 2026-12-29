@@ -7,6 +7,7 @@ import { Hunt, huntWorlds, huntModes } from './hunt.js';
 import { Race, tracks, readRace } from './race.js';
 import { RaceView, racePanel, racePause, raceEnd } from './race-view.js';
 import { Match } from './match.js';
+import { Cup, circuits, cupSetup, cupBoard, cupPause } from './cup.js';
 import { Editor, invitePanel, marathonPanel, remixResult } from './studio.js';
 import { challenge, encode, Marathon, remixLevel } from './remix.js';
 import { Rush } from './rush.js';
@@ -42,7 +43,7 @@ const input = new Input(command,()=>mode);
 const hud = new Hud(input);
 const view = new View(screen,$('backdrop'));
 const ring = new Ring();
-let match, rush, huntStage=0;
+let match, rush, huntStage=0, cup=null, circuit=0;
 let race, raceView, rival=null, trackIndex=0, pace=0;
 let editor=new Editor(profile), series=null;
 let slot='hero', crewOrigin='home';
@@ -201,7 +202,7 @@ function mainMenu() {
   hidePanel();
   mode='home';
   input.reset();
-  run=pausedRun=day=match=rush=series=race=null;
+  run=pausedRun=day=match=rush=series=race=cup=null;
   $('racetrack').hidden=true;
   ring.el.hidden=true;
   sound.stop();
@@ -272,6 +273,7 @@ function openChallenge() {
   if(location.hash==='#studio') return showEditor();
   if(location.hash==='#race') return showRace();
   if(location.hash.startsWith('#race=')) return openRace(location.hash.slice(6));
+  if(location.hash==='#cup') return showCup();
   if(location.hash==='#arena') return command('arena');
   if(location.hash==='#tour') return showLevels(profile.nextTour);
   if(location.hash==='#personages') {
@@ -313,8 +315,8 @@ function openRace(code) {
 
 function startRace(duo) {
   raceView??=new RaceView();
-  race=new Race(tracks[trackIndex],[options.hero,options.partner],{
-    duo,pace,rival,emit:(i,type,x,y,value)=>{
+  race=new Race(cup?.track??tracks[trackIndex],[options.hero,options.partner],{
+    duo,pace:cup?.index??pace,rival:cup?null:rival,emit:(i,type,x,y,value)=>{
       raceView.lanes[i].view.event(type,x,y,value);
       if(!i || duo && type!=='spark') sound.play(type,value);
     },
@@ -343,11 +345,35 @@ function tickRace(dt) {
   sound.tick();
   if(race.finished) {
     sound.stop();
+    if(cup) return finishHeat(race);
     result=profile.finishRace(race);
     if(result.high) stored=result.saved;
     sound.play(result.record?'win':'wrong');
     show('race-end',raceEnd(race,result));
   }
+}
+
+function showCup(focus) {
+  mainMenu();
+  show('cup',cupSetup(profile,circuit),focus);
+}
+
+function showScoreboard(saved=true) {
+  ring.el.hidden=$('racetrack').hidden=true;
+  home.hidden=false;
+  show('cup-board',cupBoard(cup,input.touch,saved));
+}
+
+function finishHeat(game) {
+  cup.finish(game);
+  let saved=true;
+  if(cup.done && !cup.duo && cup.scores[0]>profile.cupBest[circuit]) {
+    profile.cupBest[circuit]=cup.scores[0];
+    saved=profile.save();
+    stored=saved;
+  }
+  sound.play(cup.done?'final':'win');
+  showScoreboard(saved);
 }
 
 function showHunt(focus) {
@@ -357,7 +383,7 @@ function showHunt(focus) {
 
 function startMatch(duo,hunt) {
   const emit=e=>sound.play(e);
-  match=hunt?new Hunt(hunt,huntStage,emit):new Match(duo,emit);
+  match=hunt?new Hunt(hunt,cup?.index??huntStage,emit):new Match(duo,emit,Math.random,cup?6:Infinity);
   home.hidden=true;
   ring.el.hidden=false;
   ring.load(match,options);
@@ -384,6 +410,7 @@ function tickMatch(dt) {
   sound.tick();
   if (match.finished) {
     sound.stop();
+    if(cup) return finishHeat(match);
     if(match.hunt) {
       const result=profile.finishHunt(match);
       if(result.high) stored=result.saved;
@@ -548,7 +575,8 @@ function answer(index) {
     day.time+=run.time;
     day.score+=run.score;
     day.gems+=run.gems;
-    result=day.position===2 ? profile.finishDay(day.date,day.score,day.time) : {saved:true};
+    const checkpoint=profile.saveDay(day);
+    result=day.position===2 ? profile.finishDay(day.date,day.score,day.time) : {saved:checkpoint};
   } else {
     const before=profile.stars, beforeTour=profile.tourStars;
     const badges=profile.badges();
@@ -604,6 +632,7 @@ function back() {
   }
   if(mode==='styles') return showCrew('[data-action="styles"]');
   if(mode==='crew') {
+    if(crewOrigin==='cup') return showCup();
     if(crewOrigin==='race-setup') return showRace();
     if(crewOrigin==='battles') return showBattles();
     if(crewOrigin==='won') return show('won',rush?panels.fightPanel(run,rush,result,profile):panels.wonPanel(run,result,day,profile));
@@ -617,17 +646,18 @@ function back() {
     return;
   }
   if(mode==='studio'||mode==='marathon') return showLevels(page*4);
-  if(mode==='race-setup') return command('arena');
+  if(mode==='cup-board') return showCup();
+  if(mode==='cup'||mode==='race-setup') return command('arena');
   if(mode==='race-pause') return resumeRace();
   if(inRace()) {
     sound.stop();
-    return show('race-pause',racePause(race,input.touch));
+    return show('race-pause',cup?cupPause(cup):racePause(race,input.touch));
   }
   if(mode==='practice-end') return showBattles();
   if(mode==='hunt'||mode==='battles') return command('arena');
   if (inMatch()) {
     sound.stop();
-    return show('ring-pause',panels.matchPausePanel(match));
+    return show('ring-pause',cup?cupPause(cup):panels.matchPausePanel(match));
   }
   if(mode==='ring-pause') return resumeMatch();
   if (mode==='demo') return stopDemo();
@@ -819,6 +849,23 @@ function command(action,value) {
     case 'hunt-start':
       if(mode==='hunt' && Object.hasOwn(huntModes,value)) startMatch(false,value);
       break;
+    case 'cup': showCup(); break;
+    case 'circuit':
+      if(mode==='cup' && circuits[Number(value)]) {
+        circuit=Number(value);
+        showCup('[data-action="circuit"][data-value="'+circuit+'"]');
+      }
+      break;
+    case 'cup-start':
+      if(mode!=='cup' && !(mode==='cup-board' && cup.done)) break;
+      cup=new Cup(circuit,value==='duo');
+      showScoreboard();
+      break;
+    case 'cup-play':
+      if(mode!=='cup-board' || cup.done) break;
+      if(cup.heat===2) startRace(cup.duo);
+      else startMatch(cup.duo,cup.heat===1?(cup.duo?'versus':'solo'):null);
+      break;
     case 'arena': mainMenu(); show('arena',panels.arenaPanel(profile,input.touch)); break;
     case 'solo': case 'duel': startMatch(action==='duel'); break;
     case 'rush': showBattles(); break;
@@ -827,6 +874,12 @@ function command(action,value) {
     case 'ring-resume': resumeMatch(); break;
     case 'ring-retry': startMatch(match.duo,match.hunt); break;
     case 'daily': mainMenu(); showDaily(); break;
+    case 'daily-resume':
+      if(mode!=='daily' || currentDay.date!==dayKey()) return showDaily();
+      day=profile.dayCheckpoint(currentDay.date);
+      if(!day) return showDaily();
+      start(day.levels[day.position]);
+      break;
     case 'daily-start':
       // Na middernacht eerst het nieuwe parcours tonen. Een dagrun die al
       // bezig is blijft onder zijn oorspronkelijke datum meetellen.

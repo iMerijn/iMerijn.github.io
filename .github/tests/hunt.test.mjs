@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { circuits } from '../../game/cup.js';
 import assert from 'node:assert/strict';
 import { Hunt, huntModes, huntWorlds } from '../../game/hunt.js';
 import { idle } from '../../game/motion.js';
@@ -80,4 +81,16 @@ test('Alleen afgemaakte solo- en teamrondes leveren een record per speelveld op'
   assert.deepEqual(q.huntBest.team,[0,0,0]);
   assert.equal(q.finishHunt({hunt:'versus',total:1000,stage:0,finished:true}).high,false);
   assert.equal(q.soloBest,0);
+});
+
+test('De bekers vragen om actief jagen en zijn met de normale besturing te halen',()=>{
+  for(const [stage,c] of circuits.entries()) {
+    const play=new Hunt('solo',stage), stand=new Hunt('solo',stage);
+    while(!play.finished) {
+      play.step(chase(play,0));
+      stand.step(idle);
+    }
+    assert.ok(stand.total<c.loot);
+    assert.ok(play.total>=c.loot);
+  }
 });
