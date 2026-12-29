@@ -28,7 +28,7 @@ export async function serveGames(t) {
         const { pathname } = new URL(req.url, 'http://localhost/')
         const file = pathname.endsWith('/') ? pathname + 'index.html' : pathname
         const ext = file.split('.').at(-1)
-        if (!/^\/(?:game|gokken|subway)\/(?:[\w-]+\/)*[\w-]+\.\w+$/.test(file) || !Object.hasOwn(types, ext)) {
+        if (!/^\/(?:game|gokken|subway|sport)\/(?:[\w-]+\/)*[\w-]+\.\w+$/.test(file) || !Object.hasOwn(types, ext)) {
             return res.writeHead(404).end()
         }
         try {
@@ -78,7 +78,7 @@ export async function localPage(t, engine, width = 390, height = 844) {
         const ext = file.split('.').at(-1)
         if (file === '/klantparels/config.js') return r.fulfill({ contentType: types.js, body: '' })
         if (
-            !/^\/(?:gokken|game|games|subway|muziek|assets|overzicht)\/[\w./-]+$/.test(file) ||
+            !/^\/(?:gokken|game|games|subway|sport|muziek|assets|overzicht)\/[\w./-]+$/.test(file) ||
             !Object.hasOwn(types, ext) ||
             file === '/muziek/nummers.json'
         )

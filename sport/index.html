@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="nl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#102547">
+  <meta name="description" content="Speel Salto Show, Doelstrijd, Basket Blitz en Waterwissel. Haal vier keer goud op de EXIT Sportdag of speel met z’n tweeën op één scherm.">
+  <title>EXIT Sportdag · DNSSEC Arcade</title>
+  <link rel="icon" href="/subway/exit-toys.svg">
+  <link rel="preload" href="/subway/vendor/lilita.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/game/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="./sport.css?v=dev">
+  <script type="importmap">
+    {"imports":{
+      "../game/offline.js":"../game/offline.js?v=dev",
+      "./series.js":"./series.js?v=dev",
+      "./trampoline.js":"./trampoline.js?v=dev",
+      "./voetbal.js":"./voetbal.js?v=dev",
+      "./basketbal.js":"./basketbal.js?v=dev",
+      "./zwembad.js":"./zwembad.js?v=dev",
+      "./paint.js":"./paint.js?v=dev",
+      "./garden.js":"./garden.js?v=dev",
+      "./players.js":"./players.js?v=dev",
+      "./jump-view.js":"./jump-view.js?v=dev",
+      "./goal-view.js":"./goal-view.js?v=dev",
+      "./hoops-view.js":"./hoops-view.js?v=dev",
+      "./water-view.js":"./water-view.js?v=dev",
+      "./stage.js":"./stage.js?v=dev",
+      "./controls.js":"./controls.js?v=dev",
+      "./effects.js":"./effects.js?v=dev"
+    }}
+  </script>
+  <script type="module" src="./game.js?v=dev"></script>
+</head>
+<body data-mode="home">
+  <svg class="defs" aria-hidden="true">
+    <symbol id="left" viewBox="0 0 24 24"><path d="M20 12H4m8-8-8 8 8 8"/></symbol>
+    <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M6 4v16l14-8z"/></symbol>
+    <symbol id="people" viewBox="0 0 24 24"><circle cx="9" cy="8" r="4"/><path d="M2 21v-2a7 6 0 0 1 14 0v2m0-17a4 4 0 0 1 0 8m2 2q4 1 4 7"/></symbol>
+    <symbol id="pauseIcon" viewBox="0 0 24 24"><path stroke-width="5" d="M7 5v14m10-14v14"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2zM16 8q4 4 0 8m3-11q6 7 0 14"/></symbol>
+    <symbol id="mute" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2zM16 10l6 6m0-6-6 6"/></symbol>
+    <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
+    <symbol id="cup" viewBox="0 0 24 24"><path d="M6 5H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-4 1h8M6 3h12q0 12-6 12T6 3Z"/></symbol>
+    <symbol id="turn" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-3 9m-3-9h7V3"/></symbol>
+    <symbol id="undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11q7 0 7 9"/></symbol>
+  </svg>
+  <header id="toolbar">
+    <a class="small" href="/games/" id="back"><svg aria-hidden="true"><use href="#left"/></svg><span>Arcade</span></a>
+    <button class="small" id="pause" hidden><svg aria-hidden="true"><use href="#pauseIcon"/></svg>Pauze</button>
+    <button class="icon" id="sound" aria-label="Geluid" aria-pressed="true" title="Geluid"><svg aria-hidden="true"><use href="#audio"/></svg></button>
+    <button class="icon" id="full" aria-label="Volledig scherm" aria-pressed="false" title="Volledig scherm" hidden><svg aria-hidden="true"><use href="#expand"/></svg></button>
+    <button class="icon" id="help" aria-label="Uitleg en opties" title="Uitleg en opties">?</button>
+  </header>
+  <main>
+    <canvas id="field" tabindex="-1" aria-label="Speelveld"></canvas>
+    <section id="home" aria-label="EXIT Sportdag">
+      <h1 class="pop"><img src="/subway/exit-toys.svg" width="145" height="107" alt="EXIT Toys">Sportdag</h1>
+      <div id="library">
+        <a href="#trampoline">
+          <img src="./trampoline.webp?v=dev" alt="" width="896" height="532">
+          <h2>Salto Show</h2><span>Trampoline</span>
+        </a>
+        <a href="#voetbal">
+          <img src="./voetbal.webp?v=dev" alt="" width="896" height="532">
+          <h2>Doelstrijd</h2><span>Voetbal</span>
+        </a>
+        <a href="#basketbal">
+          <img src="./basketbal.webp?v=dev" alt="" width="896" height="532">
+          <h2>Basket Blitz</h2><span>Basketbal</span>
+        </a>
+        <a href="#zwembad">
+          <img src="./zwembad.webp?v=dev" alt="" width="896" height="532">
+          <h2>Waterwissel</h2><span>Zwembadpuzzel</span>
+        </a>
+      </div>
+      <div class="today">
+        <svg aria-hidden="true"><use href="#cup"/></svg>
+        <div><h2>Vierkamp van vandaag</h2><p id="standing">Haal goud in alle vier de spellen.</p></div>
+        <button id="ranking" class="green">Mijn scores</button>
+      </div>
+      <noscript>Zet JavaScript aan om mee te spelen.</noscript>
+    </section>
+    <section id="match" hidden>
+      <h1 id="title" class="pop"></h1>
+      <div id="hud" hidden>
+        <span id="player" hidden></span><span id="turnCount"></span>
+        <span id="score"><svg aria-hidden="true"><use href="#cup"/></svg><b>0</b><span class="sr"> punten</span></span>
+      </div>
+      <div id="grid" role="group" aria-label="Draai de buizen" hidden></div>
+      <div id="feedback" aria-hidden="true" hidden></div>
+      <div id="dock">
+        <div id="intro">
+          <p class="banner" id="tip"></p>
+          <div class="row">
+            <button class="green" id="start"><svg aria-hidden="true"><use href="#play"/></svg>Spelen</button>
+            <button id="duel" aria-label="Duel op één scherm"><svg aria-hidden="true"><use href="#people"/></svg>Duel</button>
+          </div>
+        </div>
+        <div id="controls" hidden>
+          <p class="banner" id="advice"></p>
+          <div id="trampoline" class="row" hidden>
+            <button data-spin="-1"><svg class="flip" aria-hidden="true"><use href="#turn"/></svg>Linksom</button>
+            <button data-spin="1">Rechtsom<svg aria-hidden="true"><use href="#turn"/></svg></button>
+          </div>
+          <div id="voetbal" role="group" aria-label="Effect" class="row" hidden>
+            <button data-curl="-1">Links</button>
+            <button data-curl="0">Recht</button>
+            <button data-curl="1">Rechts</button>
+          </div>
+          <div id="basketbal" role="group" aria-label="Boog instellen en gooien" class="row" hidden>
+            <button class="icon" aria-label="Korter" data-arrow="Left"><svg aria-hidden="true"><use href="#left"/></svg></button>
+            <button class="icon" aria-label="Lager" data-arrow="Down"><svg aria-hidden="true"><use href="#left"/></svg></button>
+            <button class="icon" aria-label="Hoger" data-arrow="Up"><svg aria-hidden="true"><use href="#left"/></svg></button>
+            <button class="icon" aria-label="Verder" data-arrow="Right"><svg aria-hidden="true"><use href="#left"/></svg></button>
+            <button class="green" id="throw">Gooi</button>
+          </div>
+          <div id="zwembad" class="row" hidden>
+            <button id="direction" aria-label="Draairichting wisselen"><svg aria-hidden="true"><use href="#turn"/></svg><span>Rechts</span></button>
+            <button id="undoMove"><svg aria-hidden="true"><use href="#undo"/></svg>Terug</button>
+            <button id="hint">Tip</button>
+            <button class="green" id="fill" hidden>Vullen</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+  <div id="announce" class="sr" role="status"></div>
+  <dialog id="panel" aria-labelledby="heading">
+    <h2 id="heading"></h2>
+    <div id="content"></div>
+    <div id="actions"></div>
+    <div id="download" hidden>
+      <button id="offline" class="small">Bewaar voor offline spelen</button>
+      <p role="status" id="offlineStatus"></p>
+    </div>
+    <p id="notice" hidden>Opslag is geblokkeerd. Je nieuwe scores blijven alleen in dit tabblad staan.</p>
+  </dialog>
+</body>
+</html>
