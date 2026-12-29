@@ -7,7 +7,6 @@ import {
   dot,
   oval,
   path,
-  points,
   line,
   arc,
   local,
@@ -96,11 +95,19 @@ function gauge(c, r, game) {
   const right = game.target > 0
   const size = Math.max(16, r * 0.3)
   const offset = (right ? -1 : 1) * (r + size * 1.06)
-  label(c, Math.floor(Math.abs(turn) + 0.055) + '×', offset, 0, size * 1.1, white)
+  const count = Math.floor(Math.abs(turn) + safe)
+  label(c, count + '×', offset, 0, size * 1.1, within ? lime : white)
+  if (within && game.hold) label(c, 'Los!', -offset, 0, size * 0.82, lime)
+  if (within && !game.hold) {
+    local(c, -offset, 0, size / 35)
+    line(c, [-12, -1, -5, 7, 13, -11], ink, 14)
+    line(c, [-12, -1, -5, 7, 13, -11], lime, 7)
+    c.restore()
+  }
 }
 
 export function jumpView(area) {
-  const { w, h, top, bottom, demo, poster } = area
+  const { w, top, bottom, demo, poster } = area
   const room = bottom - top
   const middle = w * 0.5
   const size = Math.min(w * 0.89, room * (poster ? 1.42 : 1.04))

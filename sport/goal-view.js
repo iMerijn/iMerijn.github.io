@@ -9,7 +9,6 @@ import {
   path,
   points,
   line,
-  arc,
   local,
   gradient,
   brand,
@@ -90,7 +89,7 @@ function crosshair(c, x, y, r, warn) {
 }
 
 export function goalView(area) {
-  const { w, h, top, bottom, demo, poster } = area
+  const { w, top, bottom, demo, poster } = area
   const room = bottom - top
   const s = Math.min(w / 6.92, room / (poster ? 4.44 : 4.94))
   const x = w * 0.5,
@@ -128,17 +127,18 @@ export function goalView(area) {
       frame(c)
       c.restore()
     },
-    paint(c, g, t) {
+    paint(c, g, t, reduced) {
       const ready = g.phase === 'ready'
       const keeper = demo ? Math.sin(t * 1.35) * 0.67 : g.keeper
       const kx = x + s * keeper
+      const reach = reduced || demo ? 0 : Math.sign(g.x - keeper) * g.u ** 3 * Math.max(0, 1 - g.bounce * 3)
       const lost = g.outcome === 'goal'
       const body = s * (1.93 + (ready ? Math.sin(t * 6) * 0.045 : 0))
       oval(c, kx, y, 0.61 * s, 0.077 * s, '#0f3f49a0')
       robot(c, kx, y - body * 0.48, body, {
         keeper: true,
-        step: Math.sin(t * 7) * 0.21,
-        lean: Math.sin(t * 2) * 0.07,
+        step: Math.sin(t * 7) * 0.21 + reach * 0.28,
+        lean: Math.sin(t * 2) * 0.07 + reach * 0.23,
         miss: lost,
         blink: ready && t % 5 > 4.9,
       })
@@ -165,6 +165,20 @@ export function goalView(area) {
           dot(c, p.x, p.y, Math.max(2, p.r * 0.14), color, '#13224c91', 1)
         }
         crosshair(c, x + g.x * s, y - g.y * s, Math.max(12, s * 0.217), g.hitWall())
+      }
+      if (!reduced && g.phase === 'flying') {
+        for (let i = 8; i > 0; i--) {
+          if (g.u <= i * 0.021) continue
+          const tail = project(g.path(g.u - i * 0.021))
+          dot(c, tail.x, tail.y, tail.r * (1 - i * 0.11), '#fffac452')
+        }
+      }
+      if (!reduced && lost && g.bounce < 0.4) {
+        const p = project(g.impact)
+        c.save()
+        c.globalAlpha = 1 - g.bounce / 0.4
+        dot(c, p.x, p.y, (g.bounce * 2.7 + 0.3) * s, null, lime, s * 0.061)
+        c.restore()
       }
       const p = project(g.ball)
       const size = demo ? p.r * 1.31 : p.r

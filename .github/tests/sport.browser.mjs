@@ -144,6 +144,9 @@ for (const engine of engines) {
     await p.waitForURL(sport + '#scores')
     await p.waitForSelector('#panel[open] .values')
     assert.match(await p.innerText('#content'), /12 \/ 12 sterren/)
+    await p.getByText('Records', { exact: true }).click()
+    assert.match(await p.innerText('#content'), /2150 pt/)
+    await p.getByText('Vandaag', { exact: true }).click()
     await p.evaluate(() =>
       Object.defineProperty(navigator, 'clipboard', {
         value: {
@@ -297,7 +300,7 @@ for (const engine of engines) {
       const invitation = await p.locator('#content textarea').inputValue()
       const link = invitation.split('\n').at(-1)
       assert.equal(link, sport + '#trampoline/' + date + '/2150')
-      await p.goto(site+'games/')
+      await p.goto(site + 'games/')
       await p.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'))
       await p.goto(link)
       await p.waitForSelector('#tip b')
@@ -310,9 +313,50 @@ for (const engine of engines) {
       assert.match(p.url(), /#trampoline\/r\d{6}$/)
       await p.tap('#start')
       await flips(p)
-      await p.click('#actions a[href="#sportdag"]')
+      await p.click('#actions a[href$="#sportdag"]')
       await p.waitForSelector('#home:visible')
       assert.equal(await p.locator('#library .played').count(), 0)
     },
   )
+}
+
+for (const engine of engines) {
+  test(engine.name() + ' · wisselen tijdens de puntentelling wist ook de oude melding', async (t) => {
+    const p = await player(t, engine)
+    await p.goto(sport + '#trampoline')
+    await p.click('#start')
+    await shot(p, '[data-spin].green', 1525)
+    await run(p, 490)
+    assert.equal(await p.isVisible('#feedback'), true)
+    await p.tap('#pause')
+    await p.tap('#actions a')
+    await p.tap('#library [href="#voetbal"]')
+    await p.waitForSelector('body[data-id=voetbal] #start:visible')
+    assert.equal(await p.isVisible('#feedback'), false)
+    await p.tap('#start')
+    assert.equal(await p.innerText('#score b'), '0')
+    assert.equal(await p.evaluate((k) => localStorage.getItem(k), key + '.trampoline'), null)
+  })
+
+  test(engine.name() + ' · spelen en tussen spellen wisselen bij geblokkeerde browseropslag', async (t) => {
+    const p = await player(t, engine)
+    await p.goto(sport + '#trampoline')
+    await p.evaluate(() =>
+      Object.defineProperty(window, 'localStorage', {
+        get: () => {
+          throw new Error('opslag geblokkeerd')
+        },
+      }),
+    )
+    await p.click('#start')
+    await flips(p)
+    assert.ok(await p.isVisible('#notice'))
+    assert.equal(await p.locator('.attempts li').count(), 6)
+    await p.click('#actions a[href$="#sportdag"]')
+    await p.waitForSelector('#home:visible')
+    assert.equal(await p.locator('.played').count(), 1)
+    await p.tap('#ranking')
+    await p.getByText('Records', { exact: true }).click()
+    assert.match(await p.innerText('#content'), /2150 pt/)
+  })
 }

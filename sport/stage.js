@@ -75,7 +75,17 @@ export class Stage {
       turn: Math.random() * 5,
     }))
   }
+  tick(dt) {
+    // De bal en de springer reageren direct. Spaar op stilstaande schermen
+    // de tekenbuffer en laat bij minder beweging het decor helemaal stilstaan.
+    const idle = !this.demo && this.game.phase === 'ready' && this.game.id !== 'voetbal'
+    this.elapsed += dt
+    if (idle && !this.dirty && !this.burst.length && (this.reduced || this.elapsed < 1 / 28)) return
+    this.draw(this.elapsed)
+  }
   draw(dt = 0) {
+    this.elapsed = 0
+    this.dirty = false
     if (!this.base) return
     const {
       ctx: c,
@@ -85,7 +95,7 @@ export class Stage {
     c.setTransform(1, 0, 0, 1, 0, 0)
     c.drawImage(this.base, 0, 0)
     c.setTransform(ratio, 0, 0, ratio, 0, 0)
-    if (this.game) this.view.paint(c, this.game, this.time)
+    if (this.game) this.view.paint(c, this.game, this.time, motion.matches)
     for (const p of this.burst) {
       p.x += p.vx * dt
       p.vy += 2.6 * dt

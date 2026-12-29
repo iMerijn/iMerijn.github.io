@@ -85,7 +85,8 @@ function arcade() {
       const row = cup.rows.find(r => r.id === id)
       const played = row?.today != null
       link.classList.toggle('played', played)
-      stat.textContent = played ? medalNames[medal(id, row.today)] + ' · ' + number(row.today) + ' pt' : fallback
+      const rank = played ? medal(id, row.today) : 0
+      stat.textContent = played ? (rank ? medalNames[rank] : 'Gespeeld') + ' · ' + number(row.today) + ' pt' : fallback
     }
     byId('today').textContent = dayName.format(now)
     byId('today').dateTime = date

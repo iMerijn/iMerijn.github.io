@@ -56,6 +56,7 @@ function display(next) {
   body.dataset.id = id ?? ''
   byId('home').hidden = !home
   byId('match').hidden = home
+  byId('feedback').hidden = true
   byId('back').hidden = !home && !intro
   byId('back').href = home ? '/games/' : '#sportdag'
   byId('back').querySelector('span').textContent = home ? 'Arcade' : 'Sportdag'
@@ -66,6 +67,7 @@ function display(next) {
   byId('controls').hidden = home || intro
   for (const sport of ids) byId(sport).hidden = id !== sport
   byId('grid').hidden = home || intro || id !== 'zwembad'
+  stage.canvas.setAttribute('aria-label', 'Speelveld')
   if (home) homeScores()
   else if (intro) {
     byId('title').textContent = sports[id].title
@@ -91,7 +93,7 @@ function route() {
   if (panel.open) panel.close()
   challenge = matchLink(location.hash)
   id = challenge.id
-  status.textContent = ''
+  status.textContent = id ? sports[id].title : 'EXIT Sportdag'
   document.title = id ? sports[id].title + ' · EXIT Sportdag' : 'EXIT Sportdag · DNSSEC Arcade'
   player = 0
   game = id ? new models[id](challenge.seed ?? day()) : null
@@ -145,7 +147,9 @@ function refresh() {
         (g.helped ? '   ·   Tip gebruikt' : '')
   }
   byId('advice').textContent = text
+  stage.canvas.setAttribute('aria-label', sports[id].title + '. ' + text + '. ' + sports[id].keys)
   input.buttons()
+  stage.dirty = true
 }
 
 function notify(name, data) {
@@ -201,7 +205,7 @@ function loop(now) {
       remaining -= 1 / 120
     }
   }
-  stage.draw(dt)
+  stage.tick(dt)
   if (game.phase === 'done') return endRound()
   frame = requestAnimationFrame(loop)
 }
@@ -210,6 +214,7 @@ function openPanel(heading) {
   input.stop()
   cancelAnimationFrame(frame)
   byId('heading').textContent = heading
+  byId('panelClose').setAttribute('aria-label', mode === 'result' ? 'Naar alle spellen' : 'Sluiten')
   byId('actions').replaceChildren()
   byId('content').replaceChildren()
   byId('download').hidden = true
@@ -254,7 +259,7 @@ function action(label, fn, primary = false) {
   const el = document.createElement(typeof fn === 'string' ? 'a' : 'button')
   el.textContent = label
   el.className = 'action' + (primary ? ' green' : '')
-  if (typeof fn === 'string') el.href = fn
+  if (typeof fn === 'string') el.href = location.pathname + location.search + fn
   else el.onclick = fn
   byId('actions').append(el)
   return el
@@ -336,10 +341,37 @@ function copyButton(summary, label = 'Kopieer score') {
   })
 }
 
-function ranking() {
+function ranking(records = false) {
   const now = day()
   const summary = scores.summary(now)
-  openPanel('Mijn vierkamp')
+  openPanel('Mijn scores')
+  const tabs = document.createElement('div')
+  tabs.className = 'dates'
+  for (const [index, name] of ['Vandaag', 'Records'].entries()) {
+    const btn = document.createElement('button')
+    btn.textContent = name
+    btn.className = 'small'
+    btn.setAttribute('aria-pressed', String(records === Boolean(index)))
+    btn.onclick = () => {
+      ranking(Boolean(index))
+      byId('content').querySelector('.dates [aria-pressed=true]').focus({ preventScroll: true })
+    }
+    tabs.append(btn)
+  }
+  byId('content').append(tabs)
+  if (records) {
+    values(
+      summary.rows.map(({ id, best }) => [
+        sports[id].title,
+        best === null ? 'Nog te spelen' : best + ' pt',
+        best === null ? undefined : medalNames[medal(id, best)],
+      ]),
+    )
+    text('Je beste soloronde per spel, inclusief vrije reeksen en uitdagingen. Je records blijven in deze browser.')
+    action('Alle spellen', closePanel, true)
+    showPanel()
+    return
+  }
   text(summary.count + ' van 4 gespeeld · ' + summary.medals + ' / 12 sterren')
   const rows = summary.rows.map((row) => [
     sports[row.id].title,
@@ -347,8 +379,7 @@ function ranking() {
     row.today === null ? undefined : medalNames[medal(row.id, row.today)],
   ])
   values(rows)
-  text('Vandaag telt je beste soloronde per spel. Scores blijven in deze browser.')
-  text('Brons levert één ster op, zilver twee en goud drie.')
+  text('Je beste soloronde per spel telt. Brons, zilver en goud zijn 1, 2 en 3 sterren waard.')
   if (summary.next) action('Speel ' + sports[summary.next].title, '#' + summary.next, true)
   if (summary.count)
     copyButton(
@@ -396,8 +427,21 @@ function endRound() {
     const level = medal(id, result)
     const target = challenge.target
     const achieved = result >= target
-    openPanel(target != null ? (achieved ? 'Gehaald!' : 'Bijna!') : level ? medalNames[level] + '!' : 'Ronde klaar')
+    openPanel(
+      target != null ? (achieved ? 'Gehaald!' : 'Doel gemist') : level ? medalNames[level] + '!' : 'Ronde klaar',
+    )
     text(result + ' punten', 'total')
+    const turns = document.createElement('ol')
+    turns.className = 'attempts'
+    turns.setAttribute('aria-label', 'Punten per poging')
+    for (const [index, points] of game.results.entries()) {
+      const number = document.createElement('li')
+      number.textContent = points
+      number.className = points ? 'made' : ''
+      number.setAttribute('aria-label', sports[id].unit + ' ' + (index + 1) + ', ' + points + ' punten')
+      turns.append(number)
+    }
+    byId('content').append(turns)
     const best = scores.get(id, now).best
     text(name + ' · ' + (record ? 'Nieuw record!' : 'Record ' + best + ' pt'))
     if (target != null) text('Doel ' + target + ' punten · ' + medalNames[level])
@@ -454,8 +498,8 @@ byId('duel').onclick = () => start(1)
 byId('pause').onclick = pause
 byId('help').onclick = help
 byId('offline').onclick = () => offline.toggle()
-byId('ranking').onclick = ranking
-panel.oncancel = (e) => {
+byId('ranking').onclick = () => ranking()
+byId('panelClose').onclick = panel.oncancel = (e) => {
   e.preventDefault()
   if (mode === 'result') location.hash = 'sportdag'
   else closePanel()

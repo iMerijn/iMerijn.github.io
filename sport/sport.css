@@ -330,3 +330,38 @@ textarea { width:100%; min-height:115px; padding:9px; font:inherit; margin-top:1
 @media (max-width:380px) {
   #actions > * { font-size:19px }
 }
+
+.dates { margin:17px auto; display:flex; justify-content:center; gap:9px }
+.dates button[aria-pressed=true] { background:var(--ink); color:var(--gold); box-shadow:0 3px #07122c }
+.dates button { font-size:18px }
+.attempts { padding:0; margin:12px auto; display:flex; gap:5px; list-style:none; justify-content:center }
+.attempts li {
+  border-radius:7px; padding:6px; min-width:30px; background:#efd9d6; color:#79361b;
+  font-size:clamp(13px,3.8vw,16px); font-variant-numeric:tabular-nums; font-weight:750
+}
+.attempts .made { color:#104233; background:#cdf48d }
+@media (max-width:380px) {
+  .values div { font-size:14px; gap:6px }
+  .attempts { gap:3px }
+  .attempts li { padding-inline:4px; min-width:28px }
+}
+
+#panelClose {
+  position:absolute; top:5px; right:5px; width:44px; height:44px; min-height:44px;
+  padding:0; box-shadow:none; border:none; font-size:21px; background:transparent
+}
+#panelClose:focus-visible { outline-offset:-5px }
+dialog h2 { margin-inline:24px }
+@media (max-height:680px) {
+  dialog { padding:15px; border-radius:24px }
+  dialog h2 { font-size:28px; margin-inline:30px }
+  dialog p,dialog li { margin-top:7px; font-size:14px; line-height:1.24 }
+  dialog ol { margin-block:12px }
+  .total { font-size:36px }
+  .dates { margin:9px auto }
+  .attempts { margin:7px auto }
+  .values { margin:8px 0 }
+  .values div { padding:5px 0 }
+  #actions { margin:13px 0 7px; gap:11px }
+  #actions > *, #actions .replay .action { min-height:44px; font-size:18px }
+}

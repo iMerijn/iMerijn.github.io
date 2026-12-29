@@ -2,7 +2,6 @@ import {
   tau,
   ink,
   white,
-  lime,
   box,
   dot,
   oval,
@@ -148,7 +147,7 @@ function hose(c, coords, diameter, wet) {
 }
 
 export function poolView(area, g) {
-  const { w, h, top, bottom, demo, poster } = area
+  const { w, top, bottom, demo } = area
   const room = bottom - top
   const side = w > room * 1.17
   const size = side ? Math.min(room * 0.934, w * 0.424) : Math.min(room * 0.697, w * 0.752)

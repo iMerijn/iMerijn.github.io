@@ -90,6 +90,7 @@ export function controls(stage, active, refresh) {
     else field.focus({ preventScroll: true })
   }
   function nudge(game, arrow, amount) {
+    stage.dirty = true
     const [dx, dy] = arrows[arrow]
     if (game.id === 'voetbal') game.aim(game.x + dx * amount, game.y + dy * amount)
     else if (game.id === 'basketbal') game.aim(game.vx + dx * amount, game.height + dy * amount)
@@ -126,6 +127,7 @@ export function controls(stage, active, refresh) {
     if (game.id === 'basketbal' && drag && !drag.arrow) {
       const [dx, dy] = stage.view.drag(e.clientX - drag.x, e.clientY - drag.y)
       game.aim(drag.vx + dx, drag.height + dy)
+      stage.dirty = true
     }
   }
 

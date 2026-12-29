@@ -9,7 +9,6 @@ import {
   path,
   points,
   line,
-  arc,
   local,
   gradient,
   brand,
@@ -96,7 +95,7 @@ function net(c, swing, front) {
   }
   oval(c, swing, 79, 35, 3, null, color, 2)
   c.beginPath()
-  c.ellipse(0, 0, 67, 7, 0, front ? 0 : Math.PI, front ? Math.PI : tau)
+  c.ellipse(0, 0, ring * 100, 7, 0, front ? 0 : Math.PI, front ? Math.PI : tau)
   c.strokeStyle = ink
   c.lineWidth = 13
   c.stroke()
@@ -128,7 +127,7 @@ function mount(c, g) {
 }
 
 export function hoopView(area, g) {
-  const { w, h, top, bottom, demo, poster } = area
+  const { w, top, bottom, demo, poster } = area
   const room = bottom - top
   const s = Math.min(w / 10.57, room / 6.91)
   const ground = bottom - Math.max(s * 0.12, (room - s * 6.66) * 0.37)
@@ -148,7 +147,7 @@ export function hoopView(area, g) {
       mount(c, g)
       c.restore()
     },
-    paint(c, g, t) {
+    paint(c, g, t, reduced) {
       const idle = g.phase === 'ready'
       const swing =
         g.phase === 'feedback' && g.results.at(-1) ? Math.sin(g.drop * 22) * Math.exp(-g.drop * 4) * 25 : 0
@@ -161,6 +160,14 @@ export function hoopView(area, g) {
           if (p.x > g.board || p.y < radius) break
           const a = Math.max(2.1, s * (i % 4 ? 0.043 : 0.069))
           dot(c, px(p.x), py(p.y), a, '#fffde8', '#562d645a', s * 0.021)
+        }
+      }
+      if (!reduced && g.phase === 'flying' && !g.touchedBoard && !g.touchedRim) {
+        for (let i = 10; i > 0; i--) {
+          const dt = i * 0.018
+          if (g.air < dt) continue
+          const p = trajectory(g.ball, g.wind, -dt)
+          dot(c, px(p.x), py(p.y), r * (1 - i * 0.083), '#fff5b34a')
         }
       }
       if (!g.collected) {
@@ -191,6 +198,10 @@ export function hoopView(area, g) {
           line(c, [ringRadius + 4, 0, ringRadius + 12, 0], white, 2)
           c.restore()
         }
+      }
+      if (!reduced && g.phase === 'feedback' && g.results.at(-1) && g.drop < 0.41) {
+        for (const d of [-1, 1])
+          spark(c, rx + d * 1.07 * s, ry - (0.4 + g.drop * 2) * s, s * (0.42 - g.drop), '#ffed51')
       }
       basketball(c, bx, by, size, demo ? t * 0.8 : g.air * 6 - 0.35)
       local(c, rx, ry, s / 100)
