@@ -81,7 +81,7 @@ export function createMenus(app) {
             ['party','Met 2 tot 4 online of op één scherm.',app.friends],
             ['duel','Speel dezelfde vijf handen via een link, op je eigen tijd.',()=>duel()],
             ['sprint','Maak zo vaak mogelijk 21 in 60 seconden.',sprint],
-            ['stacks','Leg 52 kaarten op vier stapels. Speel ze weg met 21.',stacks],
+            ['stacks','Vier stapels, 52 kaarten. Kies vrij spel of de Dagstapel.',stacks],
             ['practice','Kies je eigen kaarten en probeer elke zet.',()=>practice()]
         ]
         for(const [kind,sub,fn] of entries) {
@@ -330,6 +330,7 @@ export function createMenus(app) {
 
     function sprint() {openSprint(app,page,showModes)}
     function stacks() {openStacks(app,page,showModes)}
+    function dayStack() {openStacks(app,page,showModes,true)}
     function result() {
         const {run:r}=app
         const body=page(modes[r.kind],showModes)
@@ -498,6 +499,6 @@ export function createMenus(app) {
         }
         body.append(button('Begrepen!','gold',close))
     }
-    return {modes:showModes,tour:showTour,daily,duel,sprint,stacks,boss,practice,school,lessonResult,tourHint,tourResult,result,details,fold,stake,pause,rules,startCup,
+    return {modes:showModes,tour:showTour,daily,duel,sprint,stacks,dayStack,boss,practice,school,lessonResult,tourHint,tourResult,result,details,fold,stake,pause,rules,startCup,
         club:()=>club(app,page),settings:()=>settings(app,page),rewards:()=>rewards(app,page)}
 }

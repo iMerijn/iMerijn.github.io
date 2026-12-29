@@ -1,4 +1,5 @@
 import {shuffle,score} from './table.js'
+import {seeded} from './challenges.js'
 
 export const RESERVE=4
 export const hearts=3
@@ -19,6 +20,27 @@ export function canHold(g) {
     return !g.done && !g.swapped && (g.held!==null || g.draw.length>1)
 }
 
+export const dayDeck=date=>shuffle(seeded('dagstapel-'+date))
+
+export function restoreDaily(raw,date) {
+    const game=restore(raw)
+    if(!game || !dayDeck(date).every((card,i)=>game.deck[i]===card)) return null
+    return game
+}
+
+// Use the same scoring rules for the optional hint and the actual move.
+// The end bonus is separate, as it applies to the whole deck.
+export function preview(g,index) {
+    if(g.done || !Number.isInteger(index) || index<0 || index>=RESERVE) return null
+    const cards=[...g.piles[index],g.draw.at(-1)]
+    const total=score(cards)
+    const five=cards.length===5 && total<=21
+    const clear=five || total===21
+    const bonus=clear?Math.min(5,g.combo)*50:0
+    const points=(five?300:0)+(total===21?200:0)+bonus
+    return {type:total>21?'bust':clear?'clear':'place',total,points,bonus,five}
+}
+
 // The player can set the current card aside, or exchange it for the reserve,
 // once between placements. The last reserved card always returns to play.
 export function move(g,index) {
@@ -32,20 +54,16 @@ export function move(g,index) {
         g.moves.push(index)
         return {type:held===null?'hold':'swap',card:g.held}
     }
+    const result=preview(g,index)
+    const {total,type,points}=result
+    const clear=type==='clear',bust=type==='bust'
     const card=g.draw.pop()
-    const pile=g.piles[index]
-    pile.push(card)
+    g.piles[index].push(card)
     g.moves.push(index)
     g.played++
     g.swapped=false
-    const total=score(pile)
-    const five=pile.length===5 && total<=21
-    const bust=total>21
-    const clear=five || total===21
     g.combo=clear?g.combo+1:0
     g.maxCombo=Math.max(g.combo,g.maxCombo)
-    const bonus=clear?Math.min(5,g.combo-1)*50:0
-    const points=(five?300:0)+(total===21?200:0)+bonus
     if(clear) g.cleared++
     if(total===21) g.perfect++
     if(bust) g.hp--
@@ -57,7 +75,7 @@ export function move(g,index) {
     g.done=!g.hp || !g.draw.length
     const finish=g.done?g.hp*250:0
     g.points+=points+finish
-    return {type:bust?'bust':clear?'clear':'place',card,total,points,bonus,five,finish}
+    return {...result,card,finish}
 }
 
 export function snapshot(g) {

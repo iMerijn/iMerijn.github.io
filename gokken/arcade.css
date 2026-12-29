@@ -647,3 +647,9 @@ main[data-theme=beach] #weather i {width:7px;height:2px;background:#ffffd4}
     #body .mission .mini {font-size:15px;overflow-wrap:anywhere}
     .sprint .row strong {font-size:20px}
 }
+
+.stacks .showTotals {grid-column:1/-1;justify-self:center;margin:12px auto 0}
+.stacks .showTotals[aria-pressed=true] {border-color:var(--accent)}
+.lanes .after {font:700 clamp(13px,3.8vw,16px)/1.2 Outfit,sans-serif}
+.lanes .after-clear {color:#81ffce}
+.lanes .after-bust {color:#ffabb6}

@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {newGame,move,RESERVE,canHold,snapshot,restore} from '../../gokken/stacks.js'
+import {newGame,move,RESERVE,canHold,snapshot,restore,dayDeck,restoreDaily,preview} from '../../gokken/stacks.js'
 import {shuffle,score} from '../../gokken/table.js'
 import {seeded} from '../../gokken/challenges.js'
 
@@ -99,4 +99,42 @@ test('Willekeurige reeksen zijn altijd eindig en exact te hervatten',()=>{
         }
         assert.ok(!g.hp || g.played===52)
     }
+})
+
+test('Dagstapel is per dag reproduceerbaar en weigert een oud of willekeurig spel',()=>{
+    const now='2026-12-29'
+    const g=newGame(dayDeck(now))
+    move(g,RESERVE)
+    move(g,2)
+    assert.deepEqual(restoreDaily(snapshot(g),now),g)
+    assert.equal(restoreDaily(snapshot(g),'2026-12-30'),null)
+    assert.equal(restoreDaily(snapshot(gameWith(4,3)),now),null)
+    assert.equal(restoreDaily('stuk',now),null)
+    assert.deepEqual(dayDeck(now),g.deck)
+})
+test('De vooruitblik klopt op alle vier stapels, met bonus, na ruil en bij de laatste kaart',()=>{
+    const seen=new Set()
+    const random=seeded('vooruitblik')
+    for(let i=0;i<200;i++) {
+        const g=newGame(dayDeck('day-'+i))
+        while(!g.done) {
+            if(canHold(g) && random()<.25) move(g,RESERVE)
+            const saved=snapshot(g)
+            const candidates=g.piles.map((_,index)=>preview(g,index))
+            assert.equal(snapshot(g),saved)
+            for(const [index,expected] of candidates.entries()) {
+                const {card,finish,...actual}=move(structuredClone(g),index)
+                assert.deepEqual(actual,expected)
+                seen.add(actual.type)
+                if(actual.five) seen.add('five')
+                if(actual.bonus) seen.add('bonus')
+                if(finish>0) seen.add('finish')
+            }
+            const weight=x=>x.points+(x.type==='bust'?-1000:x.total)
+            const best=candidates.reduce((a,b)=>weight(a)>weight(b)?a:b)
+            move(g,candidates.indexOf(best))
+        }
+        assert.equal(preview(g,0),null)
+    }
+    assert.deepEqual([...seen].sort(),['bonus','bust','clear','finish','five','place'])
 })
