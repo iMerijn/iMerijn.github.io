@@ -2,6 +2,9 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 import { newRun, move, step, charge, chaseProgress, chaseTime, magnetTime } from '../../subway/run.js'
+import {
+  challenge, challengeHash, coach, daily, dailyLength, dailyRecord, endless, practice, result, routeRandom, today,
+} from '../../subway/routes.js'
 import { ahead, groundAt, maxSpeed, startSpeed, ramp } from '../../subway/course.js'
 
 function advance(run, distance, events = []) {
@@ -232,6 +235,46 @@ test('De geoefende speler krijgt verschillende openingsacties en gespiegelde sch
   assert.equal(new Set(variants.map((r) => r.items.find((i) => i.lane === 0 && i.at === 35).kind)).size, 3)
 })
 
+function followCoins(run, seed) {
+  const done = new Set()
+  let changes = 0,
+    stunts = 0
+  const clean = (event) => {
+    assert.ok(
+      !['crash', 'save', 'stumble'].includes(event),
+      event + ' op ' + Math.round(run.distance) + ' m, route ' + seed,
+    )
+    if (event === 'trick') stunts++
+  }
+  while (run.distance < 10000 && !run.crash && !run.finished) {
+    let next
+    for (const item of run.items) {
+      if (item.kind === 'coin' && item.at > run.distance + 1.6 && (!next || item.at < next.at)) next = item
+    }
+    if (next && next.lane !== run.lane && next.at < run.distance + run.speed * 0.315) {
+      assert.ok(move(run, next.lane > run.lane ? 'right' : 'left'))
+      changes++
+    }
+    const obstacle = run.items.find(
+      (item) =>
+        item.lane === run.lane &&
+        !item.passed &&
+        item.at > run.distance &&
+        item.at - run.distance <= run.speed * 0.306 + 0.52 &&
+        ['ball', 'hurdle', 'gate'].includes(item.kind),
+    )
+    if (obstacle && !done.has(obstacle)) {
+      done.add(obstacle)
+      assert.ok(move(run, obstacle.kind === 'gate' ? 'down' : 'up'))
+    }
+    for (let i = 0; i < 3; i++) step(run, 1 / 90, clean)
+    assert.ok(run.items.length < 85 && run.decks.length <= 2)
+    assert.equal(run.pressure, 0)
+    assert.equal(chaseProgress(run), 0)
+  }
+  return { changes, stunts }
+}
+
 test('Volg het muntspoor op topsnelheid met echte stuur-, spring- en glijacties', () => {
   for (let seed = 1; seed <= 8; seed++) {
     let state = seed
@@ -239,42 +282,7 @@ test('Volg het muntspoor op topsnelheid met echte stuur-, spring- en glijacties'
       () => (state = (Math.imul(state, 1664525) + 1013904223) >>> 0) / 4294967296,
       seed % 2 === 0,
     )
-    const done = new Set()
-    let changes = 0,
-      stunts = 0
-    const clean = (event) => {
-      assert.ok(
-        !['crash', 'save', 'stumble'].includes(event),
-        event + ' op ' + Math.round(run.distance) + ' m, route ' + seed,
-      )
-      if (event === 'trick') stunts++
-    }
-    while (run.distance < 10000 && !run.crash) {
-      let next
-      for (const item of run.items) {
-        if (item.kind === 'coin' && item.at > run.distance + 1.6 && (!next || item.at < next.at)) next = item
-      }
-      if (next && next.lane !== run.lane && next.at < run.distance + run.speed * 0.315) {
-        assert.ok(move(run, next.lane > run.lane ? 'right' : 'left'))
-        changes++
-      }
-      const obstacle = run.items.find(
-        (item) =>
-          item.lane === run.lane &&
-          !item.passed &&
-          item.at > run.distance &&
-          item.at - run.distance <= run.speed * 0.306 + 0.52 &&
-          ['ball', 'hurdle', 'gate'].includes(item.kind),
-      )
-      if (obstacle && !done.has(obstacle)) {
-        done.add(obstacle)
-        assert.ok(move(run, obstacle.kind === 'gate' ? 'down' : 'up'))
-      }
-      for (let i = 0; i < 3; i++) step(run, 1 / 90, clean)
-      assert.ok(run.items.length < 85 && run.decks.length <= 2)
-      assert.equal(run.pressure, 0)
-      assert.equal(chaseProgress(run), 0)
-    }
+    const { changes, stunts } = followCoins(run, seed)
     assert.ok(changes > 180 && stunts > 140)
     assert.equal(run.crash, null)
     assert.equal(run.speed, maxSpeed)
@@ -292,4 +300,63 @@ test('De pagina laadt het lokale beeldmerk en alle spelmodules met de Pages-vers
       if (!path.includes('vendor/')) assert.equal(imports[path], path + '?v=dev')
     }
   }
+})
+
+test('Dagrit wisselt om lokale middernacht en alle drie sterren zijn op elke geteste route haalbaar', () => {
+  assert.equal(today(new Date('2026-03-29T21:59Z')), '2026-03-29')
+  assert.equal(today(new Date('2026-03-29T22:00Z')), '2026-03-30')
+  const seeds = new Set()
+  for (let d = 0; d < 60; d++) {
+    const route = daily(today(new Date(Date.UTC(2026, 9, d))))
+    seeds.add(route.seed)
+    const run = newRun(routeRandom(route.seed), route.veteran, route)
+    followCoins(run, route.date)
+    assert.equal(run.finished, true)
+    assert.equal(run.distance, dailyLength)
+    assert.equal(result(run).stars, 3)
+    assert.equal(move(run, 'up'), false)
+    step(run, 1, () => assert.fail('Na de finish moet het spel stilstaan'))
+  }
+  assert.equal(seeds.size, 60)
+})
+
+test('Dagrit combineert geen losse doelen en bewaart de beste echte poging', () => {
+  const date = '2026-12-25'
+  const finish = { distance: dailyLength, coins: 120, hoops: 1 }
+  let scores = dailyRecord(null, date, finish)
+  scores = dailyRecord(scores, date, { ...finish, coins: 80, hoops: 3 })
+  scores = dailyRecord(scores, date, { ...finish, distance: dailyLength - 1, coins: 270, hoops: 3 })
+  assert.deepEqual(scores[date], { meters: 600, stars: 2, coins: 120, hoops: 1 })
+  scores = dailyRecord(scores, date, { ...finish, coins: 101, hoops: 2 })
+  assert.equal(scores[date].stars, 3)
+  assert.deepEqual(dailyRecord({ [date]: null, x: -1 }), {})
+})
+
+test('De oefenbaan blijft spelen na missers en de instructies geven een foutloze route', () => {
+  for (const follow of [true, false]) {
+    const run = newRun(routeRandom(practice.seed), false, practice)
+    for (let i = 0; i < 2500 && !run.finished; i++) {
+      if (follow && i % 12 === 0) {
+        const action = coach(run)
+        if (action) move(run, action)
+      }
+      step(run, 1 / 90, () => {})
+    }
+    assert.equal(run.finished, true)
+    assert.equal(run.mistakes === 0, follow)
+    assert.equal(run.crash, null)
+    if (follow) assert.ok(run.hoops >= 1)
+  }
+})
+
+test('Duellink reproduceert ook de start van een beginner en weigert ongeldige doelen', () => {
+  for (const best of [0, 900]) {
+    const route = endless(best)
+    const rival = challenge(challengeHash(route, 314.99))
+    assert.equal(rival.target, 314)
+    const start = (r) => newRun(routeRandom(r.seed), r.veteran, r).items
+    assert.deepEqual(start(rival), start(route))
+  }
+  for (const hash of ['#race=-1-1-9', '#race=zzzzzzz-0-9', '#race=1-3-9', '#race=a-0-0', '#race=a-1-1.5'])
+    assert.equal(challenge(hash), null)
 })

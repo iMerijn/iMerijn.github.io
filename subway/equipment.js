@@ -240,7 +240,7 @@ export function warning() {
   return mesh
 }
 
-export function recordLine() {
+export function recordLine(label = 'RECORD') {
   const g = group()
   const checkered = texture(512, 48, (c, w, h) => {
     c.fillStyle = '#ffcb0a'
@@ -257,7 +257,8 @@ export function recordLine() {
     c.fillRect(0, 0, w, h)
     c.fillStyle = '#0c332c'
     c.font = '900 110px Outfit,sans-serif'
-    c.fillText('RECORD', 22, 117, 470)
+    c.textAlign = 'center'
+    c.fillText(label, 256, 117, 470)
   })
   for (const s of [-1, 1]) {
     const post = group(g, 4.56 * s, 0, 0)

@@ -28,9 +28,11 @@ export function chaseProgress({ pressure }) {
   return Math.min(1, (chaseTime - pressure) / 0.44, pressure / 0.5)
 }
 
-export function newRun(random = Math.random, veteran = false) {
+export function newRun(random = Math.random, veteran = false, route = {}) {
   const run = {
     distance: 0,
+    end: route.end ?? Infinity,
+    practice: route.kind === 'practice',
     lane: 0,
     x: 0,
     speed: startSpeed,
@@ -43,6 +45,8 @@ export function newRun(random = Math.random, veteran = false) {
     buffer: 0,
     landing: 0,
     coins: 0,
+    hoops: 0,
+    mistakes: 0,
     shield: false,
     energy: 0,
     grace: 0,
@@ -77,7 +81,7 @@ function launch(run, boost) {
 }
 
 export function move(run, direction) {
-  if (run.crash) return false
+  if (run.crash || run.finished) return false
   if (direction === 'up') {
     if (run.air) {
       if (run.velocity < 0) run.buffer = 0.13
@@ -106,6 +110,12 @@ export function move(run, direction) {
 function impact(run, item, emit) {
   item.taken = true
   run.streak = 0
+  run.mistakes++
+  if (run.practice) {
+    run.grace = 0.45
+    emit('lesson', item.kind)
+    return
+  }
   // Een frontale botsing stopt de run. Alleen kleine missers starten de achtervolging.
   if (item.kind === 'boxes' || item.kind === 'van') {
     run.crash = item.kind
@@ -164,7 +174,7 @@ function collect(run, item, emit) {
   item.taken = true
   const count = item.kind === 'hoop' ? 10 : run.streak >= 3 ? 2 : 1
   run.coins += count
-  if (!run.shield && (run.energy += count) >= charge) {
+  if (!run.practice && !run.shield && (run.energy += count) >= charge) {
     run.shield = true
     run.energy = 0
     emit('shield')
@@ -178,9 +188,16 @@ function trick(run, emit) {
 }
 
 export function step(run, dt, emit) {
-  if (run.crash) return
+  if (run.crash || run.finished) return
   run.speed = speedAt(run.distance) * (1 - run.stumble * 0.8)
   run.distance += dt * run.speed
+  if (run.distance >= run.end) {
+    run.distance = run.end
+    run.pressure = 0
+    run.finished = true
+    emit('finish')
+    return
+  }
   for (const key of ['slide', 'grace', 'pressure', 'stumble', 'buffer', 'landing', 'magnet', 'dodge'])
     run[key] = Math.max(0, run[key] - dt)
   physics(run, dt, emit)
@@ -218,6 +235,7 @@ export function step(run, dt, emit) {
     }
     if (item.kind === 'hoop') {
       if (run.boost && Math.abs(above) < 1.02) {
+        run.hoops++
         collect(run, item, emit)
         emit('hoop')
       }

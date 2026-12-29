@@ -147,5 +147,11 @@ function nextRow(run) {
 
 export function buildCourse(run) {
   if (run.next === 0) intro(run)
-  while (run.next < run.distance + 100) nextRow(run)
+  while (run.next < run.distance + 100 && run.next < run.end) {
+    nextRow(run)
+    if (run.next >= run.end) {
+      // Houd de laatste meters voor het finishdoek vrij van nieuwe obstakels.
+      run.items = run.items.filter((item) => item.at < run.end - 8)
+    }
+  }
 }

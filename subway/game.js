@@ -1,5 +1,7 @@
 import { newRun, move, step, charge, chaseTime, advice } from './run.js'
 import { createPark } from './park.js'
+import { routeRandom, daily, endless, practice, challenge, today, coach, hoopGoal } from './routes.js'
+import { ParkLog, format, invite } from './scoreboard.js'
 
 const el = (id) => document.getElementById(id)
 const canvas = el('park'),
@@ -13,15 +15,20 @@ let mode = 'menu',
   time = 0,
   noticeUntil = 0,
   startedAt = 0
+const log = new ParkLog()
+let route = endless(log.best), countdown = 0
 let sound = true,
-  best = 0,
   audio
 try {
-  best = Number(localStorage.getItem('parkRun.best')) || 0
+  el('padOn').checked = localStorage.getItem('parkRun.pad') === 'on'
   sound = localStorage.getItem('parkRun.sound') !== 'off'
 } catch {}
-const format = (n) => Math.floor(n).toLocaleString('nl-NL') + ' m'
-el('best').textContent = format(best)
+el('padOn').onchange = () => {
+  try {
+    localStorage.setItem('parkRun.pad', el('padOn').checked ? 'on' : 'off')
+  } catch {}
+}
+const marker = () => route.target ?? log.best
 el('sound').setAttribute('aria-pressed', sound)
 el('full').hidden = !document.fullscreenEnabled
 function unlock() {
@@ -125,7 +132,7 @@ function hud() {
     el('combo').hidden = run.streak < 3
     el('streak').textContent = run.streak + ' stunts'
   }
-  if (!recordPassed && best > 0 && Math.floor(run.distance) > best) {
+  if (!recordPassed && !route.end && marker() > 0 && Math.floor(run.distance) > marker()) {
     recordPassed = true
     el('distance').classList.add('record')
     park.burst(26)
@@ -134,6 +141,12 @@ function hud() {
   if (lastMeters !== Math.floor(run.distance)) {
     lastMeters = Math.floor(run.distance)
     el('meters').textContent = format(lastMeters)
+    const target = route.end ?? route.target
+    if (target) {
+      el('routeProgress').style.transform = 'scaleX(' + Math.min(1, lastMeters / target) + ')'
+      el('progress').textContent = route.target && lastMeters > target ? 'Voorbij!' :
+        format(target) + (route.kind === 'daily' ? ' · ' + run.hoops + '/' + hoopGoal + ' ringen' : '')
+    }
   }
   if (lastCoins === run.coins && lastShield === run.shield) return
   lastCoins = run.coins
@@ -144,60 +157,65 @@ function hud() {
 }
 function show(next) {
   mode = next
-  const menu = mode === 'menu' || mode === 'help'
+  swipe = null
+  const menu = ['menu', 'help', 'intro', 'records'].includes(mode)
+  const playing = mode === 'play'
   canvas.classList.toggle('play', !menu)
   panel.classList.toggle('finish', mode === 'over')
   for (const id of ['menu', 'back', 'record', 'help']) el(id).hidden = !menu
-  for (const id of ['pause', 'stats']) el(id).hidden = menu || mode === 'over'
-  if (mode === 'caught') {
-    el('pause').hidden = true
-    el('cue').hidden = true
-    return
-  }
-  if (mode === 'play' || mode === 'menu') {
+  el('pause').hidden = !playing && mode !== 'count'
+  el('stats').hidden = menu || mode === 'over'
+  el('pad').hidden = !playing || !el('padOn').checked
+  el('bonuses').classList.toggle('raised', !el('pad').hidden)
+  el('target').hidden = !playing || route.kind === 'endless'
+  el('count').hidden = mode !== 'count'
+  el('danger').hidden = !playing || !run.pressure
+  el('cue').hidden = true
+  if (mode === 'caught') return
+  if (playing || mode === 'menu' || mode === 'count') {
     dirty = true
     if (panel.open) panel.close()
     if (document.activeElement instanceof HTMLElement) document.activeElement.blur()
     previous = performance.now()
+    if (mode === 'menu') log.refresh()
     return
   }
   el('heading').textContent = {
     help: 'Hoe speel je?',
     pause: 'Pauze',
     over: run.pressure ? 'Tobi heeft je!' : 'Gebotst!',
-  }[mode]
-  el('guide').hidden = mode === 'over'
+  }[mode] || ''
+  el('guide').hidden = mode !== 'help' && mode !== 'pause'
   el('results').hidden = mode !== 'over'
-  el('action').textContent = { help: 'Begrepen', pause: 'Verder', over: 'Opnieuw' }[mode]
-  el('home').hidden = mode === 'help'
+  el('details').hidden = !['intro', 'records'].includes(mode)
+  el('padChoice').hidden = ['records', 'over'].includes(mode)
+  el('action').textContent = { help: 'Begrepen', pause: 'Verder', over: 'Opnieuw', intro: 'Start', records: 'Terug' }[mode]
+  el('home').hidden = mode === 'help' || mode === 'records'
+  el('share').hidden = el('link').hidden = true
+  el('arcade').hidden = mode !== 'records' && !(mode === 'over' && route.kind === 'daily')
+  if (!el('details').hidden) log.intro(route, mode === 'records')
   if (mode === 'over') {
-    const meters = Math.floor(run.distance)
-    const improved = meters > best
-    if (improved) {
-      best = meters
-      el('best').textContent = format(best)
-      try {
-        localStorage.setItem('parkRun.best', best)
-      } catch {}
-    }
-    el('score').textContent = format(meters)
-    const collection = run.coins + ' ' + (run.coins === 1 ? 'munt' : 'munten')
-    const streak = run.longest > 1 ? ' · ' + run.longest + ' stunts' : ''
-    el('summary').textContent =
-      collection + streak + ' · ' + (improved ? 'Nieuw record!' : 'Record ' + format(best))
-    el('reason').textContent = advice[run.crash]
+    el('reason').textContent = advice[run.crash] || ''
+    log.finish(route, run)
+    invite(route, run)
   }
   panel.showModal()
   panel.scrollTop = 0
   el('action').focus({ preventScroll: true })
 }
-function reset(next) {
+function preview(selection) {
+  route = selection
+  show('intro')
+}
+function reset(next, selection = endless(log.best)) {
   finish = 0
-  swipe = null
-  el('cue').hidden = true
-  run = newRun(Math.random, best >= 142)
+  route = selection
+  run = newRun(routeRandom(route.seed), route.veteran, route)
   recordPassed = false
+  lastMeters = lastCoins = -1
   el('distance').classList.remove('record')
+  el('routeName').textContent = { daily: 'Dagrit', practice: 'Oefenen', race: 'Duel' }[route.kind] || ''
+  el('charge').parentElement.hidden = run.practice
   startedAt = time
   hud()
   show(next)
@@ -207,10 +225,24 @@ function reset(next) {
   }
 }
 function resume() {
-  if (mode === 'over') reset('play')
-  else show(mode === 'pause' ? 'play' : 'menu')
+  if (mode === 'pause') {
+    countdown = 1.8
+    el('count').textContent = '3'
+    show('count')
+  } else if (mode === 'over' || mode === 'intro') {
+    if (route.kind === 'daily' && route.date !== today()) return preview(daily())
+    reset('play', route.kind === 'endless' ? endless(log.best) : route)
+  } else show('menu')
 }
-function signal(kind) {
+function signal(kind, obstacle) {
+  if (kind === 'finish') {
+    park.burst(38)
+    return effect('record')
+  }
+  if (kind === 'lesson') {
+    effect('stumble')
+    return message({ hurdle: '↑  Spring over de horde', ball: '↑  Spring over de bal', gate: '↓  Glijd onder het doel' }[obstacle] || '↔  Wissel van baan', 0.65)
+  }
   effect(kind)
   if (kind === 'stumble' || kind === 'crash') {
     el('cue').hidden = true
@@ -232,6 +264,7 @@ function signal(kind) {
   if (kind === 'trick' && run.streak !== 3) return
   park.burst(kind === 'coin' ? 4 : 21)
   if (kind === 'hoop') {
+    message('Ring! +10 munten', 0.67)
     if (!reduced.matches)
       el('coins').parentElement.animate(
         [{ transform: 'scale(1.25)', color: '#ffdc11' }, { transform: 'scale(1)' }],
@@ -254,13 +287,17 @@ function play(direction) {
   }
 }
 el('start').onclick = () => reset('play')
+el('daily').onclick = () => preview(daily())
+el('practice').onclick = () => preview(practice)
+el('record').onclick = () => show('records')
 el('help').onclick = () => show('help')
 el('pause').onclick = () => show('pause')
 el('action').onclick = resume
 el('home').onclick = () => reset('menu')
 panel.oncancel = (e) => {
   e.preventDefault()
-  mode === 'over' ? reset('menu') : resume()
+  if (mode === 'pause') resume()
+  else reset('menu')
 }
 el('sound').onclick = () => {
   sound = !sound
@@ -282,7 +319,7 @@ el('full').onclick = async () => {
   }
 }
 function pause() {
-  if (mode === 'play') show('pause')
+  if (mode === 'play' || mode === 'count') show('pause')
 }
 window.addEventListener('blur', pause)
 document.addEventListener('visibilitychange', () => {
@@ -316,6 +353,15 @@ window.addEventListener('keydown', (e) => {
     play(directions[e.code])
   }
 })
+for (const button of el('pad').children) {
+  button.onpointerdown = (event) => {
+    event.preventDefault()
+    play(button.dataset.dir)
+  }
+  button.onclick = (event) => {
+    if (event.detail === 0) play(button.dataset.dir)
+  }
+}
 let swipe
 canvas.onpointerdown = (e) => {
   if (mode !== 'play' || !e.isPrimary) return
@@ -332,11 +378,12 @@ function gesture(e) {
 }
 canvas.onpointermove = gesture
 canvas.onpointerup = (e) => {
+  if (e.pointerId !== swipe?.pointerId) return
   gesture(e)
   swipe = null
 }
-canvas.onpointercancel = () => {
-  swipe = null
+canvas.onpointercancel = (e) => {
+  if (e.pointerId === swipe?.pointerId) swipe = null
 }
 // Toon de actie pas als je hem direct kunt uitvoeren.
 const hints = [
@@ -344,10 +391,26 @@ const hints = [
   [50, 60, '↓  Glijd!', 'down', () => run.lane === 0 && !run.slide],
   [63, 76, '←  Pak de schans', 'left', () => run.lane !== -1],
 ]
+function showLesson() {
+  const hint = coach(run)
+  if (!hint || (el('cue').dataset.hint === hint && !el('cue').hidden)) return
+  message({ up: '↑  Spring!', down: '↓  Glijd!', left: '←  Naar links', right: 'Naar rechts  →' }[hint], 0.42)
+  el('cue').dataset.hint = hint
+}
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 let dirty = true
 function render(now) {
   requestAnimationFrame(render)
+  if (mode === 'count') {
+    countdown -= Math.max(0, (now - previous) / 1000)
+    previous = now
+    if (countdown <= 0) show('play')
+    else {
+      const shown = String(Math.ceil(countdown / 0.6))
+      if (el('count').textContent !== shown) el('count').textContent = shown
+    }
+  }
   const menu = mode === 'menu'
   if (!dirty && mode !== 'play' && mode !== 'caught' && (!menu || reduced.matches || now - previous < 32))
     return
@@ -357,13 +420,14 @@ function render(now) {
   time += dt
   if (time > noticeUntil) el('cue').hidden = true
   if (mode === 'play') {
-    let left = dt
+    let left = run.practice ? dt * 0.7 : dt
     while (left > 0) {
       const slice = Math.min(left, 1 / 90)
       step(run, slice, signal)
       left -= slice
     }
-    if (!run.veteran && el('cue').hidden && !run.crash) {
+    if (run.practice) showLesson()
+    else if (!run.veteran && el('cue').hidden && !run.crash) {
       for (const [a, b, text, direction, needed] of hints) {
         if (run.distance >= a && run.distance < b && needed()) {
           message(text, (b - run.distance) / run.speed)
@@ -372,13 +436,23 @@ function render(now) {
       }
     }
     hud()
-    if (run.crash) show('caught')
+    if (run.crash || run.finished) show('caught')
   }
   if (mode === 'caught') {
     finish = reduced.matches ? 1 : Math.min(1, finish + dt / (run.pressure ? 0.67 : 0.46))
     if (finish === 1) show('over')
   }
-  park.draw(run, menu || mode === 'help', time - startedAt, dt, finish, best)
+  park.draw(run, menu || ['help', 'intro', 'records'].includes(mode), time - startedAt, dt, finish, marker())
+}
+function openRoute() {
+  if (mode !== 'menu') return
+  const hash = location.hash
+  if (hash === '#dagrit') preview(daily())
+  else if (hash === '#oefenen') preview(practice)
+  else if (hash === '#records') show('records')
+  else if (challenge(hash)) preview(challenge(hash))
+  else if (hash.startsWith('#race=')) message('Ongeldige racelink')
+
 }
 async function boot() {
   await Promise.all([el('brand').decode(), document.fonts.load('900 24px Outfit').catch(() => {})])
@@ -388,7 +462,9 @@ async function boot() {
     dirty = true
   })
   el('loading').hidden = true
-  el('start').disabled = false
+  for (const id of ['start', 'daily', 'practice', 'record', 'help']) el(id).disabled = false
+  window.addEventListener('hashchange', openRoute)
+  openRoute()
   requestAnimationFrame(render)
 }
 boot().catch((err) => {

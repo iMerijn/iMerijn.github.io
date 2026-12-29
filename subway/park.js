@@ -73,7 +73,8 @@ export function createPark(canvas) {
   scene.add(light, new T.HemisphereLight(0xebffff, 0xffd0ae, 1.83))
   const scenery = createScenery(scene)
   const record = recordLine()
-  scene.add(record)
+  const finishLine = recordLine('FINISH')
+  scene.add(record, finishLine)
   const hero = runner(scene)
   const chaser = group(scene)
   const tobi = runner(chaser, true)
@@ -189,7 +190,7 @@ export function createPark(canvas) {
     const chase = run.pressure > 0
     const lightMotion = reduced.matches
     const center = chase ? side * 0.61 : 0
-    const impact = finish && !chase ? Math.sin(Math.PI * finish) : 0
+    const impact = finish && !chase && !run.finished ? Math.sin(Math.PI * finish) : 0
     const stunt =
       !lightMotion && run.boost && !run.slide && !finish
         ? Math.min(1, Math.max(0, (launchSpeed - run.velocity - 4) / 31))
@@ -245,7 +246,7 @@ export function createPark(canvas) {
       duck: !finish && run.slide,
       stagger: run.stumble * 2.5 + impact,
       lean: ((run.x - run.lane) * 0.19 + (tracking - follow) * 0.12) * (1 - end),
-      caught: end,
+      caught: run.finished ? 0 : end,
       side,
     })
     shade.position.x = root.position.x
@@ -292,7 +293,7 @@ export function createPark(canvas) {
         duck: crouch,
         stagger: 0,
         lean: (run.tobiX - run.x) * 0.21 * (1 - end),
-        caught: end,
+        caught: run.finished ? 0 : end,
         side,
       })
       tobiShade.material.opacity = 0.61 - hop * 0.24
@@ -320,7 +321,9 @@ export function createPark(canvas) {
       camera.rotation.x += ((wide ? -0.156 : -0.307) - camera.rotation.x) * end
     }
     scenery(dist, zGame, run.items)
-    record.visible = !menu && !finish && best > 0 && best - dist < 70 && dist - best < 3
+    finishLine.visible = !menu && !finish && run.end > 0 && run.end - dist < 70
+    if (finishLine.visible) finishLine.position.z = dist - run.end
+    record.visible = !menu && !finish && !Number.isFinite(run.end) && best > 0 && best - dist < 70 && dist - best < 3
     if (record.visible) record.position.z = dist - best
     bridges.forEach((g, i) => {
       const deck = run.decks[i]
