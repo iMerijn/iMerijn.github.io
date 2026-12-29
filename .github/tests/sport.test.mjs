@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { day, key, Scores, ids, sports, medal, readScore, matchLink, newSeries } from '../../sport/series.js'
@@ -242,4 +243,29 @@ test('Een vrije reeks kan alleen het eigen record verbeteren', () => {
   scores.save('basketbal', date, 600, date)
   scores.save('basketbal', 'r131691', 1100, date)
   assert.deepEqual(scores.get('basketbal', date), { best: 1400, today: 600 })
+})
+
+test('De Pages-versie bereikt alle spelmodules, illustraties en stijlen van de Sportdag', () => {
+  const root = new URL('../../sport/', import.meta.url)
+  const read = (path) => readFileSync(new URL(path, root), 'utf8')
+  const index = read('index.html')
+  const map = JSON.parse(index.match(/<script type="importmap">([\s\S]+?)<\/script>/)[1]).imports
+  const files = readdirSync(root)
+  const arcade = read('../games/index.html')
+  for (const name of files) {
+    if (name === 'offline-worker.js') continue
+    const path = './' + name
+    if (name.endsWith('.js') && name !== 'game.js') {
+      assert.equal(map[path], path + '?v=dev')
+    } else if (/\.(?:webp|css|js)$/.test(name)) {
+      assert.ok(index.includes(path + '?v=dev'), name)
+    }
+    if (name.endsWith('.webp')) assert.ok(arcade.includes('/sport/' + name + '?v=dev'))
+    if (!name.endsWith('.js')) continue
+    for (const [, dependency] of read(name).matchAll(/from ['"](\.\.?\/[^'"]+)['"]/g)) {
+      assert.equal(map[dependency], dependency + '?v=dev', name + ' → ' + dependency)
+      assert.ok(read(dependency).length)
+    }
+  }
+  assert.ok(arcade.includes('../sport/series.js?v=dev'))
 })

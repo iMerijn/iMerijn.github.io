@@ -90,6 +90,25 @@ De Arcade leest de spelstanden in dezelfde browser. Je kunt tussendoor weg en la
 - Streep bij **Slopbingo** af wat je hoort. Vier op een rij levert één beloning op. Speel door tot de kaart vol is.
 - Kies bij [Slopgotchi](https://doetdednssechetnogwel.nl/muziek/#/kelder/spel/gotchi) **Speel Dierenrij**. Onthoud drie tot acht dieren in de juiste volgorde en herhaal de rij met de knoppen of met **1** tot en met **4**.
 
+## 🏆 [EXIT Sportdag](https://doetdednssechetnogwel.nl/sport/)
+
+Vier spellen in de tuin. Pak goud op de trampoline, versla de keeper, gooi een perfecte bal en zorg dat het eendje kan zwemmen.
+
+| Spel | Zo speel je | Toetsenbord |
+|---|---|---|
+| [Salto Show](https://doetdednssechetnogwel.nl/sport/#trampoline) | Zes sprongen. Houd de draairichting vast en laat los als de wijzer in de groene boog komt. Probeer na een goede landing een dubbele salto. | Houd **←** of **→** vast en laat los. |
+| [Doelstrijd](https://doetdednssechetnogwel.nl/sport/#voetbal) | Zeven penalty’s. Mik op de ster en laat los om te schieten. Kies effect om de bal om de trainingspop te krullen. | Richt met de pijltjes, kies effect met **A**, **S** of **D** en schiet met **spatie**. |
+| [Basket Blitz](https://doetdednssechetnogwel.nl/sport/#basketbal) | Zeven worpen. Versleep de stippellijn en tik op **Gooi**. Scoor door de ring of via het bord. | Pas de boog aan met de pijltjes en gooi met **spatie**. |
+| [Waterwissel](https://doetdednssechetnogwel.nl/sport/#zwembad) | Draai de buizen in vier puzzels. Verbind de kraan links met het zwembad rechts en neem de drie sterren mee. **Tip** kost de zettenbonus. | Kies een vak met de pijltjes. **Spatie** draait, **Shift + spatie** draait terug en **Z** maakt een zet ongedaan. |
+
+De [vierkamp](https://doetdednssechetnogwel.nl/sport/#scores) telt je beste soloronde van vandaag per spel. Brons, zilver en goud zijn één, twee en drie sterren waard. Haal alle twaalf voor een perfecte dag. Om middernacht in Nederland begint een nieuwe reeks. Je persoonlijke records blijven in deze browser staan. De vierkamp en de dagkaart van de Arcade houden ieder hun eigen score bij.
+
+- Kies **Duel** om de beurt op hetzelfde scherm te spelen. Speler twee krijgt dezelfde opdrachten. Een duel verandert je solorecords niet.
+- Kies na een soloronde **Kopieer uitdaging**. De link bevat het spel, de reeks en de te halen score. Je kunt dus ook morgen nog dezelfde reeks spelen. Met **Nieuwe reeks** krijg je meteen andere opdrachten. Een vrije of eerdere reeks kan je persoonlijke record verbeteren.
+- Druk op **P** voor pauze en **M** voor geluid. Via **?** bekijk je de spelregels en kun je alle vier de spellen samen bewaren voor offline gebruik.
+
+Draai `npm test --prefix sport` voor de spelregels. Met Playwright, Chromium en WebKit test je de bediening, volledige wedstrijden en offlinekopie met `npm run test:browser --prefix sport`.
+
 ## 🏃 [EXIT Park Run](https://doetdednssechetnogwel.nl/subway/)
 
 Ren met Tung door het speelpark, het waterpark en het stadion van EXIT Toys. Het tempo loopt op van 18 naar 33 m/s. Volg het muntspoor, spring over hordes en rollende ballen en glijd onder de blauwe doelen. Een frontale botsing met een stapel dozen of een EXIT-bus beëindigt de run meteen.
@@ -201,10 +220,11 @@ Nerd alert, maar we respect it. 🤓
 | `quotes/quotes.md` | Alle quotes (de bron), gescheiden door `---` |
 | `klantparels/index.html` | Klantparels-pagina |
 | `games/` | DNSSEC Arcade met de dagkaart en snelkoppelingen naar alle spellen |
+| `sport/` | EXIT Sportdag met vier Canvas-spellen, dagelijkse vierkamp, duels en deelbare uitdagingen |
 | `subway/` | EXIT Park Run met Three.js, oefenbaan, Dagrit en deelbare routes |
 | `gokken/` | Brainrot Blackjack met tien spelstanden, Kaartcoach en lokale spelstanden |
 | `game/` | Quote Rush, een platformspel met Canvas, Web Audio en een lokale spelstand |
-| `game/offline.js` en `game/offline-worker.js` | Download en herstel van de offlinekopieën van Quote Rush, Park Run en Blackjack. Elk spel heeft een eigen registratie en cache |
+| `game/offline.js` en `game/offline-worker.js` | Download en herstel van de offlinekopieën van Quote Rush, Park Run, Blackjack en de Sportdag. Iedere map heeft een eigen registratie en cache |
 | `.github/tests/` | Draai `npm --prefix game test` vanaf de hoofdmap. Met Playwright, Chromium en WebKit kun je ook `node --test --test-concurrency=1 .github/tests/*.browser.mjs` draaien |
 | `muziek/index.html` + `slopify.js` | Slopify: de pagina en de code erachter |
 | `muziek/bieb.js` | Alles rond een nummer: menu, wachtrij, eigen playlists, offline bewaren en vegen |
