@@ -1,0 +1,9 @@
+{
+  "name": "exit-sportdag",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test ../.github/tests/sport*.test.mjs",
+    "test:browser": "node --test --test-concurrency=1 ../.github/tests/sport*.browser.mjs"
+  }
+}
