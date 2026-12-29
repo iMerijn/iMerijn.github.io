@@ -55,6 +55,14 @@ export class Input {
       for(const type of ['pointerup','pointercancel','lostpointercapture']) {
         button.addEventListener(type, e => this.release(e.pointerId));
       }
+      // Ondersteun ook activering door hulpsoftware zonder pointer-events.
+      // Een echte aanraking is hierboven al verwerkt.
+      button.addEventListener('click', e => {
+        if(e.detail!==0 || e.pointerType || !moving(this.mode())) return;
+        const id=Symbol();
+        this.press(id,button.dataset.hold);
+        setTimeout(()=>this.release(id),160);
+      });
       button.addEventListener('contextmenu', e => e.preventDefault());
     }
   }
@@ -74,7 +82,8 @@ export class Input {
     const mode = this.mode();
     const key = e.code;
     const map=mode==='duel'?duelKeys:mode==='rivals'?rivalKeys:mode==='racing'?raceKeys:keys;
-    const action = map[key];
+    const focused=(key==='Space'||key==='Enter') && e.target?.closest?.('button,a');
+    const action=focused?focused.dataset.hold:map[key];
     if (moving(mode) && action) {
       e.preventDefault();
       if (!e.repeat) this.press(key,action);

@@ -175,8 +175,13 @@ function hud() {
   lastCoins = run.coins
   lastShield = run.shield
   el('coins').textContent = run.coins
-  el('charge').style.width = (run.shield ? 100 : (run.energy / charge) * 100) + '%'
-  el('charge').parentElement.classList.toggle('ready', run.shield)
+  const shield = el('charge').parentElement
+  const energy = run.shield ? charge : run.energy
+  el('charge').style.width = (energy / charge) * 100 + '%'
+  shield.classList.toggle('ready', run.shield)
+  shield.setAttribute('aria-valuemax', charge)
+  shield.setAttribute('aria-valuenow', energy)
+  shield.setAttribute('aria-valuetext', run.shield ? 'Schild klaar' : energy + ' van ' + charge + ' munten')
 }
 function show(next) {
   mode = next

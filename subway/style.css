@@ -130,7 +130,7 @@ a svg,
 #sound[aria-pressed='false'] #waves {
   display: none;
 }
-main {
+#menu {
   position: fixed;
   inset: 0;
   pointer-events: none;

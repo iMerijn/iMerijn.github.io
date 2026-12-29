@@ -167,7 +167,12 @@ export class Hud {
     const progress=run.rush ? (run.rush.cleared+1-run.boss.hp/run.boss.max)/run.rush.length :
       clamp((run.p.x-80)/(run.map.finish-100),0,1);
     this.travel.style.transform='scaleX('+progress.toFixed(3)+')';
-    this.energy.style.transform='scaleX('+(1-run.p.cooldown/.62).toFixed(2)+')';
+    const energy=Math.round(100*clamp(1-run.p.cooldown/.62,0,1));
+    if(energy!==this.lastEnergy) {
+      this.lastEnergy=energy;
+      this.energy.style.transform='scaleX('+(energy/100)+')';
+      this.energy.parentElement.setAttribute('aria-valuenow',energy);
+    }
     const b=run.boss;
     const combat=!!(b?.active && b.hp);
     toggle(this.boss,combat);

@@ -61,6 +61,23 @@ for (const engine of engines) {
     assert.doesNotMatch(hint, /Volg de parels/)
   })
 
+  test(engine.name() + ' · toetsen op de zichtbare aanraakknoppen sturen de gekozen actie', async (t) => {
+    const p = await localPage(t, engine)
+    await p.goto(site + 'game/#sterren')
+    await button(p, 'star-start', 0).tap()
+    await p.focus('#stage [data-hold=right]')
+    await p.keyboard.down('Space')
+    await p.waitForFunction(() => parseFloat(document.getElementById('travel').style.transform.slice(7)) > 0.01)
+    await p.keyboard.up('Space')
+    await p.locator('#stage [data-hold=dash]').press('Enter')
+    await p.waitForFunction(() => Number(document.querySelector('.dash-meter').getAttribute('aria-valuenow')) < 100)
+    await p.locator('#stage [data-action=pause]').press('Space')
+    await panel(p, 'pause')
+    await button(p, 'resume').tap()
+    await p.waitForSelector('.dash-meter[aria-valuenow="100"]')
+    assert.match(await p.getAttribute('#hearts', 'aria-label'), /van 3 levens/)
+  })
+
   test(engine.name() + ' · dagrun hervatten bij de opgeslagen ronde', async (t) => {
     const p = await localPage(t, engine)
     const now = new Date('2026-07-07T22:45:00Z')

@@ -116,14 +116,14 @@
       <div class="hud">
         <div class="hud-start">
           <div class="meter">
-            <div class="hearts" id="hearts"></div>
-            <div class="dash-meter" aria-label="Dash"><div id="energy"></div></div>
+            <div class="hearts" id="hearts" role="img" aria-label="3 van 3 levens"></div>
+            <div class="dash-meter" role="meter" aria-label="Dash" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><div id="energy"></div></div>
           </div>
           <div class="loot" id="items">
-            <span><i data-icon="quote"></i><b id="parts">0/2</b></span>
-            <span><i data-icon="gem"></i><b id="gems">0/3</b></span>
+            <span role="group" aria-label="Quotedelen"><i data-icon="quote"></i><b id="parts">0/2</b></span>
+            <span role="group" aria-label="Parels"><i data-icon="gem"></i><b id="gems">0/3</b></span>
           </div>
-          <div class="loot" id="rush-count" aria-label="Gevecht" hidden>
+          <div class="loot" id="rush-count" role="group" aria-label="Gevecht" hidden>
             <span><i data-icon="bolt"></i><b id="battle">1/6</b></span>
           </div>
         </div>
@@ -142,7 +142,7 @@
       <div id="message" aria-live="polite" hidden></div>
       <div id="hint" hidden></div>
       <div id="tutorial" hidden></div>
-      <div class="touch-controls" aria-label="Aanraakbesturing">
+      <div class="touch-controls" role="group" aria-label="Aanraakbesturing">
         <div>
           <button class="touch" data-hold="left" aria-label="Links"><i data-icon="leftKey"></i></button>
           <button class="touch" data-hold="right" aria-label="Rechts"><i data-icon="leftKey"></i></button>

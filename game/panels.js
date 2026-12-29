@@ -6,7 +6,7 @@ import { countStars } from './storage.js';
 import { nextStar, remaining } from './lessons.js';
 
 export const points = n => new Intl.NumberFormat('nl-NL').format(n);
-export const stars = n => '<span class="stars" aria-label="'+n+' van 3 sterren">'+
+export const stars = n => '<span class="stars" role="img" aria-label="'+n+' van 3 sterren">'+
   [1,2,3].map(i=>icon(i<=n?'star':'empty')).join('')+'</span>';
 const total = (n,max=72) => '<span class="total">'+icon('star')+n+'/'+max+'</span>';
 const banner = world => 'style="--image:url(./art/'+world.id+'.webp);--accent:'+world.color+'"';
@@ -238,7 +238,7 @@ export function quizPanel(level,answers,rush) {
 
 export function fightPanel(run,rush,result,profile) {
   const extra=run.wrong ? 'Deze keer geen herstel.' : run.hearts<rush.hearts ? 'Eén hartje terug!' : 'Meteen goed! Alle hartjes vol.';
-  return '<div class="reward" aria-label="'+rush.hearts+' hartjes">'+icon('heart').repeat(rush.hearts)+'</div>'+
+  return '<div class="reward" role="img" aria-label="'+rush.hearts+' hartjes">'+icon('heart').repeat(rush.hearts)+'</div>'+
     label(rush.title+' · '+rush.cleared+' / '+rush.length)+
     '<h2 id="dialog-title">'+worlds[run.level.world].boss+' verslagen!</h2>'+
     '<blockquote>“'+run.level.quote+'”</blockquote>'+
