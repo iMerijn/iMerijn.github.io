@@ -2,14 +2,18 @@
 // De Pages-workflow zet dezelfde versie in de importmap en in onze script-URL.
 const root=self.registration.scope;
 const version=new URL(self.location.href).search;
-const prefix='quote-rush.offline.';
+const prefix=self.gameCache?.prefix ?? 'quote-rush.offline.';
 const key=prefix+version;
 const absolute=path=>new URL(path,root).href;
+
+// Een ander spel kan deze worker in zijn eigen map laden en de extra
+// bestanden opgeven. Alleen deze expliciete URLs mogen buiten de scope vallen.
+const shared=(self.gameCache?.shared ?? []).map(absolute);
 
 function resources(html) {
   // Uit de HTML komen de cacheversies van de scripts en stijlen. Onderstaande
   // bestanden zijn ook nodig, maar worden pas tijdens het spelen opgevraagd.
-  const paths=new Set([
+  const paths=new Set(self.gameCache?.files ?? [
     './fonts/outfit.woff2','./art/icon-512.png',
     ...['daken','depot','api','tombola','kantoor','lancering','markt','rif','glitch',
         'hero-disco','hero-fritto','hero-kiwi','hero-melon','hero-quote','hero-robo',
@@ -19,7 +23,7 @@ function resources(html) {
   for(const [,path] of html.matchAll(links)) {
     if(!path.endsWith('.js')) paths.add(path); // De linkerkant van de importmap overslaan.
   }
-  return [...paths].map(absolute);
+  return [...paths].map(absolute).concat(shared);
 }
 
 async function install() {
@@ -27,12 +31,26 @@ async function install() {
   if(!page.ok) throw new Error('Spel niet bereikbaar');
   const html=await page.clone().text();
   const files=resources(html);
-  if(!files.includes(absolute('./game.js'+version))) throw new Error('Spelversie is gewijzigd');
+  if(!version || !files.includes(absolute('./game.js'+version))) throw new Error('Versie gewijzigd');
   const cache=await caches.open(key);
   // addAll is atomair. Een mislukte download kan de vorige versie niet vervangen.
   await cache.addAll(files);
   await cache.put(root,page);
   await self.skipWaiting();
+}
+
+async function verify(repair) {
+  const page=await caches.match(root,{cacheName:key});
+  if(page) {
+    // Alleen de namen vergelijken. De spelbestanden zelf hoeven niet
+    // opnieuw gelezen te worden bij iedere start.
+    const cache=await caches.open(key);
+    const saved=new Set((await cache.keys()).map(request=>request.url));
+    if(resources(await page.text()).every(url=>saved.has(url))) return true;
+  }
+  if(!repair) return false;
+  await install();
+  return true;
 }
 
 async function activate() {
@@ -46,7 +64,7 @@ async function load(request,page) {
   if(page) {
     // Online altijd de actuele startpagina ophalen, zodat updates binnenkomen.
     try {
-      const current=await fetch(request);
+      const current=await fetch(request,{cache:'no-cache'});
       if(current.ok || current.status<500) return current;
     } catch { /* Offline verder met de laatste complete versie. */ }
     return await caches.match(root,{cacheName:key}) || Response.error();
@@ -56,9 +74,14 @@ async function load(request,page) {
 
 self.addEventListener('install',event=>event.waitUntil(install()));
 self.addEventListener('activate',event=>event.waitUntil(activate()));
+self.addEventListener('message',event=>{
+  if(event.data?.type!=='check-game' || !event.ports[0] || !event.source?.url.startsWith(root)) return;
+  const reply=ok=>event.ports[0].postMessage(ok);
+  event.waitUntil(verify(event.data.repair===true).then(reply,()=>reply(false)));
+});
 self.addEventListener('fetch',event=>{
   const request=event.request;
-  if(request.method!=='GET'||!request.url.startsWith(root)) return;
+  if(request.method!=='GET'||(!request.url.startsWith(root) && !shared.includes(request.url))) return;
   const path=new URL(request.url).pathname;
   const page=path===new URL(root).pathname || path===new URL('index.html',root).pathname;
   event.respondWith(load(request,page));

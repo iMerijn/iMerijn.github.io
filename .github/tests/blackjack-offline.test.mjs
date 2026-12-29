@@ -10,10 +10,12 @@ const version='?v=ab7057d'
 const page=read('index.html').replaceAll('?v=dev',version)
 function worker(api={}) {
     const handlers={}
-    const self={registration:{scope:root},location:{href:root+'offline-worker.js'+version},
+    const self={registration:{scope:root},location:new URL(root+'offline-worker.js'+version),
         addEventListener:(event,fn)=>{handlers[event]=fn},
         skipWaiting:()=>api.skip?.(),clients:{claim:()=>api.claim?.()}}
-    const resources=runInNewContext(read('offline-worker.js')+'\nresources',{self,URL,...api})
+    const importScripts=path=>assert.equal(path,'../game/offline-worker.js'+version)
+    runInNewContext(read('offline-worker.js'),{self,URL,importScripts})
+    const resources=runInNewContext(read('../game/offline-worker.js')+'\nresources',{self,URL,...api})
     return {handlers,resources}
 }
 
@@ -29,7 +31,8 @@ test('Importmap en offlinekopie bevatten precies de spelbestanden van dezelfde P
     }
     assert.equal(files.length,new Set(files).size)
     assert.deepEqual([...files].filter(u=>!u.startsWith(root)).sort(),
-        ['outfit','pixelify','press-start'].map(x=>'https://example.test/game/fonts/'+x+'.woff2'))
+        [...['outfit','pixelify','press-start'].map(x=>'https://example.test/game/fonts/'+x+'.woff2'),
+            'https://example.test/game/offline.js'+version])
     for(const file of files) assert.ok(readFileSync(new URL('../..'+new URL(file).pathname,import.meta.url)).length)
 })
 

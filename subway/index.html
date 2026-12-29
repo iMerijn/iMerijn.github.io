@@ -10,7 +10,7 @@
   <link rel="preload" href="./vendor/lilita.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../game/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css?v=dev">
-  <script type="importmap">{"imports":{"./scoreboard.js":"./scoreboard.js?v=dev","./routes.js":"./routes.js?v=dev","./zones.js":"./zones.js?v=dev","./course.js":"./course.js?v=dev","./equipment.js":"./equipment.js?v=dev","./actors.js":"./actors.js?v=dev","./scenery.js":"./scenery.js?v=dev","./run.js":"./run.js?v=dev","./park.js":"./park.js?v=dev","./models.js":"./models.js?v=dev"}}</script>
+  <script type="importmap">{"imports":{"../game/offline.js":"../game/offline.js?v=dev","./scoreboard.js":"./scoreboard.js?v=dev","./routes.js":"./routes.js?v=dev","./zones.js":"./zones.js?v=dev","./course.js":"./course.js?v=dev","./equipment.js":"./equipment.js?v=dev","./actors.js":"./actors.js?v=dev","./scenery.js":"./scenery.js?v=dev","./run.js":"./run.js?v=dev","./park.js":"./park.js?v=dev","./models.js":"./models.js?v=dev"}}</script>
   <script type="module" src="./game.js?v=dev"></script>
 </head>
 <body>
@@ -121,6 +121,10 @@
     <input id="link" aria-label="Uitdagingslink" hidden readonly>
     <a id="arcade" href="/games/" hidden>Alle games</a>
     <button id="home">Hoofdmenu</button>
+    <div id="download" hidden>
+      <button id="offline" class="extra" aria-describedby="cacheStatus">Bewaar voor offline spelen</button>
+      <small id="cacheStatus" role="status"></small>
+    </div>
   </dialog>
   <p id="loading" role="status">Park laden…</p>
   <noscript>Schakel JavaScript in om te spelen.</noscript>

@@ -2,35 +2,9 @@
 // installed in the test environment. No live tables or remote services.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {createServer} from 'node:http'
-import {readFile} from 'node:fs/promises'
-import {once} from 'node:events'
-import {createRequire} from 'node:module'
+import {engines,serveGames} from './local-page.mjs'
 
-const {chromium,webkit}=createRequire(import.meta.url)('playwright')
-const types={js:'text/javascript',html:'text/html',css:'text/css',svg:'image/svg+xml',woff2:'font/woff2',
-    png:'image/png',webp:'image/webp',webmanifest:'application/manifest+json'}
-
-async function localServer(t) {
-    const server=createServer(async(req,res)=>{
-        const {pathname}=new URL(req.url,'http://localhost/')
-        const file=pathname==='/gokken/'?'/gokken/index.html':pathname
-        const ext=file.split('.').at(-1)
-        if(!/^\/(?:gokken|game\/fonts)\/[\w-]+\.\w+$/.test(file) || !Object.hasOwn(types,ext)) {
-            res.writeHead(404).end()
-            return
-        }
-        try {
-            const data=await readFile(new URL('../..'+file,import.meta.url))
-            res.writeHead(200,{'Content-Type':types[ext]})
-            res.end(ext==='html'?String(data).replaceAll('?v=dev','?v=test123'):data)
-        } catch {res.writeHead(404).end()}
-    })
-    server.listen(0,'127.0.0.1')
-    await once(server,'listening')
-    t.after(()=>server.close())
-    return 'http://127.0.0.1:'+server.address().port+'/gokken/'
-}
+const localServer=async t=>(await serveGames(t)).url+'gokken/'
 
 async function pair(page) {
     // Fix the beginning of exactly one shuffle to deal two eights against 19.
@@ -47,7 +21,7 @@ async function pair(page) {
     })
 }
 
-for(const engine of [chromium,webkit]) test(engine.name()+' · fiches, animatie, split, herstel en spelstanden',async t=>{
+for(const engine of engines) test(engine.name()+' · fiches, animatie, split, herstel en spelstanden',async t=>{
     const url=await localServer(t)
     const browser=await engine.launch()
     t.after(()=>browser.close())
@@ -117,7 +91,7 @@ for(const engine of [chromium,webkit]) test(engine.name()+' · fiches, animatie,
     assert.deepEqual(errors,[])
 })
 
-for(const engine of [chromium,webkit]) test(engine.name()+' · coach, sprint en Dagstapel op 320 px',async t=>{
+for(const engine of engines) test(engine.name()+' · coach, sprint en Dagstapel op 320 px',async t=>{
     const url=await localServer(t)
     const browser=await engine.launch()
     t.after(()=>browser.close())

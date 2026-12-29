@@ -50,3 +50,24 @@ test('De app start en blijft binnen de spelmap, met de juiste pictogrammaten',()
     assert.equal(file.readUInt32BE(16)+'x'+file.readUInt32BE(20),icon.sizes);
   }
 });
+
+test('De Park Run-kopie bevat de 3D-engine, het park en alleen twee gedeelde bestanden',()=>{
+  const base='https://example.test/subway/';
+  const events={};
+  const self={registration:{scope:base},location:new URL(base+'offline-worker.js'+version),
+    addEventListener:(event,fn)=>{events[event]=fn}};
+  const importScripts=path=>assert.equal(path,'../game/offline-worker.js'+version);
+  runInNewContext(read('../subway/offline-worker.js'),{self,URL,importScripts});
+  const resources=runInNewContext(read('offline-worker.js')+'\nresources',{self,URL});
+  const html=read('../subway/index.html').replaceAll('?v=dev',version);
+  const local=files('../subway/').filter(f=>/\.(js|css)$/.test(f) && f!=='offline-worker.js');
+  const required=[
+    ...local.map(f=>base+f+version),
+    base+'exit-toys.svg'+version,base+'sky.svg',base+'vendor/three-180.js',base+'vendor/lilita.woff2',
+    scope+'fonts/outfit.woff2',scope+'offline.js'+version,
+  ];
+  assert.deepEqual([...resources(html)].sort(),required.sort());
+  for(const url of [scope+'game.js'+version,scope+'offline.js?v=other',scope+'art/cover.webp',scope]) {
+    events.fetch({request:{method:'GET',url},respondWith:()=>assert.fail(url)});
+  }
+});

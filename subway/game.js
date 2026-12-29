@@ -1,5 +1,6 @@
 import { newRun, move, step, charge, chaseTime, advice } from './run.js'
 import { createPark } from './park.js'
+import { OfflineGame } from '../game/offline.js'
 import { routeRandom, daily, endless, practice, challenge, today, coach, hoopGoal } from './routes.js'
 import { ParkLog, format, invite } from './scoreboard.js'
 
@@ -22,6 +23,16 @@ let mode = 'menu',
   noticeUntil = 0,
   startedAt = 0
 const log = new ParkLog()
+const offline = new OfflineGame(syncDownload, 'park-run.offline.')
+function syncDownload() {
+  el('download').hidden = !offline.supported || mode !== 'help'
+  el('offline').disabled = offline.busy
+  el('offline').textContent = offline.enabled ? 'Offlinekopie verwijderen' : 'Bewaar voor offline spelen'
+  el('cacheStatus').textContent = offline.message || (offline.enabled
+    ? 'Je kunt Park Run zonder internet openen.'
+    : 'Alle spelstanden van Park Run · minder dan 1 MB')
+}
+el('offline').onclick = () => offline.toggle()
 let route = endless(log.best), countdown = 0
 let sound = true,
   audio
@@ -198,6 +209,7 @@ function show(next) {
     over: run.pressure ? 'Tobi heeft je!' : 'Gebotst!',
   }[mode] || ''
   el('guide').hidden = mode !== 'help' && mode !== 'pause'
+  syncDownload()
   el('results').hidden = mode !== 'over'
   el('details').hidden = !['intro', 'records'].includes(mode)
   el('padChoice').hidden = ['records', 'over'].includes(mode)
@@ -479,6 +491,7 @@ async function boot() {
   for (const id of ['start', 'daily', 'practice', 'record', 'help']) el(id).disabled = false
   window.addEventListener('hashchange', openRoute)
   openRoute()
+  offline.check()
   requestAnimationFrame(render)
 }
 boot().catch((err) => {
