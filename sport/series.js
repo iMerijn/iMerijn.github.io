@@ -11,9 +11,9 @@ export const sports = {
     stages: 6,
     unit: 'Sprong',
     goals: [300, 900, 1450],
-    tip: 'Houd vast om te draaien. Laat los met je voeten omlaag.',
+    tip: 'Houd links of rechts vast. Laat los in het groene vak.',
     rules: [
-      'Houd links of rechts vast voor een salto. Laat vlak voor je rechtop staat los. De groene boog laat zien waar je goed landt.',
+      'Houd de linker- of rechterhelft van het veld of een knop vast. Laat bij het piepje los als de wijzer in het groene vak komt.',
       'Kies de richting boven in beeld en haal minstens het gevraagde aantal salto’s voor de bonus. Een goede landing levert een hogere sprong op.',
       'Krijg 100 punten per salto, 50 voor de opdracht, 50 voor een perfecte landing en tot 100 extra voor je reeks.',
     ],
@@ -28,7 +28,7 @@ export const sports = {
     tip: 'Tik in het doel. Mik op de ster en ontwijk de keeper.',
     rules: [
       'Tik in het doel om te schieten. Houd vast en verschuif je vizier om preciezer te mikken. Laat los voor het schot.',
-      'De keeper blijft bewegen. Kies links of rechts voor een boog om de trainingspop. De bal eindigt bij je vizier.',
+      'De keeper loopt en springt. Kies links of rechts voor een boog om de trainingspop. Een oranje kruis betekent dat de pop je schot blokkeert.',
       'Een doelpunt is 100 punten waard. Raak de ster voor 100 extra. Elke treffer op rij geeft 25 punten meer, tot 100 extra.',
     ],
     keys: 'Mik met de pijltjes, schiet met spatie. Kies effect met A, S en D.',
@@ -41,7 +41,7 @@ export const sports = {
     goals: [200, 600, 1100],
     tip: 'Versleep de stippellijn. Gooi de bal door de ring.',
     rules: [
-      'Sleep over het veld om de boog hoger, lager, langer of korter te maken. Tik daarna op Gooi. De stippen laten de vrije vlucht zien.',
+      'Sleep over het veld om de boog hoger, lager, langer of korter te maken. Tik daarna op Gooi. Gele stippen tonen de stuit via het bord.',
       'Mik iets boven de voorkant van de ring. Probeer ook eens via het bord te scoren. De wind wisselt per worp en zit al in de stippellijn.',
       'Een raak schot is 100 punten waard. Verdien 50 extra voor een zuivere worp of een score via het bord, 50 voor de ster en tot 100 extra voor je reeks.',
     ],
@@ -73,6 +73,7 @@ export function matchLink(hash) {
   if (!ids.includes(name)) return {}
   const basic = { id: name }
   if (!seed || extra.length) return basic
+  if (seed === 'beker' && /^[123]$/.test(score)) return { id: name, level: Number(score) }
   const serial = /^r\d{6}$/.test(seed)
   if (!serial) {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(seed)) return basic
@@ -102,14 +103,16 @@ export function random(label) {
 }
 
 export class Round {
-  constructor(id, date, notify = () => {}) {
+  constructor(id, date, notify = () => {}, level = 0) {
     this.id = id
     this.date = date
     this.notify = notify
+    this.level = level
     this.index = 0
     this.chain = 0
     this.score = 0
     this.results = []
+    this.labels = []
     this.phase = 'ready'
     this.time = 0
   }
@@ -119,10 +122,15 @@ export class Round {
   get number() {
     return this.index + 1
   }
+  get stages() {
+    return this.level ? 3 : sports[this.id].stages
+  }
   finish(text, points, delay = 1.15) {
+    if (this.phase === 'done' || this.phase === 'feedback') return
     // De puzzels hebben een eigen zettenbonus. Een gemiste sportpoging
     // onderbreekt de reeks maar neemt eerder verdiende punten nooit af.
-    if (this.id !== 'zwembad') {
+    if (this.level) points = Number(points > 0)
+    else if (this.id !== 'zwembad') {
       if (points) {
         points += Math.min(this.chain, 4) * 25
         this.chain++
@@ -130,6 +138,7 @@ export class Round {
     }
     this.score += points
     this.results.push(points)
+    this.labels.push(text)
     this.phase = 'feedback'
     this.wait = delay
     this.notify('result', { text, points })
@@ -141,7 +150,7 @@ export class Round {
     if (this.phase !== 'feedback') return
     this.wait -= dt
     if (this.wait > 0) return
-    if (this.number === sports[this.id].stages) {
+    if (this.number === this.stages) {
       this.phase = 'done'
       return
     }
@@ -176,7 +185,7 @@ export class Scores {
     this.offline = false
     this.memory = {}
   }
-  get(id, date) {
+  read(id) {
     if (!this.offline) {
       try {
         this.memory[id] = this.storage().getItem(key + '.' + id)
@@ -184,21 +193,40 @@ export class Scores {
         this.offline = true
       }
     }
-    return readScore(this.memory[id], date)
+    return this.memory[id]
+  }
+  write(id, value) {
+    this.memory[id] = value
+    if (!this.offline) {
+      try {
+        this.storage().setItem(key + '.' + id, value)
+      } catch {
+        this.offline = true
+      }
+    }
+  }
+  get(id, date) {
+    return readScore(this.read(id), date)
   }
   save(id, date, points, now = day()) {
     const previous = this.get(id, now)
     const best = Math.max(previous.best ?? 0, points)
     const score = now === date ? Math.max(previous.today ?? 0, points) : previous.today
-    this.memory[id] = JSON.stringify({ best, date: now, score })
-    if (!this.offline) {
-      try {
-        this.storage().setItem(key + '.' + id, this.memory[id])
-      } catch {
-        this.offline = true
-      }
-    }
+    this.write(id, JSON.stringify({ best, date: now, score }))
     return points > (previous.best ?? 0)
+  }
+  stars(id, level) {
+    const raw = this.read('cup.' + id + '.' + level)
+    return /^[1-3]$/.test(raw) ? Number(raw) : 0
+  }
+  earn(id, level, stars) {
+    const prev = this.stars(id, level)
+    if (!Number.isInteger(stars) || stars <= prev || stars > 3) return 0
+    this.write('cup.' + id + '.' + level, String(stars))
+    return stars - prev
+  }
+  cupTotal() {
+    return ids.reduce((total, id) => total + this.stars(id, 1) + this.stars(id, 2) + this.stars(id, 3), 0)
   }
   summary(date) {
     const rows = ids.map((id) => ({ id, ...this.get(id, date) }))

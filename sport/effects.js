@@ -1,6 +1,8 @@
 // Korte contactgeluiden. De audiocontext ontstaat pas bij een spelactie.
 const sounds = {
   jump: [155, 610, 0.23],
+  zone: [745, 1020, 0.083],
+  switch: [1080, 580, 0.115],
   kick: [155, 38, 0.13],
   throw: [280, 90, 0.16],
   bounce: [410, 120, 0.075],

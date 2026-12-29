@@ -2,6 +2,21 @@ import { Round, clamp } from './series.js'
 
 export const safe = 0.16
 const brake = 16
+// De tekens bepalen de eerste draairichting. In een wisselsprong
+// begint de terugweg altijd met een nieuwe invoer van de speler.
+const routines = [
+  [[1], [1], [2]],
+  [
+    [1, 1],
+    [1, 1],
+    [1, 1],
+  ],
+  [
+    [2, 1],
+    [1, 2],
+    [2, 1],
+  ],
+]
 
 export class Trampoline extends Round {
   constructor(...args) {
@@ -10,8 +25,12 @@ export class Trampoline extends Round {
   }
   reset() {
     this.target = this.random()() < 0.5 ? -1 : 1
-    this.request = this.index >= 2 && this.index % 2 === 0 ? 2 : 1
-    this.duration = 1.86 + 0.21 * Math.min(this.chain, 3)
+    const routine = routines[this.level - 1]?.[this.index]
+    this.request = routine?.[0] ?? (this.index >= 2 && this.index % 2 === 0 ? 2 : 1)
+    this.reverse = routine?.[1] ?? 0
+    this.waiting = this.cued = false
+    this.anchor = 0
+    this.duration = this.level ? [0, 2.26, 2.63, 3.13][this.level] : 1.86 + 0.21 * Math.min(this.chain, 3)
     this.speed = this.angle = this.hold = this.air = 0
     this.landing = 0
   }
@@ -20,7 +39,10 @@ export class Trampoline extends Round {
       this.phase = 'flying'
       this.notify('jump')
     }
-    if (this.phase === 'flying') this.hold = Math.sign(direction)
+    if (this.phase !== 'flying') return
+    if (this.waiting && direction !== this.target) return
+    this.waiting = false
+    this.hold = Math.sign(direction)
   }
   // Hoek in omwentelingen. De wijzer voorspelt waar de robot uitkomt
   // als de speler nú loslaat, inclusief de korte uitloop bij het strekken.
@@ -30,7 +52,18 @@ export class Trampoline extends Round {
   }
   get height() {
     const t = this.air / this.duration
-    return 4 * t * (1 - t) * (this.duration / 2.49) ** 2
+    return 4 * t * (1 - t) * Math.min(1, (this.duration / 2.49) ** 2)
+  }
+  get progress() {
+    return (this.stop - this.anchor) * this.target
+  }
+  get onTarget() {
+    const count = this.progress
+    return (
+      !this.reverse &&
+      Math.abs(count - Math.round(count)) <= safe &&
+      (this.level ? Math.round(count) === this.request : Math.round(count) >= this.request)
+    )
   }
   move(dt) {
     if (this.phase === 'feedback') {
@@ -41,14 +74,32 @@ export class Trampoline extends Round {
     if (this.phase !== 'flying') return
     dt = Math.min(dt, this.duration - this.air)
     this.air += dt
-    const to = this.hold * 1.31
+    const to = this.hold * (this.level === 1 ? 1.1 : 1.31)
     const previous = this.speed
     this.speed += clamp(to - this.speed, -brake * dt, brake * dt)
     this.angle += ((previous + this.speed) * dt) / 2
+    if (this.reverse && this.progress >= this.request) {
+      this.anchor = this.angle = this.request * this.target
+      this.hold = this.speed = 0
+      this.waiting = true
+      this.target *= -1
+      this.request = this.reverse
+      this.reverse = 0
+      this.notify('switch')
+    }
+    if (this.onTarget && !this.cued && this.hold) this.notify('zone')
+    this.cued = this.onTarget
     if (this.air < this.duration) return
-    const turns = Math.round(this.angle)
-    const error = Math.abs(turns - this.angle)
+    const turns = Math.round(this.angle - this.anchor)
+    const error = Math.abs(turns + this.anchor - this.angle)
     this.speed = this.hold = 0
+    if (this.level) {
+      if (this.reverse || this.waiting) return this.finish(this.waiting ? 'Wissel eerder' : 'Draai door', 0)
+      if (turns * this.target < 0) return this.finish('Andere kant op', 0)
+      if (!this.onTarget)
+        return this.finish(this.progress > this.request ? 'Laat eerder los' : 'Nog iets verder', 0)
+      return this.finish(this.anchor ? 'Mooie wissel!' : 'Precies goed!', 1)
+    }
     if (!turns) return this.finish('Draai iets langer', 0)
     if (error > safe)
       return this.finish(Math.abs(this.angle) > Math.abs(turns) ? 'Laat eerder los' : 'Nog iets verder', 0)

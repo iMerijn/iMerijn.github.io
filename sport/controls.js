@@ -29,7 +29,9 @@ export function controls(stage, active, refresh) {
         b.setAttribute('aria-pressed', String(Number(b.dataset.curl) === game.curl))
     }
     if (game.id === 'zwembad') {
-      byId('undoMove').disabled = !game.history.length
+      byId('undoMove').disabled = !game.history.length && !game.previous
+      byId('resetBoard').disabled = !game.history.length
+      byId('hint').disabled = game.overBudget || game.phase !== 'ready'
       byId('fill').hidden = !game.connected || game.phase !== 'ready'
       const direction = game.dir === 1 ? 'Rechts' : 'Links'
       byId('direction').querySelector('span').textContent = direction
@@ -69,12 +71,16 @@ export function controls(stage, active, refresh) {
     tiles.forEach((mask, i) => {
       const where = 'Rij ' + (Math.floor(i / n) + 1) + ', kolom ' + ((i % n) + 1)
       const open = directions.filter((_, k) => mask & sides[k]).join(' en ')
+      const pair = game.board.pairs?.findIndex((p) => p.includes(i)) ?? -1
       const extra = [
         start === i ? 'kraan links' : '',
         exit === i ? 'doel rechts' : '',
         stars.includes(i) ? 'ster' : '',
         game.wet.includes(i) ? 'water' : 'droog',
         game.hint?.index === i ? 'tip' : '',
+        game.leak?.index === i ? 'water stopt hier' : '',
+        game.board.locked?.includes(i) ? 'zit vast' : '',
+        pair >= 0 ? 'tandwiel ' + (pair ? 'B' : 'A') : '',
       ]
         .filter(Boolean)
         .join(', ')
@@ -117,11 +123,23 @@ export function controls(stage, active, refresh) {
   function move(e, up = false) {
     const game = active()
     if (!game) return
+    // Eén vinger mag het midden passeren voor de tweede helft van een
+    // wisselsprong. Een smalle dode zone voorkomt wisselen door trillen.
+    if (game.id === 'trampoline' && drag?.spin && !up) {
+      const x = e.clientX - stage.area.w / 2
+      if (x * drag.spin < -14) {
+        drag.button.classList.remove('pressed')
+        drag.spin *= -1
+        drag.button = document.querySelector('[data-spin="' + drag.spin + '"]')
+        drag.button.classList.add('pressed')
+        game.spin(drag.spin)
+      }
+    }
     if (game.id === 'voetbal' && game.phase === 'ready') {
       const [x, y] = stage.view.aim(e.clientX, e.clientY)
       if (!drag && (Math.abs(x) > 3.5 || y < 0 || y > 3.2 || e.pointerType !== 'mouse')) return
       game.aim(x, y)
-      if (drag) drag.onPitch = y > -0.55
+      if (drag) drag.onPitch = y > -0.55 && y < 3.22 && Math.abs(x) < 3.52
       if (up && drag?.onPitch) game.kick()
     }
     if (game.id === 'basketbal' && drag && !drag.arrow) {
@@ -134,15 +152,28 @@ export function controls(stage, active, refresh) {
   function down(e) {
     const game = active()
     if (!game || drag || held || e.button !== 0 || !e.isPrimary) return
-    const button = e.target.closest('button')
+    let button = e.target.closest('button')
+    if (game.id === 'trampoline' && e.target === field) {
+      const direction = e.clientX < stage.area.w / 2 ? -1 : 1
+      button = document.querySelector('[data-spin="' + direction + '"]')
+    }
     const spin = Number(button?.dataset.spin)
     const arrow = button?.dataset.arrow
     if (!spin && !arrow && (e.target !== field || !['voetbal', 'basketbal'].includes(game.id))) return
     if (game.phase !== 'ready' && !(spin && game.phase === 'flying')) return
     e.preventDefault()
-    const node = button ?? field
+    const node = e.target === field ? field : button
     node.setPointerCapture(e.pointerId)
-    drag = { game, button, spin, id: e.pointerId, x: e.clientX, y: e.clientY, vx: game.vx, height: game.height }
+    drag = {
+      game,
+      button,
+      spin,
+      id: e.pointerId,
+      x: e.clientX,
+      y: e.clientY,
+      vx: game.vx,
+      height: game.height,
+    }
     button?.classList.add('pressed')
     if (spin) game.spin(spin)
     else if (arrow) {
@@ -169,6 +200,7 @@ export function controls(stage, active, refresh) {
       if (game?.id !== 'voetbal' || game.phase !== 'ready') return
       game.curl = Number(b.dataset.curl)
       refresh()
+      focus()
     }
   }
   for (const b of document.querySelectorAll('[data-arrow]')) {
@@ -181,6 +213,11 @@ export function controls(stage, active, refresh) {
   byId('undoMove').onclick = () => {
     active()?.undo()
     refresh()
+  }
+  byId('resetBoard').onclick = () => {
+    active()?.restart()
+    refresh()
+    focus()
   }
   byId('direction').onclick = () => {
     const game = active()
@@ -198,7 +235,8 @@ export function controls(stage, active, refresh) {
 
   document.addEventListener('keydown', (e) => {
     const game = active()
-    if (!game || drag || e.metaKey || e.ctrlKey || e.altKey || !['ready', 'flying'].includes(game.phase)) return
+    if (!game || drag || e.metaKey || e.ctrlKey || e.altKey || !['ready', 'flying'].includes(game.phase))
+      return
     const code = e.code
     const activate = code === 'Space' || code === 'Enter'
     const spin = e.target.closest('[data-spin]')
@@ -214,7 +252,8 @@ export function controls(stage, active, refresh) {
             : 0
       if (!dir) return
       e.preventDefault()
-      if (e.repeat || held) return
+      if (e.repeat || held?.spin === dir) return
+      if (held) stop()
       const button = document.querySelector('[data-spin="' + dir + '"]')
       button.classList.add('pressed')
       held = { game, code, button, spin: dir }

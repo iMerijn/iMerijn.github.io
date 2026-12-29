@@ -17,7 +17,7 @@ import {
 } from './paint.js'
 import { garden, lawn, flag } from './garden.js'
 import { robot, football } from './players.js'
-import { goal, wallDepth } from './voetbal.js'
+import { goal, wallDepth, flight } from './voetbal.js'
 
 function frame(c) {
   const width = goal.half * 100
@@ -47,7 +47,8 @@ function frame(c) {
     line(c, [width, -height + 52, width, -height + 4, width - 4, -height, width - 64, -height], lime, 12)
     box(c, width - 12, -26, 24, 29, 4, '#0c2534')
     box(c, width - 10, -24, 20, 7, 1, '#789b20')
-    for (let i = 0; i < 3; i++) line(c, [width - 6, -height + 64 + 9 * i, width + 6, -height + 68 + 9 * i], white, 4)
+    for (let i = 0; i < 3; i++)
+      line(c, [width - 6, -height + 64 + 9 * i, width + 6, -height + 68 + 9 * i], white, 4)
     c.restore()
   }
   box(c, -35, -height - 25, 70, 53, 9, ink)
@@ -134,22 +135,46 @@ export function goalView(area) {
       const reach = reduced || demo ? 0 : Math.sign(g.x - keeper) * g.u ** 3 * Math.max(0, 1 - g.bounce * 3)
       const lost = g.outcome === 'goal'
       const body = s * (1.93 + (ready ? Math.sin(t * 6) * 0.045 : 0))
-      oval(c, kx, y, 0.61 * s, 0.077 * s, '#0f3f49a0')
-      robot(c, kx, y - body * 0.48, body, {
+      oval(c, kx, y, (0.61 - g.jump * 0.23) * s, 0.077 * s, '#0f3f49a0')
+      robot(c, kx, y - body * 0.48 - g.jump * s, body, {
         keeper: true,
+        leap: g.jump,
         step: Math.sin(t * 7) * 0.21 + reach * 0.28,
         lean: Math.sin(t * 2) * 0.07 + reach * 0.23,
         miss: lost,
         blink: ready && t % 5 > 4.9,
       })
-      if (g.wall !== null) {
-        const pos = project({ x: g.wall, y: 0, u: wallDepth })
+      const forecast = g.gateAt(g.time + wallDepth * flight)
+      const blocked = g.hitWall(forecast)
+      const fits = g.inGate(forecast)
+      if (g.level === 3) {
+        const rail = project({ x: 0, y: 0.02, u: wallDepth })
+        line(c, [x - 3.25 * s, rail.y, x + 3.25 * s, rail.y], ink, s * 0.095)
+        line(c, [x - 3.25 * s, rail.y, x + 3.25 * s, rail.y], '#a3bfca', s * 0.042)
+      }
+      for (const post of g.posts()) {
+        const pos = project({ x: post, y: 0, u: wallDepth })
         local(c, pos.x, pos.y, pos.r / (goal.radius * 100))
         if (g.phase === 'ready') c.globalAlpha = 0.89
         dummy(c)
         c.restore()
       }
-      if (!lost) {
+      if (g.gate) {
+        const gate = project(g.gate)
+        const r = (gate.r * g.gate.radius) / goal.radius
+        const color = g.through || (ready && fits) ? lime : '#ffcb35'
+        if (ready && g.level === 3) {
+          const next = project(forecast)
+          c.save()
+          c.setLineDash([s * 0.06, s * 0.09])
+          dot(c, next.x, next.y, r, '#fdfaf51c', white, s * 0.047)
+          c.restore()
+        }
+        dot(c, gate.x, gate.y, r, '#ffef7130', ink, s * 0.16)
+        dot(c, gate.x, gate.y, r, null, color, s * 0.095)
+        dot(c, gate.x, gate.y, r * 0.91, null, white, s * 0.022)
+        spark(c, gate.x - r * 0.74, gate.y - r * 0.71, s * 0.12)
+      } else if (!lost) {
         const target = demo ? { x: -2.09, y: 1.9 } : g.star
         const tx = x + target.x * s,
           ty = y - target.y * s
@@ -159,12 +184,22 @@ export function goalView(area) {
         spark(c, tx + r * 0.85, ty - r * 0.72, r * 0.29)
       }
       if (ready && !demo) {
-        const color = g.hitWall() ? '#ffa633' : white
+        const color = blocked ? '#ff8b38' : fits ? lime : white
         for (let i = 2; i < 19; i++) {
+          if (blocked && i / 20 > wallDepth) break
           const p = project(g.path(i / 20))
           dot(c, p.x, p.y, Math.max(2, p.r * 0.14), color, '#13224c91', 1)
         }
-        crosshair(c, x + g.x * s, y - g.y * s, Math.max(12, s * 0.217), g.hitWall())
+        if (blocked || g.gate) {
+          const p = project(g.path(wallDepth))
+          dot(c, p.x, p.y, p.r * 0.82, color, ink, 2)
+          if (blocked) {
+            const d = p.r * 0.36
+            for (const sign of [-1, 1])
+              line(c, [p.x - d, p.y + sign * d, p.x + d, p.y - sign * d], ink, p.r * 0.25)
+          }
+        }
+        crosshair(c, x + g.x * s, y - g.y * s, Math.max(12, s * 0.217), blocked)
       }
       if (!reduced && g.phase === 'flying') {
         for (let i = 8; i > 0; i--) {

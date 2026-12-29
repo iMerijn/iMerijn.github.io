@@ -17,7 +17,7 @@ import {
 } from './paint.js'
 import { garden } from './garden.js'
 import { basketball } from './players.js'
-import { radius, ring, trajectory } from './basketbal.js'
+import { radius, ring } from './basketbal.js'
 
 function court(c, area, ground, s) {
   const { w, h } = area
@@ -27,7 +27,8 @@ function court(c, area, ground, s) {
   box(c, 0, horizon - s * 1.65, w, 1.65 * s, 0, '#53426e28')
   c.clip()
   for (let x = -s * 2; x < w + s * 2; x += 0.21 * s) {
-    for (const d of [-1, 1]) line(c, [x, horizon, x + 1.6 * s * d, horizon - s * 1.68], '#392e609c', 0.015 * s)
+    for (const d of [-1, 1])
+      line(c, [x, horizon, x + 1.6 * s * d, horizon - s * 1.68], '#392e609c', 0.015 * s)
   }
   for (let x = 0; x < w + s; x += 2.6 * s) box(c, x, horizon - s * 1.65, 0.093 * s, 1.65 * s, 0, '#3f3563')
   c.restore()
@@ -134,8 +135,7 @@ export function hoopView(area, g) {
   const x = w / 2 - 5.22 * s
   const px = (v) => x + s * v
   const py = (v) => ground - s * v
-  const rx = px(g.hoop.x),
-    ry = py(g.hoop.y)
+  const rx = px(g.hoop.x)
   const r = radius * s
   return {
     drag(dx, dy) {
@@ -143,34 +143,71 @@ export function hoopView(area, g) {
     },
     base(c) {
       court(c, area, ground, s)
-      local(c, rx, ry, s / 100)
-      mount(c, g)
-      c.restore()
+      if (!g.moving) {
+        local(c, rx, py(g.hoop.y), s / 100)
+        mount(c, g)
+        c.restore()
+      }
     },
     paint(c, g, t, reduced) {
+      const ry = py(g.hoop.y)
+      if (g.wind && !demo) {
+        const side = Math.sign(g.wind)
+        for (let i = 0; i < 7; i++) {
+          const x = px(0.55 + ((((i * 3.08 + 96 + t * g.wind * 1.8) % 9.6) + 9.6) % 9.6))
+          const y = py(2 + ((i * 2.71) % 4.32))
+          const length = s * side * (0.32 + Math.abs(g.wind) * 0.21)
+          line(c, [x, y, x + length, y], '#fffcf0a3', s * 0.028)
+          line(
+            c,
+            [x + length * 0.8, y - 0.061 * s, x + length, y, x + length * 0.8, y + 0.061 * s],
+            '#fffcf0c4',
+            s * 0.028,
+          )
+        }
+      }
+      if (g.moving) {
+        local(c, rx, ry, s / 100)
+        mount(c, g)
+        c.restore()
+        const x = rx - s
+        const d = g.hoopAt(g.time + 0.045).y > g.hoop.y ? -1 : 1
+        line(c, [x - s * 0.12, ry - d * s * 0.14, x, ry, x + s * 0.12, ry - d * s * 0.14], ink, s * 0.13)
+        line(c, [x - s * 0.12, ry - d * s * 0.14, x, ry, x + s * 0.12, ry - d * s * 0.14], lime, s * 0.068)
+      }
       const idle = g.phase === 'ready'
       const swing =
-        g.phase === 'feedback' && g.results.at(-1) ? Math.sin(g.drop * 22) * Math.exp(-g.drop * 4) * 25 : 0
+        g.phase === 'feedback' && g.made && !reduced ? Math.sin(g.drop * 22) * Math.exp(-g.drop * 4) * 25 : 0
       local(c, rx, ry, s / 100)
       net(c, swing, false)
       c.restore()
       if (idle && !demo) {
-        for (let i = 1; i <= 53; i++) {
-          const p = trajectory(g.ball, g.wind, i * 0.049)
-          if (p.x > g.board || p.y < radius) break
-          const a = Math.max(2.1, s * (i % 4 ? 0.043 : 0.069))
-          dot(c, px(p.x), py(p.y), a, '#fffde8', '#562d645a', s * 0.021)
+        const dots = g.guide()
+        for (const [i, p] of dots.entries()) {
+          const a = Math.max(2.1, s * ((i + 1) % 4 ? 0.046 : 0.069))
+          if (p.impact) dot(c, px(p.x), py(p.y), r, '#ffb22944', ink, 1.8)
+          dot(c, px(p.x), py(p.y), a, p.banked ? '#ffe047' : white, '#562d6488', Math.max(1, s * 0.021))
         }
       }
-      if (!reduced && g.phase === 'flying' && !g.touchedBoard && !g.touchedRim) {
-        for (let i = 10; i > 0; i--) {
-          const dt = i * 0.018
-          if (g.air < dt) continue
-          const p = trajectory(g.ball, g.wind, -dt)
-          dot(c, px(p.x), py(p.y), r * (1 - i * 0.083), '#fff5b34a')
+      if (!reduced && g.phase === 'flying') {
+        for (let i = 0; i < g.trail.length; i += 2) {
+          const p = g.trail[i]
+          dot(c, px(p.x), py(p.y), r * (1 - (g.trail.length - i) * 0.04), '#fff5b34a')
         }
       }
-      if (!g.collected) {
+      if (!reduced && g.impact && g.time - g.impact.time < 0.27) {
+        const elapsed = (g.time - g.impact.time) / 0.27
+        dot(
+          c,
+          px(g.impact.x),
+          py(g.impact.y),
+          r * (1 + elapsed * 1.4),
+          null,
+          g.impact.bank ? '#ffdd49' : white,
+          r * (1 - elapsed) * 0.3,
+        )
+      }
+      if (!g.level && !g.collected) {
         const ax = demo ? rx - s * 0.57 : px(g.star.x)
         const ay = demo ? ry - 1.6 * s : py(g.star.y)
         star(c, ax, ay, s * 0.38, Math.sin(t * 4) * 0.11)

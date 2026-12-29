@@ -82,14 +82,45 @@ function mat(c, squash, shadow) {
   brand(c, 0, 54, 51)
 }
 
+// De vaste balk blijft op zijn plek tijdens de sprong. Een speler kan
+// de volgende landing zien aankomen zonder de robot te hoeven volgen.
+function landingStrip(c, g, width) {
+  const max = g.level ? g.request : g.duration > 2.25 ? 3 : 2
+  const length = width / (max + 0.24)
+  const at = (turn) => -width * 0.5 + turn * length
+  const progress = Math.abs(g.progress)
+  const target = g.progress >= 0
+  box(c, at(0) - 12, -16, width + 24, 32, 16, ink)
+  line(c, [at(0), 0, width * 0.5, 0], '#5a759a', 5)
+  for (let i = 1; i <= max; i++) {
+    const active = i >= g.request && target
+    const color = !active ? '#aac0d7' : g.reverse ? '#ffcd37' : lime
+    box(c, at(i - safe), -10, 2 * length * safe, 20, 6, color)
+    label(c, i + '×', at(i), 0, 14, ink, null)
+  }
+  const x = at(Math.min(max + 0.225, progress))
+  line(c, [x, -12, x, 12], ink, 7)
+  line(c, [x, -12, x, 12], g.onTarget ? white : '#ffae29', 4)
+  dot(c, x, -12, 4, white, ink, 2)
+}
+
 function gauge(c, r, game) {
-  const turn = game.stop
+  const turn = game.stop - game.anchor
   const a = turn * tau + Math.PI * 0.5
-  const within = Math.abs(turn - Math.round(turn)) <= safe && Math.abs(turn) >= 0.5
+  const within = game.onTarget
   const thickness = Math.max(8, r * 0.09)
   const center = Math.PI * 0.5
   dot(c, 0, 0, r, '#123b6430', '#18304bca', thickness + 3)
-  arc(c, 0, 0, r, center - tau * safe, center + tau * safe, within ? '#ecff41' : '#8dfd55', thickness)
+  arc(
+    c,
+    0,
+    0,
+    r,
+    center - tau * safe,
+    center + tau * safe,
+    game.reverse ? '#ffca28' : within ? '#ecff41' : '#8dfd55',
+    thickness,
+  )
   arc(c, 0, 0, r, center - tau * 0.055, center + tau * 0.055, white, thickness)
   dot(c, r * Math.cos(a), r * Math.sin(a), thickness * 0.79, within ? lime : '#ffbe24', ink, 3)
   const right = game.target > 0
@@ -97,7 +128,10 @@ function gauge(c, r, game) {
   const offset = (right ? -1 : 1) * (r + size * 1.06)
   const count = Math.floor(Math.abs(turn) + safe)
   label(c, count + '×', offset, 0, size * 1.1, within ? lime : white)
-  if (within && game.hold) label(c, 'Los!', -offset, 0, size * 0.82, lime)
+  if (game.waiting) label(c, 'Wissel!', -offset, 0, size * 0.74, '#ffdc39')
+  else if (within && game.hold) label(c, 'Los!', -offset, 0, size * 0.82, lime)
+  else if (game.hold && game.progress >= 0.8 && game.progress < game.request - safe)
+    label(c, 'Door!', -offset, 0, size * 0.72)
   if (within && !game.hold) {
     local(c, -offset, 0, size / 35)
     line(c, [-12, -1, -5, 7, 13, -11], ink, 14)
@@ -114,7 +148,8 @@ export function jumpView(area) {
   const ground = bottom - size * 0.17
   const horizon = ground - size * 0.135
   const body = Math.min(w * 0.42, room * (demo ? 0.422 : 0.3))
-  const travel = ground - top - body * 1.22
+  const strip = Math.min(1, room / 350, w / 365)
+  const travel = ground - top - body * 1.22 - (demo ? 0 : 11 * strip)
   return {
     base(c) {
       garden(c, area, horizon, 'trampoline')
@@ -139,6 +174,11 @@ export function jumpView(area) {
       local(c, middle, ground, size / 548)
       mat(c, squash, 1 - lift)
       c.restore()
+      if (!demo && g.phase !== 'feedback' && g.phase !== 'done') {
+        local(c, middle, top + strip * 19, strip)
+        landingStrip(c, g, Math.min(364, (w * 0.83) / strip))
+        c.restore()
+      }
       if (demo) {
         local(c, middle, y, body / 205)
         for (const d of [-1, 1]) {

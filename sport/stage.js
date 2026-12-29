@@ -78,7 +78,7 @@ export class Stage {
   tick(dt) {
     // De bal en de springer reageren direct. Spaar op stilstaande schermen
     // de tekenbuffer en laat bij minder beweging het decor helemaal stilstaan.
-    const idle = !this.demo && this.game.phase === 'ready' && this.game.id !== 'voetbal'
+    const idle = !this.demo && this.game.phase === 'ready' && this.game.id !== 'voetbal' && !this.game.moving
     this.elapsed += dt
     if (idle && !this.dirty && !this.burst.length && (this.reduced || this.elapsed < 1 / 28)) return
     this.draw(this.elapsed)

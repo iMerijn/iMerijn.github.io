@@ -112,7 +112,7 @@ function tap(c) {
 }
 
 const shape = 'M0 -50 V-25 Q0 0 25 0 H50'
-function pipe(c, mask, wet, glow) {
+function pipe(c, mask, wet, t, entry) {
   const straight = mask === 5 || mask === 10
   let turn = 0
   let bits = straight ? 5 : 3
@@ -127,7 +127,14 @@ function pipe(c, mask, wet, glow) {
   path(c, d, null, '#0f2744', 47)
   path(c, d, null, wet ? '#008bd9' : '#8c9bbc', 38)
   path(c, d, null, wet ? '#16e1ff' : '#e5e9f2', 26)
-  path(c, d, null, wet ? '#6cffff' : '#fff', 8)
+  path(c, d, null, wet ? '#73f3ff' : '#fff', 8)
+  if (wet) {
+    c.save()
+    c.setLineDash([9, 29])
+    c.lineDashOffset = (entry === 1 << turn ? -1 : 1) * ((t * 76) % 38)
+    path(c, d, null, white, 8)
+    c.restore()
+  }
   c.lineCap = 'round'
   for (const k of [0, straight ? 2 : 1]) {
     c.save()
@@ -136,8 +143,39 @@ function pipe(c, mask, wet, glow) {
     box(c, -19, -46, 34, 4, 2, wet ? '#46efff' : '#e3eff9')
     c.restore()
   }
-  if (wet) dot(c, 0, -30 + glow * 21, 4, white)
   c.restore()
+}
+
+function badge(c, pair) {
+  local(c, 30, -30)
+  if (pair < 0) {
+    arc(c, 0, -4, 8, Math.PI, tau, ink, 10)
+    arc(c, 0, -4, 8, Math.PI, tau, white, 4)
+    box(c, -14, -6, 28, 22, 5, '#ffc63c', ink, 4)
+    dot(c, 0, 3, 4, ink)
+    line(c, [0, 5, 0, 9], ink, 4)
+  } else {
+    const color = pair ? '#ff8cb0' : '#cafa30'
+    for (let i = 0; i < 8; i++) {
+      local(c, 0, 0, 1, 1, (i * tau) / 8)
+      box(c, -5, -21, 10, 11, 2, color, ink, 3)
+      c.restore()
+    }
+    dot(c, 0, 0, 16, color, ink, 3)
+    label(c, pair ? 'B' : 'A', 0, 0, 23, ink, null)
+  }
+  c.restore()
+}
+
+function leakAt(c, side, t, closed) {
+  c.rotate(((Math.log2(side) + (closed ? 2 : 0)) * tau) / 4)
+  c.translate(0, closed ? 50 : -50)
+  for (let i = 0; i < 3; i++) {
+    const v = (t * 1.65 + i / 3) % 1
+    const r = 6 - v * 3
+    dot(c, Math.sin(2.2 * i) * v * 14, -v * 29, r, '#06ccff', ink, 2.7)
+    dot(c, Math.sin(2.2 * i) * v * 14 - 1, -v * 29 - 1, r * 0.39, white)
+  }
 }
 
 function hose(c, coords, diameter, wet) {
@@ -206,7 +244,7 @@ export function poolView(area, g) {
       tap(c)
       c.restore()
     },
-    paint(c, g, t) {
+    paint(c, g, t, reduced) {
       const water = demo ? filled : g.wet
       const tiles = demo ? example : g.board.tiles
       hose(c, hosePath, size * 0.073, g.connected)
@@ -214,18 +252,36 @@ export function poolView(area, g) {
       tub(c, demo ? 0.72 : g.fill, t)
       c.restore()
       for (let i = 0; i < tiles.length; i++) {
-        const wet = water.includes(i)
+        const order = water.indexOf(i)
+        const wet = order !== -1 && (demo || reduced || g.time >= g.wetAt[i])
+        const delta = order > 0 ? water[order - 1] - i : -1
+        const entry = delta === -1 ? 8 : delta === 1 ? 2 : delta === -n ? 1 : 4
         const hint = g.hint?.index === i
         local(c, left + ((i % n) + 0.5) * cell, y + (Math.floor(i / n) + 0.5) * cell, cell / 100)
         box(c, -48, -48, 96, 96, 11, wet ? '#1084af' : '#347393', '#122f49', 3)
         box(c, -45, -45, 90, 82, 9, wet ? '#28b9da' : '#5497ad')
         box(c, -42, -40, 84, 78, 8, wet ? '#1a97c4' : '#437e9b')
-        pipe(c, tiles[i], wet, (Math.sin(t * 4 + i) + 1) * 0.5)
-        if (stars.includes(i)) star(c, 0, 0, 21, wet ? 0.14 : 0)
+        const spin = g.rotations.get(i)
+        const turn = !reduced && spin ? Math.max(0, 1 - (g.time - spin.time) / 0.18) : 0
+        local(c, 0, 0, 1 - turn * 0.18, 1 - turn * 0.18, turn ? ((-spin.dir * tau) / 4) * turn ** 2 : 0)
+        pipe(c, tiles[i], wet, t, entry)
+        c.restore()
+        if (stars.includes(i)) {
+          if (wet) dot(c, 0, 0, 26, '#fffa8a85', white, 2)
+          star(c, 0, 0, wet ? 24 : 21, wet ? 0.14 : 0)
+        }
+        const pair = g.board.pairs?.findIndex((p) => p.includes(i)) ?? -1
+        if (pair >= 0 || g.board.locked?.includes(i)) badge(c, pair)
         if (hint) {
           box(c, -46, -46, 92, 92, 12, '#ffc21954', '#ffe553', 7)
           label(c, Math.abs(g.hint.delta) + '×', 0, 1, 39, white, ink, 8)
         }
+        c.restore()
+      }
+      if (!demo && g.leak) {
+        const { index, side } = g.leak
+        local(c, left + ((index % n) + 0.5) * cell, y + (Math.floor(index / n) + 0.5) * cell, cell / 100)
+        leakAt(c, side, t, !water.length)
         c.restore()
       }
     },

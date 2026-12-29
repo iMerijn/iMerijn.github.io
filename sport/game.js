@@ -41,7 +41,9 @@ function homeScores() {
     stat.dataset.label ??= stat.textContent
     const played = row.today !== null
     link.classList.toggle('played', played)
-    stat.textContent = played ? medalNames[medal(row.id, row.today)] + ' · ' + row.today + ' pt' : stat.dataset.label
+    stat.textContent = played
+      ? medalNames[medal(row.id, row.today)] + ' · ' + row.today + ' pt'
+      : stat.dataset.label
   }
   byId('standing').textContent =
     summary.count === 0
@@ -123,17 +125,31 @@ function refresh() {
     !player && challenge.target != null ? g.score + ' / ' + challenge.target : g.score
   let text
   if (id === 'trampoline') {
-    text =
-      'Bonus voor ' + g.request + '× ' + (g.target === 1 ? 'rechtsom' : 'linksom') + '  ·  Houd vast om te draaien'
+    const direction = g.target === 1 ? 'rechtsom' : 'linksom'
+    const target = g.request + '× ' + direction
+    if (g.reverse) text = target + ' · Wissel bij geel voor ' + g.reverse + '× terug'
+    else if (g.level) text = (g.anchor ? 'Wissel! ' : 'Precies ') + target + ' · Laat los bij groen'
+    else text = 'Bonus voor ' + target + ' · Laat los bij groen'
   } else if (id === 'voetbal') {
-    text = g.wall === null ? 'Tik in het doel  ·  Kies je effect' : 'Krul om de pop  ·  Kies je effect'
+    if (g.level === 1) text = 'Raak de ster · Ontwijk de keeper'
+    else if (g.level === 2) text = 'Krul door de ring · Schiet bij groen'
+    else if (g.level === 3) text = 'Door de opening · Laat los bij groen'
+    else text = g.wall === null ? 'Tik in het doel · Mik op de ster' : 'Kies effect · Ontwijk het kruis'
   } else if (id === 'basketbal') {
-    text = 'Sleep om te richten  ·  ' + (g.wind ? 'Wind naar ' + (g.wind > 0 ? 'rechts' : 'links') : 'Windstil')
+    const goal = ['Sleep om te richten', 'Raak geen rand of bord', 'Scoor via het bord', 'Volg de ring'][
+      g.level
+    ]
+    text = goal + ' · ' + (g.wind ? 'Wind naar ' + (g.wind > 0 ? 'rechts' : 'links') : 'Windstil')
   } else {
     const moves = g.history.length
-    if (g.hint)
+    if (g.overBudget) text = 'Te veel zetten · Kies Terug of herstel'
+    else if (g.hint)
       text =
-        'Tip · ' + Math.abs(g.hint.delta) + '× ' + (g.hint.delta > 0 ? 'rechtsom' : 'linksom') + ' op het gele vak'
+        'Tip · ' +
+        Math.abs(g.hint.delta) +
+        '× ' +
+        (g.hint.delta > 0 ? 'rechtsom' : 'linksom') +
+        ' op het gele vak'
     else if (g.connected && g.stars < 3) text = 'Nu vullen of doorspelen voor meer sterren?'
     else
       text =
@@ -144,7 +160,11 @@ function refresh() {
         '   ·   ★ ' +
         g.stars +
         ' / 3' +
-        (g.helped ? '   ·   Tip gebruikt' : '')
+        (g.level > 1
+          ? ' · ' + (g.board.pairs.length === 2 ? 'Paren A en B' : 'Paar A')
+          : g.helped
+            ? ' · Tip gebruikt'
+            : '')
   }
   byId('advice').textContent = text
   stage.canvas.setAttribute('aria-label', sports[id].title + '. ' + text + '. ' + sports[id].keys)
@@ -175,9 +195,17 @@ function notify(name, data) {
     status.textContent = byId('turnCount').textContent + '. ' + byId('advice').textContent
   } else {
     sfx.play(name)
+    if (name === 'switch') {
+      refresh()
+      status.textContent = byId('advice').textContent
+    }
+    if (name === 'locked') status.textContent = 'Deze buis zit vast. Draai een andere buis.'
     if (name === 'hint')
       status.textContent =
-        'Draai het gele vak ' + Math.abs(game.hint.delta) + ' keer ' + (game.hint.delta > 0 ? 'rechtsom' : 'linksom')
+        'Draai het gele vak ' +
+        Math.abs(game.hint.delta) +
+        ' keer ' +
+        (game.hint.delta > 0 ? 'rechtsom' : 'linksom')
   }
 }
 
@@ -367,7 +395,9 @@ function ranking(records = false) {
         best === null ? undefined : medalNames[medal(id, best)],
       ]),
     )
-    text('Je beste soloronde per spel, inclusief vrije reeksen en uitdagingen. Je records blijven in deze browser.')
+    text(
+      'Je beste soloronde per spel, inclusief vrije reeksen en uitdagingen. Je records blijven in deze browser.',
+    )
     action('Alle spellen', closePanel, true)
     showPanel()
     return
@@ -428,7 +458,13 @@ function endRound() {
     const target = challenge.target
     const achieved = result >= target
     openPanel(
-      target != null ? (achieved ? 'Gehaald!' : 'Doel gemist') : level ? medalNames[level] + '!' : 'Ronde klaar',
+      target != null
+        ? achieved
+          ? 'Gehaald!'
+          : 'Doel gemist'
+        : level
+          ? medalNames[level] + '!'
+          : 'Ronde klaar',
     )
     text(result + ' punten', 'total')
     const turns = document.createElement('ol')
@@ -446,7 +482,13 @@ function endRound() {
     text(name + ' · ' + (record ? 'Nieuw record!' : 'Record ' + best + ' pt'))
     if (target != null) text('Doel ' + target + ' punten · ' + medalNames[level])
     else if (level < 3)
-      text('Nog ' + (sports[id].goals[level] - result) + ' punten voor ' + medalNames[level + 1].toLowerCase() + '.')
+      text(
+        'Nog ' +
+          (sports[id].goals[level] - result) +
+          ' punten voor ' +
+          medalNames[level + 1].toLowerCase() +
+          '.',
+      )
     text('Vierkamp vandaag · ' + summary.count + '/4 gespeeld · ' + summary.medals + '/12 sterren')
     if (date !== now) text('Deze reeks telt alleen voor je persoonlijke record.')
     if (summary.next) action('Speel ' + sports[summary.next].title, '#' + summary.next, true)

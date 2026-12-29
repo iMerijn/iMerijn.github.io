@@ -257,10 +257,15 @@ textarea { width:100%; min-height:115px; padding:9px; font:inherit; margin-top:1
   #intro button { padding-inline:20px; font-size:22px; border-radius:17px }
   #start { min-width:136px }
   .banner { font-size:16px; padding:8px 14px; border-radius:16px }
-  #zwembad:has(#fill:not([hidden])) button { padding-inline:8px; font-size:17px }
+  #controls #zwembad button { padding-inline:9px; font-size:18px }
+  #controls #zwembad:has(#fill:not([hidden])) button { padding-inline:8px; font-size:17px }
   #zwembad:has(#fill:not([hidden])) #direction span, #zwembad:has(#fill:not([hidden])) #undoMove svg { display:none }
 }
 @media(max-width:365px) {
+  #controls #zwembad button { padding-inline:7px; font-size:16px }
+  #controls #zwembad:has(#fill:not([hidden])) button { padding-inline:5px; font-size:16px }
+  #zwembad button svg { flex:none }
+  #zwembad #undoMove svg { display:none }
   #controls button { font-size:18px; padding-inline:10px }
   #basketbal #throw { min-width:73px }
   #controls .row { gap:6px }
@@ -310,6 +315,8 @@ textarea { width:100%; min-height:115px; padding:9px; font:inherit; margin-top:1
   .today button { min-height:45px; font-size:17px }
 }
 @media(max-height:530px) and (max-width:680px) and (orientation:landscape) {
+  #controls #zwembad button { padding-inline:8px }
+  #zwembad #undoMove svg,#zwembad:has(#fill:not([hidden])) #direction span { display:none }
   #full { display:none }
   #hud { font-size:15px }
   #hud > span { padding-inline:7px }

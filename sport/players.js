@@ -57,7 +57,17 @@ export function robot(
   x,
   y,
   height,
-  { angle = 0, tuck = 0, keeper = false, step = 0, arms = 0.65, blink = false, lean = 0, miss = false } = {},
+  {
+    angle = 0,
+    tuck = 0,
+    keeper = false,
+    leap = 0,
+    step = 0,
+    arms = 0.65,
+    blink = false,
+    lean = 0,
+    miss = false,
+  } = {},
 ) {
   local(c, x, y, height / 204, height / 204, angle)
   for (const d of [-1, 1]) {
@@ -71,7 +81,7 @@ export function robot(
   for (const d of [-1, 1]) {
     local(c, 0, 0, d, 1)
     const ax = keeper ? 79 : 90 - 61 * tuck
-    const ay = keeper ? -8 + step * 20 * d : 42 - arms * 44 + 16 * tuck + d * step * 9
+    const ay = keeper ? -8 + step * 20 * d - leap * 64 : 42 - arms * 44 + 16 * tuck + d * step * 9
     joint(c, 37, 13, 14)
     line(c, [36, 14, 53, 21, ax, ay], ink, 20)
     line(c, [36, 14, 53, 21, ax, ay], '#547490', 10)
