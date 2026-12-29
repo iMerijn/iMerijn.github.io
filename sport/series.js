@@ -112,7 +112,8 @@ export class Round {
     this.chain = 0
     this.score = 0
     this.results = []
-    this.labels = []
+    this.attempts = []
+    this.practice = false
     this.phase = 'ready'
     this.time = 0
   }
@@ -125,8 +126,23 @@ export class Round {
   get stages() {
     return this.level ? 3 : sports[this.id].stages
   }
+  // Een oefenpoging krijgt een eigen simulatie. Begin met exact dezelfde
+  // opgave, spronghoogte en richtinstelling als in de voltooide ronde.
+  rehearse(index) {
+    if (this.phase !== 'done' || this.practice || !Number.isInteger(index) || !this.attempts[index])
+      return null
+    const round = new this.constructor(this.date, this.notify, this.level)
+    round.practice = true
+    round.index = index
+    const { chain, aim } = this.attempts[index]
+    round.chain = chain
+    round.reset()
+    if (aim) round.restoreAim(aim)
+    return round
+  }
   finish(text, points, delay = 1.15) {
     if (this.phase === 'done' || this.phase === 'feedback') return
+    const chain = this.chain
     // De puzzels hebben een eigen zettenbonus. Een gemiste sportpoging
     // onderbreekt de reeks maar neemt eerder verdiende punten nooit af.
     if (this.level) points = Number(points > 0)
@@ -138,7 +154,7 @@ export class Round {
     }
     this.score += points
     this.results.push(points)
-    this.labels.push(text)
+    this.attempts.push({ text, points, chain, aim: this.saveAim?.() })
     this.phase = 'feedback'
     this.wait = delay
     this.notify('result', { text, points })
@@ -150,7 +166,7 @@ export class Round {
     if (this.phase !== 'feedback') return
     this.wait -= dt
     if (this.wait > 0) return
-    if (this.number === this.stages) {
+    if (this.practice || this.number === this.stages) {
       this.phase = 'done'
       return
     }

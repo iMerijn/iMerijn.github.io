@@ -563,3 +563,28 @@ body[data-mode=cup] { overflow:auto; overscroll-behavior:auto }
   #events a { font-size:12px }
   #hud #goal { font-size:13px }
 }
+
+/* De uitslag blijft beschikbaar terwijl je een enkele poging oefent. */
+.exercises { display:grid; gap:9px; margin:17px 0 }
+.exercises button {
+  display:flex; justify-content:space-between; gap:6px; min-height:46px; padding:6px 11px 8px;
+  font:650 16px/1.12 Outfit,system-ui,sans-serif; text-align:left;
+  border-radius:14px; border:2px solid #abbdd0; background:#fff;
+  box-shadow:inset 0 -3px #dae4ed,0 2px var(--ink);
+}
+.exercises button b { flex:none }
+.exercises button span:first-of-type { margin-right:auto; font-size:.91em }
+.exercises button span:last-child {
+  flex:none; font-weight:800; border-radius:7px; padding:5px 8px; color:#79361b; background:#f7d8ca;
+}
+.exercises button .made:last-child { color:#104233; background:#cdf48d }
+#actions .replay .action[href$="#beker"] { font-size:clamp(15px,4vw,19px) }
+.attempts .who { color:var(--ink); background:transparent; min-width:0; padding-inline:0 }
+.attempts:has(.who) { gap:3px }
+.attempts:has(.who) li { font-size:14px; padding:5px; margin-top:1px }
+@media(max-width:380px) {
+  .exercises { gap:7px; margin-block:12px }
+  .exercises button { font-size:14px; min-height:44px; padding-inline:7px }
+  .exercises button span:last-child { padding:5px }
+  .attempts:has(.who) li { min-width:0; padding:5px 4px; font-size:13px }
+}

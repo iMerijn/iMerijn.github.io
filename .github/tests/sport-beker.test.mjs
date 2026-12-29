@@ -118,7 +118,7 @@ test('Doelstrijd · de bal moet echt door de ring én in het doel', () => {
   until(g, () => g.phase === 'feedback')
   assert.equal(g.outcome, 'goal')
   assert.equal(g.score, 0)
-  assert.equal(g.labels[0], 'Ring gemist')
+  assert.equal(g.attempts[0].text, 'Ring gemist')
 })
 
 test('Basket Blitz · elk bekerschot is met hele stappen op de pijltjes te scoren', () => {
@@ -225,5 +225,55 @@ test('Waterwissel · negen bekerpuzzels met alle sterren binnen de zettenlimiet'
       assert.equal(g.previous, null)
     }
     assert.equal(g.phase, 'done')
+  }
+})
+
+test('Salto Show · het maximale deelbare doel is ook echt te halen', () => {
+  const jump = new Trampoline('2027-01-02')
+  for (const turns of [2, 2, 3, 3, 3, 3]) {
+    jump.spin(jump.target)
+    until(jump, () => jump.progress >= turns - 0.01 || jump.phase !== 'flying')
+    jump.spin(0)
+    until(jump, () => jump.phase !== 'flying')
+    until(jump, () => jump.phase !== 'feedback')
+  }
+  assert.equal(jump.score, 2550)
+  assert.equal(matchLink('#trampoline/' + jump.date + '/' + jump.score).target, 2550)
+  const lesson = jump.rehearse(3)
+  assert.equal(lesson.chain, 3)
+  assert.equal(lesson.duration, 2.49)
+  lesson.spin(lesson.target)
+  lesson.spin(0)
+  until(lesson, () => lesson.phase === 'done')
+  assert.equal(lesson.results.length, 1)
+  assert.equal(jump.results.length, 6)
+  assert.equal(jump.score, 2550)
+  assert.equal(jump.rehearse(6), null)
+  assert.equal(lesson.rehearse(0), null)
+})
+
+test('Oefenen · bewaar vizier, effect, werpboog en wind per poging', () => {
+  for (const g of [new Penalties('beker2', undefined, 2), new Hoops('2027-02-11')]) {
+    const aims = []
+    while (g.phase !== 'done') {
+      if (g.kick) {
+        g.aim(g.targetX, g.targetY)
+        g.curl = -g.side
+        g.kick()
+      } else {
+        g.aim(3 + g.index * 0.12, 4.7 + g.index * 0.05)
+        g.shoot()
+      }
+      aims.push([g.saveAim(), g.wind])
+      until(g, () => g.phase === 'feedback')
+      until(g, () => g.phase !== 'feedback')
+    }
+    for (const [i, [aim, wind]] of aims.entries()) {
+      const rep = g.rehearse(i)
+      assert.equal(rep.index, i)
+      assert.equal(rep.level, g.level)
+      assert.equal(rep.wind, wind)
+      assert.deepEqual(rep.saveAim(), aim)
+    }
   }
 })

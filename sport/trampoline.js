@@ -2,7 +2,7 @@ import { Round, clamp } from './series.js'
 
 export const safe = 0.16
 const brake = 16
-// De tekens bepalen de eerste draairichting. In een wisselsprong
+// De getallen zijn het aantal salto's per richting. In een wisselsprong
 // begint de terugweg altijd met een nieuwe invoer van de speler.
 const routines = [
   [[1], [1], [2]],
@@ -30,7 +30,7 @@ export class Trampoline extends Round {
     this.reverse = routine?.[1] ?? 0
     this.waiting = this.cued = false
     this.anchor = 0
-    this.duration = this.level ? [0, 2.26, 2.63, 3.13][this.level] : 1.86 + 0.21 * Math.min(this.chain, 3)
+    this.duration = this.level ? [0, 2.26, 2.63, 3.13][this.level] : Math.min(2.49, 1.86 + 0.23 * this.chain)
     this.speed = this.angle = this.hold = this.air = 0
     this.landing = 0
   }
@@ -58,7 +58,7 @@ export class Trampoline extends Round {
     return (this.stop - this.anchor) * this.target
   }
   get onTarget() {
-    const count = this.progress
+    const count = this.level ? this.progress : Math.abs(this.progress)
     return (
       !this.reverse &&
       Math.abs(count - Math.round(count)) <= safe &&

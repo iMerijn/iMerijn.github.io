@@ -89,7 +89,7 @@ function landingStrip(c, g, width) {
   const length = width / (max + 0.24)
   const at = (turn) => -width * 0.5 + turn * length
   const progress = Math.abs(g.progress)
-  const target = g.progress >= 0
+  const target = !g.level || g.progress >= 0
   box(c, at(0) - 12, -16, width + 24, 32, 16, ink)
   line(c, [at(0), 0, width * 0.5, 0], '#5a759a', 5)
   for (let i = 1; i <= max; i++) {

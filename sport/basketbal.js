@@ -88,6 +88,12 @@ export class Hoops extends Round {
     this.ball = { ...origin, vx: this.vx, vy: Math.sqrt(2 * gravity * (this.height - origin.y)) }
     this.preview = null
   }
+  saveAim() {
+    return { vx: this.vx, height: this.height }
+  }
+  restoreAim({ vx, height }) {
+    this.aim(vx, height)
+  }
   guide() {
     if (this.preview && !this.moving) return this.preview
     const dots = []
@@ -157,13 +163,14 @@ export class Hoops extends Round {
       )
     }
     if (out || this.air > 3.4) {
+      this.short = b.x < x
       const miss = this.touchedRim
         ? 'Op de rand!'
         : this.touchedBoard
           ? 'Via het bord mis'
           : this.height < y + 0.3
             ? 'Mik hoger'
-            : b.x < x
+            : this.short
               ? 'Te kort!'
               : 'Te ver!'
       this.finish(miss, 0, 1)

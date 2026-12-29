@@ -59,6 +59,13 @@ export class Penalties extends Round {
     this.x = clamp(x, -3.48, 3.48)
     this.y = clamp(y, goal.radius, 3.18)
   }
+  saveAim() {
+    return { x: this.x, y: this.y, curl: this.curl }
+  }
+  restoreAim({ x, y, curl }) {
+    this.aim(x, y)
+    this.curl = curl
+  }
   path(u) {
     return position(this.x, this.y, this.curl, u)
   }

@@ -504,6 +504,19 @@ for (const engine of engines) {
             await p.innerText('#heading'),
             id === 'zwembad' && level === 3 ? 'Beker gewonnen!' : 'Foutloos!',
           )
+          if (level === 2) {
+            await p.getByRole('button', { name: 'Oefenen', exact: true }).click()
+            await p.locator('.exercises button').nth(1).tap()
+            assert.equal(await p.innerText('#score b'), 'Oefenen')
+            assert.equal(await p.innerText('#turnCount'), sports[id].unit + ' 2 / 3')
+            if (id === 'basketbal') await p.tap('#throw')
+            else await play(p, level, 1)
+            await nextAttempt(p)
+            assert.ok(await p.isVisible('body[data-mode=review] #panel[open]'))
+            assert.match(await p.innerText('#content'), /Nu\s+1 ster/)
+            await p.getByRole('button', { name: 'Terug naar uitslag', exact: true }).last().click()
+            assert.equal(await p.innerText('#heading'), 'Foutloos!')
+          }
           await p.click('#actions .green')
         }
         await p.waitForSelector('#events a:visible')
@@ -521,4 +534,55 @@ for (const engine of engines) {
       assert.match(await p.textContent('#cupStand'), /36\/36/)
     },
   )
+}
+
+for (const engine of engines) {
+  test(engine.name() + ' · oefenen na een misser kan de ronde niet wijzigen', async (t) => {
+    const p = await player(t, engine)
+    await p.goto(sport + '#trampoline')
+    await p.tap('#start')
+    for (let i = 0; i < 6; i++) {
+      await p.keyboard.press('ArrowLeft')
+      await nextAttempt(p)
+    }
+    const saved = () => p.evaluate((k) => JSON.parse(localStorage.getItem(k + '.trampoline')), key)
+    const result = await saved()
+    assert.equal(result.score, 0)
+    await p.getByText('Oefenen', { exact: true }).click()
+    assert.equal(await p.locator('.exercises button').count(), 6)
+    await p.locator('.exercises button').nth(2).tap()
+    await p.keyboard.press('p')
+    await p.getByText('Poging opnieuw', { exact: true }).click()
+    await shot(p, '[data-spin].green', 1525)
+    await nextAttempt(p)
+    assert.match(await p.innerText('#content'), /Nu\s+300 pt/)
+    await p.getByText('Kies een andere poging', { exact: true }).click()
+    await p.keyboard.press('Escape')
+    assert.equal(await p.innerText('.total'), '0 punten')
+    assert.deepEqual(await saved(), result)
+    await p.getByText('Opnieuw', { exact: true }).click()
+    assert.equal(await p.innerText('#turnCount'), 'Sprong 1 / 6')
+    assert.equal(await p.innerText('#score b'), '0')
+  })
+  test(engine.name() + ' · een bekerduel toont het doel en bewaart geen solosterren', async (t) => {
+    const p = await player(t, engine)
+    await p.goto(sport + '#trampoline/beker/3')
+    await p.tap('#duel')
+    for (let i = 0; i < 3; i++) {
+      await cupJump(p, 3, i)
+      await nextAttempt(p)
+    }
+    assert.equal(await p.innerText('#heading'), 'Geef het scherm door')
+    await p.click('#actions .green')
+    assert.equal(await p.innerText('#goal'), 'P1 · 3')
+    for (let i = 0; i < 3; i++) {
+      await p.keyboard.press('ArrowLeft')
+      await nextAttempt(p)
+    }
+    assert.equal(await p.innerText('#heading'), 'Speler 1 wint!')
+    assert.equal(await p.locator('.attempts').count(), 2)
+    await p.click('#actions a[href$="#beker"]')
+    await p.waitForSelector('#cupMenu:visible')
+    assert.equal(await p.innerText('#cupTotal'), '0 / 36')
+  })
 }
