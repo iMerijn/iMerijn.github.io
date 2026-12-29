@@ -32,21 +32,44 @@ Slopify.module('kelder', S => {
     };
 
     const kaart = f => `<button class="k-kaart" data-actie="k-${f.id}">
-        <b aria-hidden="true">${f.emoji}</b><span><strong>${esc(f.naam)}</strong><small>${esc(f.uitleg)}</small></span></button>`;
+        <b aria-hidden="true">${f.emoji}</b><span><strong>${esc(f.naam)}</strong><small>${esc(f.uitleg)}</small>
+        ${f.groep === 'spel' && f.id !== 'topscores' ? '<small class="k-vandaag" hidden>✓ Vandaag gespeeld</small>' : ''}</span></button>`;
 
-    S.PAGINAS.kelder = () => {
+    const datum = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam' }).format(new Date());
+    const gespeeld = () => {
+        const d = S.staat.speldag;
+        return d?.datum === datum() && Array.isArray(d.gespeeld) ? d.gespeeld : [];
+    };
+    S.spelGedaan = id => {
+        S.staat.speldag = { datum: datum(), gespeeld: [...new Set([...gespeeld(), id])] };
+        S.tel('spel');
+        S.ververs();
+    };
+    const spelStatus = () => {
+        const klaar = gespeeld();
+        document.querySelectorAll('.k-kaart[data-actie] .k-vandaag').forEach(stempel => {
+            stempel.hidden = !klaar.includes(stempel.closest('button').dataset.actie.slice(2));
+        });
+        if ($('k-speldag')) $('k-speldag').textContent = klaar.length ? `Vandaag ${klaar.length} van de 6 gespeeld` : 'Speel een ronde voor je dagkaart';
+    };
+
+    S.PAGINAS.kelder = id => {
+        const spellen = id === 'spel';
         $('inhoud').innerHTML = `
-            <div class="k-kop"><h1>De Slopkelder</h1>
-                <p class="hero-sub">Hier staat alles wat we beter niet hadden kunnen bouwen. Pas op je hoofd.</p></div>
-            <div class="k-blokken" id="k-blokken"></div>
-            ${GROEPEN.map(([id, naam, uitleg]) => {
-                const lijst = S.functies.filter(f => f.groep === id);
-                return lijst.length ? `<section class="plank"><div class="kop"><h2>${naam}</h2><p>${uitleg}</p></div>
+            <div class="k-kop"><h1>${spellen ? 'Spelletjes' : 'De Slopkelder'}</h1>
+                <p class="hero-sub">${spellen ? 'Drie quizzen, een koe, bingo en een hongerig huisdier.' : 'Hier staat alles wat we beter niet hadden kunnen bouwen. Pas op je hoofd.'}</p>
+                <div class="k-snel"><a href="#/kelder${spellen ? '' : '/spel'}">${spellen ? 'De hele Slopkelder' : 'Naar de spelletjes'}</a><a href="/games/">Alle games ↗</a></div>
+            </div>
+            ${spellen ? '<p class="k-dag" id="k-speldag"></p>' : '<div class="k-blokken" id="k-blokken"></div>'}
+            ${GROEPEN.filter(([groep]) => !spellen || groep === 'spel').map(([groep, naam, uitleg]) => {
+                const lijst = S.functies.filter(f => f.groep === groep);
+                const kop = spellen ? '' : `<div class="kop"><h2>${naam}</h2><p>${uitleg}</p></div>`;
+                return lijst.length ? `<section class="plank">${kop}
                     <div class="k-kaarten">${lijst.map(kaart).join('')}</div></section>` : '';
             }).join('')}`;
         S.ververs();
     };
-    S.ververs = () => { if ($('k-blokken')) $('k-blokken').innerHTML = S.blokken.map(b => b()).join(''); };
+    S.ververs = () => { spelStatus(); if ($('k-blokken')) $('k-blokken').innerHTML = S.blokken.map(b => b()).join(''); };
 
     // Op de homepage: elke keer vier andere
     let keuze = null;
@@ -58,6 +81,9 @@ Slopify.module('kelder', S => {
             <div class="kop"><h2>Uit de Slopkelder</h2><p><a class="k-link" href="#/kelder">Bekijk alle ${S.functies.length}</a></p></div>
             <div class="k-kaarten">${S.functies.filter(f => keuze.includes(f.id)).map(kaart).join('')}</div></section>`);
     });
+
+    window.addEventListener('pageshow', spelStatus);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) spelStatus(); });
 
     // ── Eén venster voor alles ───────────────────────────────────────────────
     let opruimen = null;

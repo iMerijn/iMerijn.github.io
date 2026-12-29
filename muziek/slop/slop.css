@@ -175,3 +175,41 @@ button.k-boek:hover { text-decoration: underline; }
 .k-top b { float: right; margin-left: 12px; font-variant-numeric: tabular-nums; }
 .k-top .k-jij { font-weight: 700; }
 #sv-inhoud h3 { margin-top: 14px; }
+
+/* Spelletjes, dagkaart en quizzen */
+.k-snel { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 16px; }
+.k-snel a, .k-arcade { display: inline-flex; align-items: center; padding: 10px 14px; min-height: 42px; border: var(--border-width) solid var(--border); border-radius: var(--radius-control); color: var(--text); text-decoration: none; font-weight: 600; }
+.k-snel a:hover, .k-arcade:hover { border-color: var(--text); }
+.k-kaart .k-vandaag { color: var(--green); margin-top: 6px; font-weight: 600; }
+.k-dag { font-size: .95rem; margin-bottom: 15px; }
+#k-stand > div { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: .88rem; }
+#k-stand .k-stappen { margin: 8px 0 20px; }
+.k-stappen i { flex: 1; background: var(--border); height: 7px; border-radius: 6px; }
+.k-stappen .bezig { background: var(--text); }
+.k-stappen .raak { background: var(--green); }
+.k-stappen .mis { background: var(--red); }
+.k-keuzes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.k-keuzes kbd { display: inline-block; font: inherit; font-size: .78rem; font-weight: 600; margin-right: 7px; border: 1px solid var(--border); border-radius: 5px; padding: 2px 5px; color: var(--text-muted); }
+.k-keuzes :disabled kbd { display: none; }
+.k-keuzes button { min-height: 54px; }
+.k-keuzes .goed { background: color-mix(in srgb, var(--green) 11%, var(--surface)); }
+.k-keuzes .fout { background: color-mix(in srgb, var(--red) 11%, var(--surface)); }
+#k-na > p { margin-top: 14px; }
+#k-fragment { margin: -4px 0 12px; }
+.k-terugblik { margin-top: 14px; border: var(--border-width) solid var(--border); border-radius: var(--radius-control); }
+.k-terugblik summary { cursor: pointer; font-weight: 600; padding: 12px; }
+.k-terugblik ol { padding: 0 14px 0 32px; }
+.k-terugblik li { margin-bottom: 14px; line-height: 1.4; overflow-wrap: anywhere; }
+.k-terugblik small, .k-terugblik span { display: block; font-size: .9rem; }
+.k-terugblik small { color: var(--text-muted); }
+.k-terugblik span { font-weight: 600; }
+.k-citaat, #k-na { overflow-wrap: anywhere; }
+@media (max-width: 470px) {
+    .k-keuzes button { padding: 10px 7px; font-size: .92rem; }
+    .k-keuzes kbd { display: none; }
+    .k-citaat { font-size: 1.12rem; }
+    #k-stand > div { font-size: .82rem; }
+    #k-stand .k-stappen { margin-bottom: 14px; }
+}
+/* Een melding hoort geen antwoord of knop te blokkeren. */
+#slopvenster .toast { pointer-events: none; top: max(8px, env(safe-area-inset-top)); bottom: auto; max-width: min(78vw, 460px); }

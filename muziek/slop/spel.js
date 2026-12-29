@@ -4,93 +4,182 @@
 // ══ raad ══
 Slopify.module('raad', S => {
     const { $, esc, kies, hussel } = S;
-    // ── Gedeeld door alle spelletjes ─────────────────────────────────────────
     S.regelsVan = n => S.leesTekst(n.tekst || '').regels.map(r => r.tekst.trim()).filter(t => t && !/^[\[(]/.test(t));
     S.stilte = () => { if (S.speelt()) S.audio.pause(); };
     S.volume = () => (S.audio.muted ? 0 : $('volume').value / 100);
+    S.spelToets = e => !(e.repeat || e.isComposing || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey || e.shiftKey);
 
-    S.uitslag = ({ id, titel, score, max, tekst, opnieuw }) => {
+    // Een herkansing is een oefening. Alleen het originele spel telt voor de
+    // ranglijst, dagkaart, verdiensten, records en badges.
+    S.uitslag = ({ id, titel, score, max, tekst, opnieuw, extra = '', herkans, oefening = false }) => {
         const vorig = S.staat.records[id] || 0, record = score > vorig;
-        if (record) S.staat.records[id] = score;
-        S.opslaan();
-        S.tel('spel');
-        S.verdien(score / max * 10, score ? titel.replace(/^\S+\s/, '') + ' gespeeld' : '');
-        if (record && score >= max * 0.6) S.confetti();
+        if (!oefening) {
+            if (record) S.staat.records[id] = score;
+            S.spelGedaan(id === 'koebel' ? 'koebelheld' : id);
+            S.verdien(score / max * 10, score ? titel.replace(/^\S+\s/, '') + ' gespeeld' : '');
+            if (record && score >= max * 0.6) S.confetti();
+        }
         const el = S.venster({ titel, onder: tekst, html: `<p class="k-midden k-score">${score}<small> van ${max}</small></p>
-            <p class="k-midden">${record ? 'Een nieuw persoonlijk record. Bel iemand.' : `Je record blijft ${vorig}.`}</p><div id="k-na"></div>
-            <div class="voet"><button class="btn-rainbow-border rainbow-border" data-k="weer">Nog een keer</button><button class="btn-stil" data-k="klaar">Genoeg cultuur</button></div>`,
-            klik: k => (k === 'weer' ? opnieuw() : S.sluitVenster()) });
-        S.meld('score', id, score, max);
-        el.querySelector('[data-k="weer"]').focus();
+            <p class="k-midden">${oefening ? 'Oefenronde afgerond. Je originele score blijft staan.' : record ? 'Een nieuw persoonlijk record. Bel iemand.' : `Je record blijft ${vorig}.`}</p>
+            ${extra}
+            <div class="voet">
+                ${herkans ? '<button class="btn-stil" data-k="herkans">Oefen gemiste vragen</button>' : ''}
+                <button class="btn-rainbow-border rainbow-border" data-k="weer">Nieuw spel</button>
+                <button class="btn-stil" data-k="klaar">Genoeg cultuur</button>
+            </div><div id="k-na"></div>`,
+            klik(k) {
+                if (k === 'herkans') return herkans();
+                if (k === 'weer') return opnieuw();
+                S.sluitVenster();
+            } });
+        if (!oefening) S.meld('score', id, score, max);
+        el.querySelector('[data-k="weer"]').focus({ preventScroll: true });
     };
 
-    // Een quiz: maak(ronde) geeft { vraag, opties, goed, na }. Punten standaard 1 per goed antwoord.
-    S.quiz = ({ id, titel, onder, rondes, maak, max = rondes, punten = () => 1, oordeel, sluit }) => {
-        let ronde = 0, score = 0, v, open = false;
-        const antwoord = i => {
-            if (!open || !v.opties[i]) return;
-            open = false;
-            const goed = i === v.goed;
-            if (goed) score += punten();
-            S.klank(goed ? 'goed' : 'fout');
-            S.$$('#sv-inhoud .k-keuzes button').forEach((b, j) => {
-                b.disabled = true;
-                if (j === v.goed) { b.classList.add('goed'); b.prepend('✅ '); } else if (j === i) { b.classList.add('fout'); b.prepend('❌ '); }
-            });
-            if (v.naAntwoord) v.naAntwoord(goed);
-            $('k-na').innerHTML = `<p class="k-midden">${esc(goed ? kies(['Klopt. Verontrustend.', 'Goed! Zeg maar tegen niemand.', 'Juist. Dit zit dus in je hoofd.']) : kies(['Helaas. Eigenlijk een compliment.', 'Fout, en dat siert je.', 'Nee. Nog een keer luisteren, sorry.']))} ${esc(v.na || '')}</p>
-                <div class="voet"><button class="btn-rainbow-border rainbow-border" data-k="verder">${ronde + 1 < rondes ? 'Volgende' : 'Naar de uitslag'}</button></div>`;
-            $('k-na').querySelector('button').focus();
-        };
-        const toon = () => {
-            v = maak(ronde); open = true;
-            S.venster({ titel, onder: `${onder} Vraag ${ronde + 1} van ${rondes}.`, sluit,
-                html: `${v.vraag}<div class="k-keuzes">${v.opties.map((o, i) => `<button data-k="a${i}">${esc(o)}</button>`).join('')}</div><div id="k-na" aria-live="polite"></div>`,
-                klik(k, b) {
-                    if (k === 'verder') return ++ronde < rondes ? toon() : S.uitslag({ id, titel, score, max, tekst: oordeel(score / max), opnieuw: () => S.quiz(zelf) });
-                    if (/^a\d$/.test(k)) return antwoord(+k[1]);
-                    if (v.klik) v.klik(k, b);
-                },
-                toets(e) { if (/^[1-9]$/.test(e.key)) antwoord(e.key - 1); } });
-            if (v.start) v.start();
-        };
-        const zelf = { id, titel, onder, rondes, maak, max, punten, oordeel, sluit };
-        toon();
+    // Elke vraag beheert zijn eigen geluidsfragment. Bewaar voor herkansingen
+    // alleen de index, zodat de antwoorden vers gehusseld worden.
+    S.quiz = ({ id, titel, onder, rondes, maak, perVraag = 1, oordeel, opnieuw }) => {
+        function speel(nummers, oefening) {
+            const aantal = nummers.length, max = aantal * perVraag, uitslagen = [];
+            let ronde = 0, score = 0, reeks = 0, beste = 0;
+            function stand() {
+                $('k-stand').innerHTML = `<div><b>${score} / ${max} punten</b><span>${oefening ? 'Oefenen · ' : ''}${reeks} op rij</span></div>
+                    <div class="k-stappen" aria-hidden="true">${nummers.map((_, i) => `<i class="${uitslagen[i] ? uitslagen[i].goed ? 'raak' : 'mis' : i === ronde ? 'bezig' : ''}"></i>`).join('')}</div>`;
+            }
+            function klaar() {
+                const gemist = uitslagen.filter(u => !u.goed);
+                const extra = `<p class="k-midden k-klein">${aantal - gemist.length} van ${aantal} goed · Beste reeks ${beste}</p>
+                    ${gemist.length ? `<details class="k-terugblik"><summary>Bekijk je missers (${gemist.length})</summary><ol>${gemist.map(u => `<li><b>${esc(u.vraag)}</b><small>Jij koos ${esc(u.keuze)}</small><span>✓ ${esc(u.juist)}</span></li>`).join('')}</ol></details>` : ''}`;
+                S.uitslag({ id, titel, score, max, tekst: oordeel(score / max), opnieuw, oefening, extra,
+                    herkans: gemist.length ? () => speel(hussel(gemist.map(u => u.nr)), true) : null });
+            }
+            function toon() {
+                const nr = nummers[ronde], v = maak(nr);
+                let open = true;
+                function antwoord(i) {
+                    if (!open || !v.opties[i]) return;
+                    open = false;
+                    const goed = i === v.goed, punten = goed ? (v.punten ? v.punten(oefening) : 1) : 0;
+                    score += punten;
+                    reeks = goed ? reeks + 1 : 0;
+                    beste = Math.max(beste, reeks);
+                    uitslagen.push({ nr, goed, keuze: v.opties[i], juist: v.opties[v.goed], vraag: v.terug || v.na });
+                    if (v.naAntwoord) v.naAntwoord();
+                    stand();
+                    S.klank(goed ? 'goed' : 'fout');
+                    S.$$('#sv-inhoud .k-keuzes button').forEach((b, j) => {
+                        b.disabled = true;
+                        if (j === v.goed) { b.classList.add('goed'); b.prepend('✅ '); }
+                        else if (j === i) { b.classList.add('fout'); b.prepend('❌ '); }
+                    });
+                    const reactie = goed ? kies(['Klopt. Verontrustend.', 'Goed! Zeg maar tegen niemand.', 'Juist. Dit zit dus in je hoofd.']) : kies(['Helaas. Eigenlijk een compliment.', 'Fout, en dat siert je.', 'Net mis.']);
+                    $('k-na').innerHTML = `<p class="k-midden">${goed ? `<b>+${punten}</b> ` : ''}${esc(reactie)} ${esc(v.na || '')}</p>
+                        <div class="voet"><button class="btn-rainbow-border rainbow-border" data-k="verder">${ronde + 1 < aantal ? 'Volgende' : 'Naar de uitslag'}</button></div>`;
+                    $('k-na').querySelector('button').focus();
+                }
+                const paneel = S.venster({ titel, onder: `Vraag ${ronde + 1} van ${aantal}. ${oefening ? 'Oefenronde zonder beloningen.' : onder}`, sluit: v.sluit,
+                    html: `<div id="k-stand"></div>${v.vraag}<div class="k-keuzes">${v.opties.map((o, i) => `<button data-k="a${i}" aria-keyshortcuts="${i + 1}"><kbd aria-hidden="true">${i + 1}</kbd>${esc(o)}</button>`).join('')}</div><div id="k-na" aria-live="polite"></div>`,
+                    klik(k, b) {
+                        if (k === 'verder' && !open) return ++ronde < aantal ? toon() : klaar();
+                        if (/^a\d$/.test(k)) return antwoord(+k[1]);
+                        if (open && v.klik) v.klik(k, b);
+                    },
+                    toets(e) {
+                        if (!S.spelToets(e) || !open || !/^[1-4]$/.test(e.key)) return;
+                        e.preventDefault();
+                        antwoord(Number(e.key) - 1);
+                    } });
+                stand();
+                if (v.start) v.start();
+                paneel.querySelector('button').focus({ preventScroll: true });
+            }
+            toon();
+        }
+        speel(Array.from({ length: rondes }, (_, i) => i), false);
     };
 
     // ── Raad de slop ─────────────────────────────────────────────────────────
     const SEC = [1, 3, 7];
-    let el = null, klok = 0;
-    const stil = () => { clearTimeout(klok); if (el) el.pause(); };
     function open() {
-        const lijst = S.online.filter(n => n.audio);
+        const namen = new Map(), uniek = new Map();
+        for (const n of S.online.filter(n => n.audio && n.titel)) {
+            const titel = n.titel.trim().toLowerCase(), sleutel = titel + '\n' + (n.artiest || '').trim().toLowerCase();
+            if (uniek.has(sleutel)) continue;
+            uniek.set(sleutel, n);
+            namen.set(titel, (namen.get(titel) || 0) + 1);
+        }
+        const lijst = [...uniek.values()];
         if (lijst.length < 2) return S.toast('Er zijn te weinig nummers om te raden. Upload er een.');
         S.stilte();
-        el = el || new Audio();
-        const vragen = hussel(lijst);
-        let poging = 0, van = 0;
-        const laat = () => {
-            stil();
-            const speel = () => {
-                el.currentTime = van; el.volume = S.volume();
-                el.play().then(() => { clearTimeout(klok); klok = setTimeout(() => el.pause(), SEC[poging] * 1000); }).catch(() => S.toast('Het fragment wil niet. Druk nog een keer.'));
-            };
-            if (el.readyState >= 1) speel(); else el.addEventListener('loadedmetadata', speel, { once: true });
-        };
-        const knop = () => { $('k-meer').textContent = poging < 2 ? `Ik hoor niks, geef ${SEC[poging + 1]} seconden` : 'Meer krijg je niet'; $('k-meer').disabled = poging > 1; };
-        S.quiz({ id: 'raad', titel: '🕵️ Raad de slop', onder: 'Eén seconde is genoeg voor drie punten.', rondes: Math.min(5, vragen.length), max: Math.min(5, vragen.length) * 3,
-            punten() { if (!poging) S.tel('raad1'); return 3 - poging; },
+        const naam = n => namen.get(n.titel.trim().toLowerCase()) > 1 ? `${n.titel} · ${n.artiest || 'Onbekend'}` : n.titel;
+        const vragen = hussel(lijst).slice(0, 5).map(n => ({ n, deel: 0.2 + Math.random() * 0.5 }));
+        S.quiz({ id: 'raad', titel: '🕵️ Raad de slop', onder: 'Eén seconde is genoeg voor drie punten.', rondes: vragen.length, perVraag: 3, opnieuw: open,
             oordeel: p => (p > 0.8 ? 'Je herkent dit te snel. Praat met iemand.' : p > 0.4 ? 'Redelijk slopgehoor.' : 'Je hebt gezonde oren.'),
-            sluit: stil,
             maak(i) {
-                const n = vragen[i], opties = hussel([n, ...hussel(lijst.filter(x => x !== n)).slice(0, 3)]);
-                poging = 0; van = (n.duur || 60) * (0.2 + Math.random() * 0.5);
-                el.src = S.bron(n);
-                return { opties: opties.map(x => x.titel), goed: opties.indexOf(n), na: `Dit was ${n.titel} van ${n.artiest}.`,
-                    vraag: '<div class="voet k-boven"><button class="btn-stil" data-k="weer">🔊 Speel fragment</button><button class="btn-stil" data-k="meer" id="k-meer"></button></div>',
-                    start() { knop(); laat(); },
-                    naAntwoord() { S.$$('.k-boven button').forEach(b => { b.disabled = true; }); },
-                    klik(k) { if (k === 'meer' && poging < 2) { poging++; knop(); } laat(); } };
+                const { n, deel } = vragen[i], opties = hussel([n, ...hussel(lijst.filter(x => x !== n)).slice(0, 3)]);
+                const audio = new Audio();
+                let poging = 0, klok, verzoek = 0, klaar = false;
+                function stil() {
+                    verzoek++;
+                    clearTimeout(klok);
+                    audio.onloadedmetadata = null;
+                    audio.pause();
+                }
+                function pauze() { if (document.hidden) stil(); }
+                function sluit() {
+                    if (klaar) return;
+                    klaar = true;
+                    stil();
+                    document.removeEventListener('visibilitychange', pauze);
+                    audio.onerror = null;
+                    audio.removeAttribute('src');
+                    audio.load();
+                }
+                function laat() {
+                    stil();
+                    const beurt = verzoek;
+                    $('k-fragment').textContent = 'Fragment laden…';
+                    const speel = () => {
+                        if (beurt !== verzoek || klaar || document.hidden) return;
+                        audio.onloadedmetadata = null;
+                        const duur = Number.isFinite(audio.duration) ? audio.duration : (n.duur || 60);
+                        const lengte = Math.min(duur, SEC[poging]);
+                        audio.currentTime = Math.max(0, Math.min(duur * deel, duur - SEC.at(-1)));
+                        audio.volume = S.volume();
+                        audio.play().then(() => {
+                            if (beurt !== verzoek) return;
+                            $('k-fragment').textContent = `${lengte.toLocaleString('nl-NL', { maximumFractionDigits: 1 })} s · ${3 - poging} ${poging === 2 ? 'punt' : 'punten'} te verdienen`;
+                            klok = setTimeout(stil, lengte * 1000);
+                        }).catch(() => {
+                            if (beurt === verzoek) $('k-fragment').textContent = 'Tik op Speel fragment om te starten.';
+                        });
+                    };
+                    if (audio.readyState >= 1) speel();
+                    else { audio.onloadedmetadata = speel; if (audio.error) audio.load(); }
+                }
+                function knop() {
+                    $('k-meer').textContent = poging < 2 ? `${SEC[poging + 1]} s voor ${2 - poging} ${poging ? 'punt' : 'punten'}` : 'Maximale lengte';
+                    $('k-meer').disabled = poging >= 2;
+                }
+                return { opties: opties.map(naam), goed: opties.indexOf(n), na: `Dit was ${n.titel} van ${n.artiest || 'een onbekende artiest'}.`,
+                    vraag: '<div class="voet k-boven"><button class="btn-stil" data-k="weer">🔊 Speel fragment</button><button class="btn-stil" data-k="meer" id="k-meer"></button></div><p class="k-midden k-klein" id="k-fragment" role="status"></p>',
+                    punten(oefening) { if (!oefening && !poging) S.tel('raad1'); return 3 - poging; },
+                    start() {
+                        document.addEventListener('visibilitychange', pauze);
+                        audio.onerror = () => { if (!klaar) $('k-fragment').textContent = 'Laden mislukt. Tik op Speel fragment om het opnieuw te proberen.'; };
+                        audio.src = S.bron(n);
+                        knop(); laat();
+                    },
+                    sluit,
+                    naAntwoord() { sluit(); S.$$('.k-boven button').forEach(b => { b.disabled = true; }); },
+                    klik(k) {
+                        if (k === 'meer' && poging < 2) {
+                            poging++;
+                            knop();
+                            if (poging === 2) document.querySelector('.k-boven [data-k="weer"]').focus({ preventScroll: true });
+                        }
+                        laat();
+                    } };
             } });
     }
     S.functie({ id: 'raad', groep: 'spel', emoji: '🕵️', naam: 'Raad de slop', uitleg: 'Herken een nummer aan één seconde ellende', open });
@@ -98,23 +187,28 @@ Slopify.module('raad', S => {
 
 // ══ zin ══
 Slopify.module('zin', S => {
-    const { esc, kies, hussel } = S;
+    const { esc, hussel } = S;
     const schoon = w => w.replace(/[^\p{L}\p{N}'’-]/gu, '');
     function open() {
-        const regels = [];
-        S.online.forEach(n => new Set(S.regelsVan(n)).forEach(t => {
-            const w = t.split(/\s+/), eind = schoon(w[w.length - 1]);
-            if (w.length >= 5 && eind.length > 2) regels.push({ n, begin: w.slice(0, -1).join(' '), eind: eind.toLowerCase() });
+        // Een regel die met meer dan één woord kan eindigen is geen eerlijke vraag.
+        const uniek = new Map(), dubbel = new Set();
+        S.online.forEach(n => S.regelsVan(n).forEach(t => {
+            const w = t.split(/\s+/), eind = schoon(w.pop()).toLowerCase();
+            const begin = w.join(' '), sleutel = w.map(schoon).join(' ').toLowerCase();
+            if (w.length < 4 || !eind) return;
+            if (uniek.has(sleutel) && uniek.get(sleutel).eind !== eind) dubbel.add(sleutel);
+            uniek.set(sleutel, { n, begin, eind });
         }));
+        const regels = [...uniek].filter(([k, r]) => !dubbel.has(k) && r.eind.length > 2).map(([, r]) => r);
         const einden = [...new Set(regels.map(r => r.eind))];
         if (regels.length < 6 || einden.length < 4) return S.toast('Er is nog te weinig songtekst. Dichters gezocht.');
         const vragen = hussel(regels).slice(0, 6);
         S.stilte();
-        S.quiz({ id: 'zin', titel: '✍️ Maak de zin af', onder: 'De dichter was een taalmodel, dus alles kan.', rondes: 6,
+        S.quiz({ id: 'zin', titel: '✍️ Maak de zin af', onder: 'De dichter was een taalmodel, dus alles kan.', rondes: 6, opnieuw: open,
             oordeel: p => (p > 0.8 ? 'Je kent de teksten uit je hoofd. Dat gaat er nooit meer uit.' : p > 0.4 ? 'Half goed, net als de teksten.' : 'Jouw versies waren waarschijnlijk beter.'),
             maak(i) {
                 const r = vragen[i], opties = hussel([r.eind, ...hussel(einden.filter(e => e !== r.eind)).slice(0, 3)]);
-                return { vraag: `<blockquote class="k-citaat">${esc(r.begin)} <span aria-label="puntje puntje puntje">…</span></blockquote>`, opties, goed: opties.indexOf(r.eind), na: `Uit ${r.n.titel}.` };
+                return { terug: r.begin + ' …', vraag: `<blockquote class="k-citaat">${esc(r.begin)} <span aria-label="puntje puntje puntje">…</span></blockquote>`, opties, goed: opties.indexOf(r.eind), na: `Uit ${r.n.titel}.` };
             } });
     }
     S.functie({ id: 'zin', groep: 'spel', emoji: '✍️', naam: 'Maak de zin af', uitleg: 'Vul het laatste woord van een songtekst in', open });
@@ -122,19 +216,27 @@ Slopify.module('zin', S => {
 
 // ══ echt ══
 Slopify.module('echt', S => {
-    const { esc, kies, hussel } = S;
+    const { esc, hussel } = S;
     const WIE = ['De printer', 'Mijn agenda', 'De teamleider', 'Een verdwaalde kaasplank', 'De wifi', 'Jouw spreadsheet', 'De koffieautomaat', 'Het intranet'];
     const DOET = ['danst in de regen', 'huilt om kwart voor vier', 'fluistert mijn wachtwoord', 'zingt over synergie', 'gaat nooit meer uit', 'wacht op akkoord', 'rijdt achteruit door Zutphen', 'staat nog op concept'];
     const SLOT = ['en niemand die het ziet', 'oh wat een lunchpauze', 'tot de laatste sprint', 'met een hart van karton', 'en de bas gaat door', 'want de cloud is vol', 'in een zee van actiepunten', 'zonder btw'];
     function open() {
-        const echt = hussel([...new Set(S.online.flatMap(n => S.regelsVan(n).filter(t => t.split(' ').length > 4).map(t => t + '\u0000' + n.titel)))]);
-        if (echt.length < 8) return S.toast('Er is nog te weinig echte slop om mee te vergelijken.');
+        const sleutel = t => t.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+        const regels = new Map();
+        S.online.forEach(n => S.regelsVan(n).forEach(tekst => {
+            if (tekst.split(/\s+/).length > 4) regels.set(sleutel(tekst), { tekst, titel: n.titel, waar: true });
+        }));
+        const echt = hussel([...regels.values()]).slice(0, 4);
+        const opties = WIE.flatMap(w => DOET.flatMap(d => SLOT.map(e => `${w} ${d}, ${e}`)));
+        const nep = hussel(opties.filter(t => !regels.has(sleutel(t)))).slice(0, 4);
+        if (echt.length < 4 || nep.length < 4) return S.toast('Er is nog te weinig echte slop om mee te vergelijken.');
+        const vragen = hussel([...echt, ...nep.map(tekst => ({ tekst, waar: false }))]);
         S.stilte();
-        S.quiz({ id: 'echt', titel: '🤔 Echt of slop?', onder: 'Staat deze regel in een nummer, of is hij net verzonnen?', rondes: 8,
+        S.quiz({ id: 'echt', titel: '🤔 Echt of slop?', onder: 'Staat deze regel in een nummer, of is hij net verzonnen?', rondes: 8, opnieuw: open,
             oordeel: p => (p > 0.8 ? 'Je ziet het verschil. Dat is meer dan de makers kunnen.' : p > 0.4 ? 'Ongeveer even goed als een muntje opgooien.' : 'Er is ook geen verschil, eerlijk gezegd.'),
             maak(i) {
-                const waar = Math.random() < 0.5, [tekst, titel] = waar ? echt[i].split('\u0000') : [`${kies(WIE)} ${kies(DOET)}, ${kies(SLOT)}`];
-                return { vraag: `<blockquote class="k-citaat">${esc(tekst)}</blockquote>`, opties: ['Staat echt in een nummer', 'Net verzonnen'], goed: waar ? 0 : 1,
+                const { waar, tekst, titel } = vragen[i];
+                return { terug: tekst, vraag: `<blockquote class="k-citaat">${esc(tekst)}</blockquote>`, opties: ['Staat echt in een nummer', 'Net verzonnen'], goed: waar ? 0 : 1,
                     na: waar ? `Komt letterlijk uit ${titel}.` : 'Deze is ter plekke in elkaar gedraaid.' };
             } });
     }
