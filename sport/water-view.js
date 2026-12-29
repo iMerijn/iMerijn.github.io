@@ -202,7 +202,8 @@ function hose(c, coords, diameter, wet) {
 export function poolView(area, g) {
   const { w, top, bottom, demo } = area
   const room = bottom - top
-  const side = w > room * 1.17
+  // Kies de indeling met de grootste vakken om aan te raken.
+  const side = w * 0.424 >= room * 0.697
   const size = side ? Math.min(room * 0.934, w * 0.424) : Math.min(room * 0.697, w * 0.752)
   const center = side ? w * 0.5 - size * 0.502 : w * 0.5
   const left = center - size / 2

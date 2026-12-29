@@ -121,6 +121,19 @@ test('Doelstrijd · de bal moet echt door de ring én in het doel', () => {
   assert.equal(g.attempts[0].text, 'Ring gemist')
 })
 
+test('Doelstrijd · een recht schot door de ring mist het gevraagde effect in level twee', () => {
+  const g = new Penalties('beker2', undefined, 2)
+  g.aim(g.gate.x / wallDepth, g.targetY)
+  until(g, () => Math.abs(g.keeperAt(g.time + flight) - g.x) > 1.6)
+  assert.ok(g.needsCurl && g.inGate())
+  g.kick()
+  until(g, () => g.phase === 'feedback')
+  assert.equal(g.outcome, 'goal')
+  assert.equal(g.through, true)
+  assert.equal(g.score, 0)
+  assert.equal(g.attempts[0].text, 'Doelpunt zonder effect')
+})
+
 test('Basket Blitz · elk bekerschot is met hele stappen op de pijltjes te scoren', () => {
   const keys = [
     [

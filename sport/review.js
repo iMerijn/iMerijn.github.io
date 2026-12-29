@@ -28,6 +28,7 @@ export function coach(g) {
   }
   if (g.id === 'voetbal') {
     if (g.outcome === 'save') return 'Wacht tot de keeper wegloopt van je mikpunt.'
+    if (g.needsCurl) return 'Kies Links of Rechts en mik zo dat de ring groen wordt.'
     if (g.outcome === 'wall')
       return g.level === 3
         ? 'Laat los als de ring groen kleurt.'

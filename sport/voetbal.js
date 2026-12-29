@@ -87,6 +87,9 @@ export class Penalties extends Round {
     const p = this.path(wallDepth)
     return gate && Math.hypot(p.x - gate.x, p.y - gate.y) <= gate.radius
   }
+  get needsCurl() {
+    return this.level === 2 && this.curl === 0
+  }
   resolve() {
     const x = Math.abs(this.x)
     const near = Math.abs(this.x - this.keeper)
@@ -100,6 +103,7 @@ export class Penalties extends Round {
       return this.end('save', this.jump > 0.25 ? 'Uit de lucht!' : 'Gered!')
     if (this.level === 1 && !star) return this.end('goal', 'Ster gemist')
     if (this.level >= 2 && !this.through) return this.end('goal', 'Ring gemist')
+    if (this.needsCurl) return this.end('goal', 'Doelpunt zonder effect')
     if (this.through) return this.end('goal', 'Door de ring!', 1)
     this.end('goal', star ? 'In de ster!' : 'Goal!', star ? 200 : 100)
   }
@@ -145,7 +149,7 @@ export class Penalties extends Round {
       }
       if (this.inGate(gate)) {
         this.through = true
-        this.notify('star')
+        if (!this.needsCurl) this.notify('star')
       }
     }
     this.ball = this.path(this.u)

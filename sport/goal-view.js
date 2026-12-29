@@ -146,7 +146,7 @@ export function goalView(area) {
       })
       const forecast = g.gateAt(g.time + wallDepth * flight)
       const blocked = g.hitWall(forecast)
-      const fits = g.inGate(forecast)
+      const fits = !g.needsCurl && g.inGate(forecast) && !blocked
       if (g.level === 3) {
         const rail = project({ x: 0, y: 0.02, u: wallDepth })
         line(c, [x - 3.25 * s, rail.y, x + 3.25 * s, rail.y], ink, s * 0.095)
@@ -162,7 +162,7 @@ export function goalView(area) {
       if (g.gate) {
         const gate = project(g.gate)
         const r = (gate.r * g.gate.radius) / goal.radius
-        const color = g.through || (ready && fits) ? lime : '#ffcb35'
+        const color = (g.through && !g.needsCurl) || (ready && fits) ? lime : '#ffcb35'
         if (ready && g.level === 3) {
           const next = project(forecast)
           c.save()

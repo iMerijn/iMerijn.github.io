@@ -376,6 +376,49 @@ for (const engine of engines) {
   })
 }
 
+test('chromium · hervat een onderbroken veegbeweging en wissel met één vinger op 320 pixels', async (t) => {
+  const p = await player(
+    t,
+    engines.find((engine) => engine.name() === 'chromium'),
+  )
+  await p.setViewportSize({ width: 320, height: 568 })
+  const screen = await p.context().newCDPSession(p)
+  const touch = (type, x) =>
+    screen.send('Input.dispatchTouchEvent', {
+      type,
+      touchPoints: x === undefined ? [] : [{ x, y: 270, id: 7 }],
+    })
+  await p.goto(sport + '#trampoline/beker/3')
+  await p.tap('#start')
+  for (let i = 0; i < 3; i++) {
+    const x = (await p.getAttribute('[data-spin].green', 'data-spin')) === '1' ? 260 : 60
+    const turns = i === 1 ? 1 : 2
+    await touch('touchStart', x)
+    if (i === 0) {
+      await run(p, 600)
+      await touch('touchCancel')
+      await run(p, 5000)
+      assert.equal(await p.innerText('#heading'), 'Pauze')
+      await p.tap('#actions .green')
+      await run(p, 5000)
+      assert.equal(await p.innerText('#turnCount'), 'Sprong 1 / 3')
+      await touch('touchStart', x)
+    }
+    await run(p, turns * 765 + 180 - (i === 0 ? 600 : 0))
+    assert.match(await p.innerText('#advice'), /Wissel!/)
+    for (let j = 1; j <= 6; j++) {
+      await touch('touchMove', x + ((320 - 2 * x) * j) / 6)
+      await run(p, 23)
+    }
+    assert.match(await p.innerText('#advice'), /Nu /)
+    await run(p, (3 - turns) * 765 - 60)
+    await touch('touchEnd')
+    await nextAttempt(p)
+    assert.equal(await p.innerText('#score b'), i + 1 + ' / 3')
+  }
+  assert.equal(await p.innerText('#heading'), 'Foutloos!')
+})
+
 // Blijf aan de buitenkant van de pagina. Alleen de spelklok loopt
 // versneld, ook wanneer onderweg het volgende level wordt geopend.
 async function nextAttempt(p) {

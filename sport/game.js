@@ -18,7 +18,7 @@ const status = byId('announce')
 const scores = new Scores(() => localStorage)
 const sfx = new Effects()
 const stage = new Stage()
-const input = controls(stage, active, refresh)
+const input = controls(stage, active, refresh, pause)
 const offline = new OfflineGame(syncDownload, 'exit-sportdag.offline.')
 let id, game, mode, player, first, date, challenge
 let recap
@@ -198,6 +198,7 @@ function refresh() {
     else text = 'Bonus voor ' + target + ' · Laat los bij groen'
   } else if (id === 'voetbal') {
     if (g.level === 1) text = 'Raak de ster · Ontwijk de keeper'
+    else if (g.needsCurl) text = 'Kies Links of Rechts voor effect'
     else if (g.level === 2) text = 'Krul door de ring · Schiet bij groen'
     else if (g.level === 3) text = 'Door de opening · Laat los bij groen'
     else text = g.wall === null ? 'Tik in het doel · Mik op de ster' : 'Kies effect · Ontwijk het kruis'
@@ -208,7 +209,8 @@ function refresh() {
     text = goal + ' · ' + (g.wind ? 'Wind naar ' + (g.wind > 0 ? 'rechts' : 'links') : 'Windstil')
   } else {
     const moves = g.history.length
-    if (g.blocked !== null) text = 'Deze buis zit vast · Kies een andere'
+    if (g.phase === 'feedback') text = moves + (moves === 1 ? ' zet' : ' zetten') + ' · ★ ' + g.stars + ' / 3'
+    else if (g.blocked !== null) text = 'Deze buis zit vast · Kies een andere'
     else if (g.overBudget) text = 'Te veel zetten · Kies Terug of herstel'
     else if (g.hint)
       text =
@@ -217,7 +219,10 @@ function refresh() {
         '× ' +
         (g.hint.delta > 0 ? 'rechtsom' : 'linksom') +
         ' op het gele vak'
-    else if (g.connected && g.stars < 3) text = 'Nu vullen of doorspelen voor meer sterren?'
+    else if (g.connected && g.stars < 3)
+      text = g.level
+        ? 'Zoek alle sterren of vul zonder bekerster'
+        : 'Nu vullen of doorspelen voor meer sterren?'
     else
       text =
         'Zetten ' +

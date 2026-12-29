@@ -28,7 +28,7 @@ export const events = {
     [
       'Door de ring',
       'Krul de bal door de ring en scoor.',
-      'Kies effect en versleep je vizier in het doel. De ring kleurt groen als je schot erdoor gaat. Let ook op de keeper.',
+      'Kies Links of Rechts. Alleen een schot met effect telt. Versleep je vizier in het doel totdat de ring groen kleurt. Let ook op de keeper.',
     ],
     [
       'In beweging',

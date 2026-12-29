@@ -3,7 +3,7 @@ import { directions, sides } from './zwembad.js'
 const byId = (id) => document.getElementById(id)
 const arrows = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowDown: [0, -1], ArrowUp: [0, 1] }
 
-export function controls(stage, active, refresh) {
+export function controls(stage, active, refresh, pause) {
   let drag = null,
     held = null
   const grid = byId('grid')
@@ -198,6 +198,12 @@ export function controls(stage, active, refresh) {
   for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
     document.addEventListener(name, (e) => {
       if (!drag || drag.id !== e.pointerId) return
+      // Als de browser een gebaar overneemt, heeft de speler niet zelf
+      // losgelaten. Bewaar de sprong voordat de vinger wordt vrijgegeven.
+      if (name !== 'pointerup' && drag.spin && drag.game.phase === 'flying') {
+        pause()
+        return
+      }
       if (name === 'pointerup') move(e, true)
       stop()
     })
