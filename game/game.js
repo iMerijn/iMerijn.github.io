@@ -2,6 +2,7 @@ import { adventure, worldPages, isFinale, levels, skins, worlds, preciseTime } f
 import { STEP } from './motion.js';
 import { Run } from './run.js';
 import { playback } from './guides.js';
+import { gemLesson, lessonDone, remaining } from './lessons.js';
 import { Hunt, huntWorlds, huntModes } from './hunt.js';
 import { Race, tracks, readRace } from './race.js';
 import { RaceView, racePanel, racePause, raceEnd } from './race-view.js';
@@ -263,6 +264,12 @@ function showDaily() {
 }
 
 function openChallenge() {
+  if(location.hash==='#dagrun') return showDaily();
+  if(location.hash==='#sterren') return command('stars',0);
+  if(location.hash==='#levels') return showLevels(profile.next);
+  if(location.hash==='#pareljacht') return showHunt();
+  if(location.hash==='#bazen') return showBattles();
+  if(location.hash==='#studio') return showEditor();
   if(location.hash==='#race') return showRace();
   if(location.hash.startsWith('#race=')) return openRace(location.hash.slice(6));
   if(location.hash==='#arena') return command('arena');
@@ -395,6 +402,7 @@ function tickMatch(dt) {
 
 function showPause() {
   sound.stop();
+  if(run.lesson) return show('lesson-pause',panels.lessonPanel(run,true,false));
   show('pause',panels.pausePanel(run,day));
 }
 
@@ -428,7 +436,7 @@ function resume() {
   wake();
 }
 
-function start(i,demo=false) {
+function start(i,demo=false,hunting=false) {
   hidePanel();
   mode=demo?'demo':'playing';
   if(demo) {
@@ -444,6 +452,7 @@ function start(i,demo=false) {
   run=new Run(level,onEvent,rush,options.hero);
   screen.setAttribute('aria-label','Quote Rush met '+crew[run.hero].name+'. Lopen met de pijltjes, springen met spatie en dashen met Shift.'+
     (run.power?' Gebruik '+crew[run.hero].power+' met C.':''));
+  if(hunting) run.hunting=remaining(profile.records[level.index]);
   if(series) run.hearts=series.hearts;
   view.load(run,options,demo || day || rush || level.custom ? null : profile.ghost(i),profile.crown(run.hero));
   hud.load(run,demo,day);
@@ -451,6 +460,27 @@ function start(i,demo=false) {
   screen.focus({preventScroll:true});
   sound.track(level.world,false,true);
   sound.play('start');
+  wake();
+}
+
+function startLesson(index,demo) {
+  if(!['pause','lesson-end','lesson-pause'].includes(mode) || rush || run.level.custom) return;
+  const trial=gemLesson(run.level,index,run.hero,onEvent);
+  if(!trial) return;
+  pausedRun??=run;
+  run=trial.run;
+  demoInput=trial.play;
+  hidePanel();
+  mode=demo?'demo':'playing';
+  stage.classList.toggle('demo',demo);
+  input.reset();
+  transition=elapsed=0;
+  sceneTime=run.t;
+  view.load(run,options,null,profile.crown(run.hero));
+  hud.load(run,demo,null);
+  view.draw(0,sceneTime);
+  screen.focus({preventScroll:true});
+  sound.track(run.level.world,false,true);
   wake();
 }
 
@@ -561,10 +591,13 @@ function retry() {
     day.score-=run.score;
     day.gems-=run.gems;
   }
-  start(run.level.index);
+  start(run.level.index,false,!!run.hunting);
 }
 
 function back() {
+  if(mode==='lesson-pause') return resume();
+  if(mode==='lesson-end') return stopDemo();
+  if(mode==='stars') return showLevels(page*4);
   if(mode==='preview') {
     pendingProgress=null;
     return showCollection(3);
@@ -708,7 +741,19 @@ function command(action,value) {
       showLevels(target,target);
       break;
     }
-    case 'levels': showLevels(run?.level.index ?? profile.next); break;
+    case 'stars':
+      if(levels[Number(value)]) {
+        mainMenu();
+        page=Math.floor(Number(value)/4);
+        show('stars',panels.starPanel(profile,levels[Number(value)]));
+      }
+      break;
+    case 'star-start':
+      if((mode==='stars'||mode==='won' && run.hunting) && profile.unlocked(Number(value))) start(Number(value),false,true);
+      break;
+    case 'lesson': case 'lesson-demo': startLesson(Number(value),action==='lesson-demo'); break;
+    case 'lesson-exit': stopDemo(); break;
+    case 'levels': showLevels(mode==='stars'?page*4:run?.level.index ?? profile.next); break;
     case 'start':
       if (mode==='levels' && profile.unlocked(Number(value))) start(Number(value));
       break;
@@ -842,16 +887,25 @@ function frame(now) {
   else if (inMatch()) tickMatch(dt);
   else if (active()) {
     sceneTime+=dt;
-    elapsed+=dt*(options.slow?.75:1);
+    elapsed+=dt*(run.lesson && mode==='demo'?.55:options.slow?.75:1);
     while(elapsed>=STEP && !run.finished) {
       run.step(mode==='demo'?demoInput():input.sample());
       elapsed-=STEP;
+      if(run.lesson && lessonDone(run)) {
+        run.finished=true;
+        transition=.36;
+      }
     }
     hud.draw(run);
     view.draw(dt,sceneTime);
     sound.tick();
     if(run.finished && (transition-=dt)<=0) {
-      if(mode==='demo') stopDemo();
+      if(run.lesson) {
+        sound.stop();
+        sound.play(run.lesson.target.taken?'win':'wrong');
+        show('lesson-end',panels.lessonPanel(run,false,mode==='demo'));
+      }
+      else if(mode==='demo') stopDemo();
       else if(series && !run.hearts) {
         sound.stop();
         sound.play('wrong');

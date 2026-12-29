@@ -217,3 +217,14 @@ body.touch-mode #hint { bottom:calc(max(30px,env(safe-area-inset-bottom)) + 90px
   .touch-mode #stage.has-power #hint { bottom:44px; max-width:44vw; font-size:12px; padding:4px 6px }
   .touch-mode #stage [data-hold=power] { width:clamp(38px,13vh,60px) }
 }
+
+/* De drie parels blijven op dezelfde plaats op de routebalk. */
+.hud-center .progress { position:relative; overflow:visible }
+#gem-map { position:absolute; inset:0 }
+#gem-map i {
+  position:absolute; top:50%; transform:translate(-50%,-50%) rotate(45deg);
+  width:10px; height:10px; background:#56deff; border:2px solid #100c2b;
+}
+#gem-map i[data-status=taken] { background:var(--mint); transform:translate(-50%,-50%); border-radius:50% }
+#gem-map i[data-status=missed] { background:#ff5279 }
+#gem-map .target { outline:2px solid var(--gold) }

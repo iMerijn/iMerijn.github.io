@@ -40,14 +40,24 @@ export class Hud {
     byId('items').hidden=!!rush;
     byId('rush-count').hidden=!rush;
     if(rush) text(byId('battle'),(rush.cleared+1)+'/'+rush.length);
-    const prefix=demo ? 'Voorbeeld · ' : day ? 'Dagrun '+(day.position+1)+'/3 · ' : rush ? rush.title+' · ' : level.number+' · ';
-    byId('level-title').textContent=prefix+(rush ? worlds[level.world].name : level.title);
+    const gems=run.map.items.filter(i=>i.kind==='gem');
+    this.markers=gems.map(item=>{
+      const mark=document.createElement('i');
+      mark.style.left=100*clamp((item.x-80)/(run.map.finish-100),0,1)+'%';
+      if(run.lesson?.target===item) mark.classList.add('target');
+      return {item,mark};
+    });
+    byId('gem-map').replaceChildren(...this.markers.map(m=>m.mark));
+    const prefix=run.lesson?(demo?'Kijk mee':'Oefenen')+' · Parel '+(run.lesson.index+1):demo ? 'Voorbeeld · ' : day ? 'Dagrun '+(day.position+1)+'/3 · ' : rush ? rush.title+' · ' : level.number+' · ';
+    byId('level-title').textContent=run.lesson?prefix:prefix+(rush ? worlds[level.world].name : level.title);
     byId('end-demo').hidden=!demo;
     if (!demo && !run.started) {
       const touch=this.input.touch;
       const world=worlds[level.world];
-      const name=rush?.practice ? 'Training · '+world.boss : rush ? 'Baas '+(rush.cleared+1)+' · '+world.boss : level.number+' · '+world.name;
-      const intro = rush?.practice ? 'Probeer je kracht uit. Je kunt onbeperkt oefenen zonder dat je scores veranderen.' :
+      const name=run.lesson?'Oefensprong · Parel '+(run.lesson.index+1):run.hunting?'Sterrenjacht · '+level.number:rush?.practice ? 'Training · '+world.boss : rush ? 'Baas '+(rush.cleared+1)+' · '+world.boss : level.number+' · '+world.name;
+      const intro = run.lesson?'Pak de gemarkeerde parel. Je eigen ronde blijft gepauzeerd.':
+        run.hunting ? (run.hunting==='Alle sterren binnen'?'Speel voor een nieuw record.':run.hunting+'. Volg de parels bovenin.') :
+        rush?.practice ? 'Probeer je kracht uit. Je kunt onbeperkt oefenen zonder dat je scores veranderen.' :
         rush ? 'Spring op de baas of dash erdoorheen. Eén keer goed antwoorden levert een hartje op.' :
         level.round ? 'Behoud je hartjes. Een direct goed antwoord geeft één hartje terug.' :
         level.custom ? 'Pak beide quotedelen en test je eigen route. Je kracht is opgeladen!' :
@@ -91,9 +101,14 @@ export class Hud {
 
   instruction(run) {
     if (this.demo || !run.started) return '';
+    if(run.lesson) return 'Oefensprong · Pak parel '+(run.lesson.index+1);
     if (!run.level.custom && run.t<this.assistUntil) return 'Tip · Kies Voorbeeld in het pauzemenu om de route te zien.';
     const {p, map, boss, level} = run;
     if(boss?.active && boss.hp) return 'Spring op de baas of dash erdoorheen.';
+    if(run.hunting && run.gems<3) {
+      const missed=this.markers.findLastIndex(({item})=>!item.taken && item.x<p.x-30);
+      if(missed>=0) return '← Parel '+(missed+1)+' gemist. Oefen de sprong via pauze.';
+    }
     if(map.finish-p.x < 330 && !boss?.hp) return 'Naar de rode brievenbus!';
     const h=map.hazards.find(h=>!h.dead && h.x>p.x-10 && h.x-p.x<242);
     if (level.index===0) {
@@ -134,7 +149,11 @@ export class Hud {
     }
     text(this.parts,run.parts+'/2');
     text(this.gems,run.gems+'/3');
-    text(this.clock,clock(run.time+(run.rush?.time||0)));
+    text(this.clock,clock(run.time+(run.rush?.time||0)-(run.lesson?.start||0)));
+    for(const {item,mark} of this.markers) {
+      const status=item.taken?'taken':item.x<run.p.x-30?'missed':'ahead';
+      if(mark.dataset.status!==status) mark.dataset.status=status;
+    }
     const score=run.points+(run.rush?.score||0);
     if (this.lastScore!==score) {
       text(this.score,points(score));

@@ -1,8 +1,9 @@
 import { huntModes, huntWorlds } from './hunt.js';
 import { crew, heroes, styles, styleOf } from './crew.js';
 import { icon } from './icons.js';
-import { isFinale, worldPages, levels, tour, worlds, skins, preciseTime } from './data.js';
+import { chapter, isFinale, worldPages, levels, tour, worlds, skins, preciseTime } from './data.js';
 import { countStars } from './storage.js';
+import { nextStar, remaining } from './lessons.js';
 
 export const points = n => new Intl.NumberFormat('nl-NL').format(n);
 const stars = n => '<span class="stars" aria-label="'+n+' van 3 sterren">'+
@@ -110,7 +111,7 @@ export function levelPanel(profile,page,target) {
     '<div class="tour-setup buttons">'+changeHero(profile)+
       '<span>'+(isTour?'<b>'+icon('bolt')+' '+hero.power+'</b>'+hero.detail:w.intro)+'</span></div>'+
     (!profile.unlocked(page*4)?tagline('Haal eerst level '+levels[page*4-1].number+' om deze wereld te openen.'):isTour?tagline(w.intro):'')+
-    actions(button('studio','Levelstudio','map'),button('marathon','Eindeloos','bolt'));
+    actions(button('stars','Sterrenjacht','star','',page*4),button('studio','Levelstudio','map'),button('marathon','Eindeloos','bolt'));
 }
 
 export function collectionPanel(profile,tab) {
@@ -144,6 +145,7 @@ export function collectionPanel(profile,tab) {
       '<div class="article '+(open?'':'muted')+'">'+icon(open?'star':'lock')+
       '<div><strong>'+name+'</strong><p>'+description+'</p></div>'+(open?icon('check'):'')+'</div>').join('')+'</div>';
   }
+  if(tab===0) content=actions(button('stars','Sterrenjacht','star','',0))+content;
   return title('Collectie',tab===1?total(profile.stars):total(profile.stars+profile.tourStars,108))+nav+content;
 }
 
@@ -196,12 +198,17 @@ export function helpPanel(touch) {
     '<p class="tour-info">'+icon('bolt')+' <b>Speciale krachten.</b> Gebruik ze in de Brainrot Tour, Heldenstrijd, Training, Sprint, Eindeloos en eigen levels. Je laadt op in twaalf seconden. Vonken helpen daarbij. In Collectie → Helden zie je jouw stempels. Haal met dezelfde held drie Tourlevels voor een gouden kroon en alle twaalf voor diamant.</p>'+
     '<table class="controls"><thead><tr><th></th><th>'+(touch?'Aanraken':'Toetsen')+'</th><th>Controller</th></tr></thead><tbody>'+
     rows.map(row=>'<tr><th>'+row[0]+'</th><td>'+row[touch?2:1]+'</td><td>'+row[3]+'</td></tr>').join('')+
-    '</tbody></table>'+tagline('Vastgelopen? In het pauzemenu kun je een foutloos voorbeeld bekijken.');
+    '</tbody></table>'+tagline('Vastgelopen? Kijk in het pauzemenu een voorbeeld of oefen de sprong naar één parel. Je eigen ronde blijft bewaard.');
 }
 
 export function pausePanel(run,day) {
   const {level,rush}=run;
   const prefix=level.custom?level.number:rush?rush.title+' · '+(rush.cleared+1)+'/'+rush.length:(day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number;
+  const gems=run.map.items.filter(i=>i.kind==='gem');
+  const lessons=level.custom || rush ? '' :
+    '<div class="practice-gems"><b>Oefen een sprong</b>'+gems.map((g,i)=>
+      '<button data-action="lesson" data-value="'+i+'" aria-label="Oefen parel '+(i+1)+'">'+
+      icon(g.taken?'check':'gem')+(i+1)+'</button>').join('')+'</div>';
   return title('Pauze')+
     '<div class="pause-banner" '+banner(worlds[level.world])+'>'+label(prefix)+
     '<h3>'+(rush?worlds[level.world].boss:level.title)+'</h3></div>'+
@@ -210,8 +217,9 @@ export function pausePanel(run,day) {
     (level.custom?actions(button('retry',level.round?'Hele reeks':'Opnieuw','reset'),
       level.round?button('share-route','Deel link','share'):button('studio','Bewerk','map')):
       actions(button('retry',rush&&!rush.practice?'Hele serie':'Opnieuw','reset'),button('demo','Voorbeeld','play')))+
-    actions(button('settings','Instellingen','gear'),button('help','Uitleg','help'))+
-    (rush?actions(button('rush','Bazenstrijd','bolt'),home()):actions(home()));
+    lessons+actions(button('settings','Instellingen','gear'),button('help','Uitleg','help'))+
+    (rush?actions(button('rush','Bazenstrijd','bolt'),home()):
+      run.hunting?actions(button('stars','Sterrenjacht','star','',level.index),home()):actions(home()));
 }
 
 export function quizPanel(level,answers,rush) {
@@ -259,12 +267,24 @@ export function wonPanel(run,result,day,profile) {
   const last = isFinale(level);
   const next = day ? day.position===2 ? 'Eindscore' : 'Volgende ronde' : last ? 'Naar de finale' : 'Volgend level';
   const hints=[];
-  if(run.gems<3) hints.push('Pak alle drie de parels');
-  if(run.wrong || run.misses) hints.push('Speel zonder schade en kies meteen goed');
+  if(run.gems<3 && (day || !profile.records[level.index]?.gems)) hints.push('Pak alle drie de parels');
+  if((run.wrong || run.misses) && (day || !profile.records[level.index]?.clean)) hints.push('Speel zonder schade en kies meteen goed');
   const extra = (!result.saved ? 'Opslag niet beschikbaar. ' : '')+
     (result.styles?'Zeven nieuwe kleurstijlen vrijgespeeld! ':'')+
     (result.crown ? (result.crown==='diamond'?'Diamanten kroon':'Kroon')+' verdiend voor '+crew[run.hero].name+'!' : result.unlock ? 'Nieuwe outfit · '+result.unlock : result.badge ? 'Badge verdiend · '+result.badge :
-      result.high ? 'Nieuw puntenrecord!' : run.stars===3 ? 'Foutloos én alle parels!' : (hints[0]+' voor een extra ster.'));
+      result.high ? 'Nieuw puntenrecord!' : run.stars===3 ? 'Foutloos én alle parels!' : hints.length ? hints[0]+' voor een extra ster.' : 'Alle sterren binnen!');
+  if(run.hunting) {
+    const r=profile.records[level.index], target=nextStar(profile,level,true);
+    const gained=result.gained ? '+'+result.gained+(result.gained===1?' ster':' sterren') : 'Geen nieuwe ster';
+    return '<div class="reward">'+stars(countStars(r))+'</div>'+label('Sterrenjacht · '+level.number)+
+      '<h2 id="dialog-title">'+(target?gained:'Alle sterren binnen!')+'</h2>'+
+      '<blockquote>“'+level.quote+'”</blockquote>'+stats(run.time,run.score,run.gems)+
+      '<p class="earned">'+remaining(r)+' · '+(level.tour?profile.tourStars+'/36':profile.stars+'/72')+'</p>'+
+      tagline(extra)+
+      (target && target!==level ? actions(button('star-start','Verder met '+target.number,'play',focus,target.index)):'')+
+      actions(button('retry','Opnieuw','reset',target===level?focus:''),button('stars','Sterrenjacht','star','',level.index))+
+      actions(home(),copy());
+  }
   return '<div class="reward">'+stars(run.stars)+'</div>'+label((day?'Dagrun '+(day.position+1)+'/3 · ':'')+'Level '+level.number)+
     '<h2 id="dialog-title">'+(level.boss?'Baas verslagen!':'Quote gered!')+'</h2>'+
     '<blockquote>“'+level.quote+'”</blockquote>'+stats(run.time,run.score,run.gems)+
@@ -291,7 +311,7 @@ export function victoryPanel(profile,day,level) {
     tagline(day ? 'Drie quotes gered in '+preciseTime(time)+' · '+day.gems+'/9 parels.' :
       'Je hebt alle 24 quotes bezorgd. Je hebt '+profile.stars+' van de 72 sterren. De score telt je beste resultaten per level op.')+
     actions(button(day?'daily':'collection',day?'Nieuwe poging':'Mijn collectie',day?'reset':'book',focus))+
-    actions(home(),copy());
+    actions(home(),copy())+(day?'<a class="source" href="/games/">Naar alle games</a>':'');
 }
 
 export function arenaPanel(profile,touch) {
@@ -466,4 +486,49 @@ export function previewPanel(before,after) {
       '<tr><th>'+name+'</th><td>'+a[i]+'</td><td>'+b[i]+'</td></tr>').join('')+'</tbody></table>'+
     tagline('Je beste tijden, scores en vrijgespeelde stijlen blijven behouden. De snelste ronde bepaalt je spook. Je instellingen en eigen level blijven zoals ze zijn.')+
     actions(button('back','Annuleer','back','default'),button('merge','Voeg samen','check','primary'));
+}
+
+export function starPanel(profile,level) {
+  const part=chapter(level);
+  const target=nextStar(profile,level);
+  const name=level.tour?'Brainrot Tour':'Avontuur';
+  const lines=worldPages(level.world).map(world=>{
+    const w=worlds[world];
+    const cells=part.filter(l=>l.world===world).map(l=>{
+      const r=profile.records[l.index], open=profile.unlocked(l.index);
+      const status=open?remaining(r):'Vergrendeld';
+      const goals=[!!r,r?.gems,r?.clean];
+      const marks=['quote','gem','heart'].map((id,i)=>
+        '<i class="'+(goals[i]?'done':'')+'">'+icon(id)+'</i>').join('');
+      return '<button data-action="star-start" data-value="'+l.index+'" '+(open?'':'disabled')+
+        ' aria-label="'+l.number+' · '+l.title+' · '+status+'" title="'+l.title+' · '+status+'">'+
+        '<b>'+l.number+'</b><span>'+(open?marks:icon('lock'))+'</span></button>';
+    }).join('');
+    return '<div class="star-world" '+banner(w)+'><strong>'+w.name+'</strong>'+cells+'</div>';
+  }).join('');
+  return title('Sterrenjacht',level.tour?total(profile.tourStars,36):total(profile.stars))+
+    '<div class="tabs">'+['Avontuur','Brainrot Tour'].map((title,i)=>
+      '<button data-action="stars" data-value="'+(i?tour[0].index:0)+'" aria-pressed="'+(title===name)+'">'+title+'</button>').join('')+'</div>'+
+    '<div class="star-key">'+icon('quote')+' Quote '+icon('gem')+' 3 parels '+icon('heart')+' Foutloos</div>'+
+    '<div class="star-map">'+lines+'</div>'+
+    (target?actions(button('star-start',target.number+' · '+remaining(profile.records[target.index]),'play',focus,target.index)):
+      tagline('Elke ster in '+name+' is van jou!'))+
+    tagline('Grijs betekent dat die ster nog ontbreekt. Speel voor drie parels of haal het level zonder schade en kies direct het juiste antwoord. De sterren tellen over meerdere pogingen.')+
+    actions(button('levels','Levels','map'),home());
+}
+
+export function lessonPanel(run,paused,demo) {
+  const n=run.lesson.index;
+  const taken=run.lesson.target.taken;
+  const headline=paused?'Even pauze':demo?'Nu jij!':taken?'Parel gepakt!':'Nog een sprong?';
+  const note=paused?'De oefening staat stil.':demo?'Probeer dezelfde sprong vanaf hetzelfde platform.':
+    taken?'Gelukt in '+preciseTime(run.t-run.lesson.start)+'. Probeer het nu in je eigen ronde.':
+    run.misses?'Je raakte een gevaar of viel. Je kunt onbeperkt opnieuw beginnen.':'Je bent net voorbij de parel. Spring nog eens in de lucht.';
+  return label('Oefensprong · Parel '+(n+1)+' van 3')+
+    '<h2 id="dialog-title">'+headline+'</h2>'+tagline(note)+
+    (paused?actions(button('resume','Verder oefenen','play',focus)):'')+
+    actions(button('lesson',demo?'Zelf proberen':'Opnieuw','reset',paused?'':focus,n),button('lesson-demo','Kijk mee','play','',n))+
+    (taken && !demo && n<2 ? actions(button('lesson','Volgende parel','gem','',n+1)):'')+
+    actions(button('lesson-exit','Terug naar mijn ronde','back'))+
+    tagline('Je tijd, hartjes en sterren veranderen alleen in je eigen ronde.');
 }

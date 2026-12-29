@@ -239,6 +239,14 @@ export class View {
     for(const f of map.flags) if(visible(f.x)) flag(c,f,t);
     if(visible(map.finish)) mailbox(c,map.finish,284,t,this.run.parts===2 && !boss?.hp);
     for(const item of map.items) if(!item.taken && visible(item.x)) pickup(c,item,t,reduced);
+    const gem=this.run.lesson?.target;
+    if(gem && !gem.taken && visible(gem.x)) {
+      const y=gem.y-31+(reduced?0:Math.round(Math.sin(t*5)*3));
+      for(let i=0;i<4;i++) {
+        block(c,ink,gem.x-10+i*2,y+2*i,20-i*4,5);
+        block(c,'#ffe35b',gem.x-8+i*2,y+2*i,16-i*4,2);
+      }
+    }
     for(const obj of map.hazards) {
       if(obj.dead) continue;
       if(visible(obj.x)) hazard(c,obj,this.run.t);
