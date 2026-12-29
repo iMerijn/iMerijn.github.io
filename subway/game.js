@@ -118,12 +118,18 @@ function message(text, duration = 1.38) {
   el('cue').textContent = text
   noticeUntil = time + duration
 }
-let lastMeters = -1,
+let lastLane,
+  lastMeters = -1,
   lastCoins = -1,
   lastShield = false,
   lastStreak = -1,
   lastMagnet = -1
 function hud() {
+  if (lastLane !== run.lane) {
+    lastLane = run.lane
+    el('lane').dataset.index = run.lane + 1
+    el('lane').firstElementChild.textContent = ['Linkerbaan', 'Middelste baan', 'Rechterbaan'][run.lane + 1]
+  }
   const danger = !!run.pressure && !run.crash
   if (el('danger').hidden === danger) el('danger').hidden = !danger
   if (run.pressure) el('clock').style.transform = 'scaleX(' + run.pressure / chaseTime + ')'
@@ -359,18 +365,21 @@ window.addEventListener('keydown', (e) => {
     play(directions[e.code])
   }
 })
-for (const button of el('pad').children) {
+for (const button of el('pad').querySelectorAll('button')) {
   button.onpointerdown = (event) => {
+    if (event.button !== 0) return
     event.preventDefault()
     play(button.dataset.dir)
   }
   button.onclick = (event) => {
-    if (event.detail === 0) play(button.dataset.dir)
+    // Chrome kan ook na een echte tik een click met detail 0 sturen.
+    // Alleen een losse activering via het toetsenbord of hulpsoftware telt hier.
+    if (!event.pointerType && event.detail === 0) play(button.dataset.dir)
   }
 }
 let swipe
 canvas.onpointerdown = (e) => {
-  if (mode !== 'play' || !e.isPrimary) return
+  if (mode !== 'play' || !e.isPrimary || e.button !== 0) return
   canvas.setPointerCapture(e.pointerId)
   swipe = e
 }
@@ -458,7 +467,6 @@ function openRoute() {
   else if (hash === '#records') show('records')
   else if (challenge(hash)) preview(challenge(hash))
   else if (hash.startsWith('#race=')) message('Ongeldige racelink')
-
 }
 async function boot() {
   await Promise.all([el('brand').decode(), document.fonts.load('900 24px Outfit').catch(() => {})])

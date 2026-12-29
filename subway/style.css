@@ -826,8 +826,36 @@ dialog .primary {
   background: #ffbe05;
   color: var(--ink);
 }
-#pad button:nth-child(3) {
-  margin-left: auto;
+#lane {
+  position: relative;
+  display: flex;
+  gap: 4px;
+  margin: auto;
+  padding: 6px;
+  border-radius: 12px;
+  background: #0c362ccf;
+}
+#lane span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  clip-path: inset(50%);
+  overflow: hidden;
+}
+#lane i {
+  width: clamp(7px, 2vmin, 12px);
+  height: clamp(13px, 3.8vmin, 22px);
+  border-radius: 4px;
+  background: #ffffff66;
+}
+#lane[data-index="0"] i:first-of-type,
+#lane[data-index="1"] i:nth-of-type(2),
+#lane[data-index="2"] i:last-of-type {
+  background: #ffdf22;
+  box-shadow: 0 -3px white;
+}
+@media (max-width: 325px) {
+  #lane { padding: 5px 3px; gap: 2px; }
 }
 #bonuses.raised,
 body:has(#pad:not([hidden])) #target {
