@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { day, key, Scores, ids, sports, medal, readScore } from '../../sport/series.js'
+import { day, key, Scores, ids, sports, medal, readScore, matchLink, newSeries } from '../../sport/series.js'
 import { Trampoline } from '../../sport/trampoline.js'
 import { Penalties, flight } from '../../sport/voetbal.js'
 import { Hoops, origin, gravity } from '../../sport/basketbal.js'
@@ -218,4 +218,28 @@ test('Sportdag · speel alle vier de onderdelen uit voor goud op 400 verschillen
       assert.equal(game.results.length, sports[game.id].stages)
     }
   }
+})
+
+test('Sportdag · links bevatten alleen het spel, een geldige reeks en een haalbaar doel', () => {
+  const id = 'basketbal'
+  assert.deepEqual(matchLink('#basketbal/2026-12-29/1100'), { id, seed: date, target: 1100 })
+  assert.deepEqual(matchLink('#basketbal/r000000/0'), { id, seed: 'r000000', target: 0 })
+  assert.deepEqual(matchLink('#voetbal/2024-02-29/1850'), { id: 'voetbal', seed: '2024-02-29', target: 1850 })
+  assert.deepEqual(matchLink('#constructor/r000123/75'), {})
+  for (const path of ['2026-02-29/100', 'r000005/9000', '2026-01-01/10', 'r000001/%3C', 'r000000/0/x']) {
+    assert.deepEqual(matchLink('#basketbal/' + path), { id })
+  }
+  const link = newSeries(id, 'r123456')
+  assert.match(link, /^#basketbal\/r\d{6}$/)
+  assert.notEqual(matchLink(link).seed, 'r123456')
+})
+
+test('Een vrije reeks kan alleen het eigen record verbeteren', () => {
+  const data = new Map()
+  const scores = new Scores(() => ({ getItem: (k) => data.get(k), setItem: (k, v) => data.set(k, v) }))
+  scores.save('basketbal', 'r050601', 1400, date)
+  assert.deepEqual(scores.get('basketbal', date), { best: 1400, today: null })
+  scores.save('basketbal', date, 600, date)
+  scores.save('basketbal', 'r131691', 1100, date)
+  assert.deepEqual(scores.get('basketbal', date), { best: 1400, today: 600 })
 })

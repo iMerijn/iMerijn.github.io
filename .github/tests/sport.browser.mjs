@@ -283,3 +283,36 @@ for (const engine of engines) {
     },
   )
 }
+
+for (const engine of engines) {
+  test(
+    engine.name() + ' · een uitdaging op een andere dag en een vrije reeks laten de vierkamp intact',
+    async (t) => {
+      const p = await player(t, engine)
+      await p.goto(sport + '#trampoline')
+      await p.click('#start')
+      await flips(p)
+      await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: null }))
+      await p.getByText('Kopieer uitdaging', { exact: true }).click()
+      const invitation = await p.locator('#content textarea').inputValue()
+      const link = invitation.split('\n').at(-1)
+      assert.equal(link, sport + '#trampoline/' + date + '/2150')
+      await p.goto(site+'games/')
+      await p.clock.setFixedTime(new Date('2026-12-30T12:00:00Z'))
+      await p.goto(link)
+      await p.waitForSelector('#tip b')
+      assert.match(await p.innerText('#tip'), /2150 punten/)
+      await p.tap('#start')
+      await flips(p)
+      assert.equal(await p.innerText('#heading'), 'Gehaald!')
+      await p.getByText('Nieuwe reeks', { exact: true }).click()
+      await p.waitForSelector('body[data-mode=intro]')
+      assert.match(p.url(), /#trampoline\/r\d{6}$/)
+      await p.tap('#start')
+      await flips(p)
+      await p.click('#actions a[href="#sportdag"]')
+      await p.waitForSelector('#home:visible')
+      assert.equal(await p.locator('#library .played').count(), 0)
+    },
+  )
+}

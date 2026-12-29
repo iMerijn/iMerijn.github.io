@@ -66,6 +66,32 @@ export const ids = Object.keys(sports)
 export const medal = (id, score) => sports[id].goals.filter((goal) => score >= goal).length
 export const medalNames = ['Geen medaille', 'Brons', 'Zilver', 'Goud']
 
+// Een gedeelde link beschrijft alleen de reeks en een optioneel streefgetal.
+// Nooit een score uit een URL als eigen spelresultaat opslaan.
+export function matchLink(hash) {
+  const [name, seed, score, ...extra] = hash.slice(1).split('/')
+  if (!ids.includes(name)) return {}
+  const basic = { id: name }
+  if (!seed || extra.length) return basic
+  const serial = /^r\d{6}$/.test(seed)
+  if (!serial) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(seed)) return basic
+    const date = new Date(seed + 'T12:00:00Z')
+    if (!Number.isFinite(date.getTime()) || date.toISOString().slice(0, 10) !== seed) return basic
+  }
+  if (score === undefined) return { id: name, seed }
+  const target = Number(score)
+  const max = { trampoline: 2550, voetbal: 1850, basketbal: 1850, zwembad: 1400 }
+  if (!/^\d{1,4}$/.test(score) || target > max[name] || target % 25) return basic
+  return { id: name, seed, target }
+}
+
+export function newSeries(id, previous) {
+  let seed = 'r' + String(Math.floor(Math.random() * 1e6)).padStart(6, '0')
+  if (seed === previous) seed = 'r' + String((Number(seed.slice(1)) + 1) % 1e6).padStart(6, '0')
+  return '#' + id + '/' + seed
+}
+
 export function random(label) {
   let n = 0x811c9dc5
   for (const char of label) n = Math.imul(n ^ char.charCodeAt(0), 0x01000193)

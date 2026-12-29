@@ -321,3 +321,12 @@ textarea { width:100%; min-height:115px; padding:9px; font:inherit; margin-top:1
   *,*::before,*::after { animation:none !important; transition:none !important }
   #library a:hover { transform:none }
 }
+
+#actions .replay { padding:0; display:grid; grid-template-columns:0.86fr 1.14fr; gap:10px }
+#actions .replay .action {
+  width:100%; min-height:50px; border-radius:16px; padding-inline:4px;
+  font-size:clamp(17px,4.2vw,21px); white-space:nowrap;
+}
+@media (max-width:380px) {
+  #actions > * { font-size:19px }
+}

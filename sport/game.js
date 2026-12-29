@@ -1,5 +1,5 @@
 import { OfflineGame } from '../game/offline.js'
-import { day, ids, sports, Scores, medal, medalNames } from './series.js'
+import { day, ids, sports, Scores, medal, medalNames, matchLink, newSeries } from './series.js'
 import { Trampoline } from './trampoline.js'
 import { Penalties } from './voetbal.js'
 import { Hoops } from './basketbal.js'
@@ -18,7 +18,7 @@ const sfx = new Effects()
 const stage = new Stage()
 const input = controls(stage, active, refresh)
 const offline = new OfflineGame(syncDownload, 'exit-sportdag.offline.')
-let id, game, mode, player, first, date
+let id, game, mode, player, first, date, challenge
 let frame,
   previous,
   remaining = 0
@@ -69,7 +69,14 @@ function display(next) {
   if (home) homeScores()
   else if (intro) {
     byId('title').textContent = sports[id].title
-    byId('tip').textContent = sports[id].tip
+    const tip = byId('tip')
+    tip.textContent = sports[id].tip
+    if (challenge.seed) {
+      const badge = document.createElement('b')
+      badge.textContent =
+        challenge.target == null ? 'Vrije reeks' : 'Uitdaging · haal ' + challenge.target + ' punten'
+      tip.prepend(badge, document.createElement('br'))
+    }
   } else {
     byId('player').hidden = player === 0
     byId('player').textContent = 'Speler ' + player
@@ -82,11 +89,12 @@ function display(next) {
 function route() {
   input.stop()
   if (panel.open) panel.close()
-  id = ids.find((name) => name === location.hash.slice(1))
+  challenge = matchLink(location.hash)
+  id = challenge.id
   status.textContent = ''
   document.title = id ? sports[id].title + ' · EXIT Sportdag' : 'EXIT Sportdag · DNSSEC Arcade'
   player = 0
-  game = id ? new models[id](day()) : null
+  game = id ? new models[id](challenge.seed ?? day()) : null
   remaining = 0
   window.scrollTo(0, 0)
   display(id ? 'intro' : 'home')
@@ -94,7 +102,7 @@ function route() {
 
 function start(who = 0) {
   input.stop()
-  if (who !== 2) date = day()
+  if (who !== 2) date = challenge.seed ?? day()
   if (panel.open) panel.close()
   player = who
   remaining = 0
@@ -109,7 +117,8 @@ function refresh() {
   const g = game
   byId('feedback').hidden = g.phase !== 'feedback'
   byId('turnCount').textContent = sports[id].unit + ' ' + g.number + ' / ' + sports[id].stages
-  byId('score').querySelector('b').textContent = g.score
+  byId('score').querySelector('b').textContent =
+    !player && challenge.target != null ? g.score + ' / ' + challenge.target : g.score
   let text
   if (id === 'trampoline') {
     text =
@@ -270,6 +279,9 @@ function help() {
     }
     byId('content').append(list)
     text(info.keys)
+    if (challenge.seed && challenge.seed !== day())
+      text('Deze reeks telt alleen voor je eigen record. Speel de dagreeks voor de vierkamp.')
+    else text('Na afloop kun je de reeks met je score delen of een nieuwe reeks kiezen.')
     text('Brons ' + info.goals[0] + '  ·  Zilver ' + info.goals[1] + '  ·  Goud ' + info.goals[2])
   } else {
     text(
@@ -281,7 +293,11 @@ function help() {
     'Speel een duel om de beurt op één scherm. Beide spelers krijgen dezelfde reeks. Alleen soloscores worden bewaard.',
   )
   text('P of Esc pauzeert. Met M schakel je het geluid in of uit.')
-  action(active() ? 'Verder spelen' : 'Terug', closePanel, true)
+  action(mode === 'playing' ? 'Verder spelen' : 'Terug', closePanel, true)
+  if (id && mode === 'intro') {
+    action('Nieuwe vrije reeks', newSeries(id, challenge.seed))
+    if (challenge.seed) action('Naar de dagreeks', '#' + id)
+  }
   byId('download').hidden = false
   syncDownload()
   showPanel()
@@ -299,8 +315,8 @@ function pause() {
   showPanel()
 }
 
-function copyButton(summary) {
-  const copy = action('Kopieer score', async () => {
+function copyButton(summary, label = 'Kopieer score') {
+  const copy = action(label, async () => {
     try {
       await navigator.clipboard.writeText(summary)
       copy.textContent = 'Gekopieerd!'
@@ -365,22 +381,30 @@ function endRound() {
       ['Speler 2', result + ' pt'],
     ])
     action('Nog een duel', () => start(1), true)
+    action('Nieuwe reeks', newSeries(id, date))
     copyButton(
-      ['EXIT Sportdag · ' + name, first + ' – ' + result + ' punten', location.origin + '/sport/#' + id].join('\n'),
+      [
+        'EXIT Sportdag · ' + name,
+        first + ' – ' + result + ' punten',
+        location.origin + '/sport/#' + id + '/' + date + '/' + Math.max(first, result),
+      ].join('\n'),
     )
   } else {
     const record = scores.save(id, date, result)
     const now = day()
     const summary = scores.summary(now)
     const level = medal(id, result)
-    openPanel(level ? medalNames[level] + '!' : 'Ronde klaar')
+    const target = challenge.target
+    const achieved = result >= target
+    openPanel(target != null ? (achieved ? 'Gehaald!' : 'Bijna!') : level ? medalNames[level] + '!' : 'Ronde klaar')
     text(result + ' punten', 'total')
     const best = scores.get(id, now).best
     text(name + ' · ' + (record ? 'Nieuw record!' : 'Record ' + best + ' pt'))
-    if (level < 3)
+    if (target != null) text('Doel ' + target + ' punten · ' + medalNames[level])
+    else if (level < 3)
       text('Nog ' + (sports[id].goals[level] - result) + ' punten voor ' + medalNames[level + 1].toLowerCase() + '.')
     text('Vierkamp vandaag · ' + summary.count + '/4 gespeeld · ' + summary.medals + '/12 sterren')
-    if (date !== now) text('Deze ronde begon gisteren en telt alleen voor je persoonlijke record.')
+    if (date !== now) text('Deze reeks telt alleen voor je persoonlijke record.')
     if (summary.next) action('Speel ' + sports[summary.next].title, '#' + summary.next, true)
     else
       action(
@@ -390,13 +414,19 @@ function endRound() {
         },
         true,
       )
-    action('Nog een keer', () => start())
+    const retry = action('Opnieuw', () => start())
+    const fresh = action('Nieuwe reeks', newSeries(id, date))
+    const row = document.createElement('div')
+    row.className = 'replay'
+    byId('actions').append(row)
+    row.append(retry, fresh)
     copyButton(
       [
-        'EXIT Sportdag · ' + name + ' · ' + date,
-        result + ' punten · ' + medalNames[level],
-        location.origin + '/sport/#' + id,
+        'EXIT Sportdag · ' + name,
+        'Haal jij ook ' + result + ' punten in deze reeks?',
+        location.origin + '/sport/#' + id + '/' + date + '/' + result,
       ].join('\n'),
+      'Kopieer uitdaging',
     )
   }
   action('Alle spellen', '#sportdag')
