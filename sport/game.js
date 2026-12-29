@@ -191,8 +191,10 @@ function refresh() {
   if (id === 'trampoline') {
     const direction = g.target === 1 ? 'rechtsom' : 'linksom'
     const target = g.request + '× ' + direction
-    if (g.reverse) text = target + ' · Wissel bij geel voor ' + g.reverse + '× terug'
-    else if (g.level) text = (g.anchor ? 'Wissel! ' : 'Precies ') + target + ' · Laat los bij groen'
+    if (g.suspended) text = 'Houd ' + (g.suspended > 0 ? 'rechts' : 'links') + ' vast om door te gaan'
+    else if (g.reverse) text = target + ' · Wissel bij geel voor ' + g.reverse + '× terug'
+    else if (g.level)
+      text = (g.waiting ? 'Wissel! ' : g.anchor ? 'Nu ' : 'Precies ') + target + ' · Laat los bij groen'
     else text = 'Bonus voor ' + target + ' · Laat los bij groen'
   } else if (id === 'voetbal') {
     if (g.level === 1) text = 'Raak de ster · Ontwijk de keeper'
@@ -206,7 +208,8 @@ function refresh() {
     text = goal + ' · ' + (g.wind ? 'Wind naar ' + (g.wind > 0 ? 'rechts' : 'links') : 'Windstil')
   } else {
     const moves = g.history.length
-    if (g.overBudget) text = 'Te veel zetten · Kies Terug of herstel'
+    if (g.blocked !== null) text = 'Deze buis zit vast · Kies een andere'
+    else if (g.overBudget) text = 'Te veel zetten · Kies Terug of herstel'
     else if (g.hint)
       text =
         'Tip · ' +
@@ -229,6 +232,25 @@ function refresh() {
           : g.helped
             ? ' · Tip gebruikt'
             : '')
+  }
+  if (g.phase === 'feedback' && g.id !== 'zwembad') {
+    if (g.practice) text = 'Oefenpoging · Je uitslag blijft staan'
+    else if (g.level)
+      text = starCount(g.score) + ' uit ' + g.number + (g.number === 1 ? ' poging' : ' pogingen')
+    else if (g.chain > 1) text = g.chain + ' op rij · +' + Math.min(g.chain - 1, 4) * 25 + ' reeksbonus'
+    else if (!g.chain)
+      text =
+        g.number === g.stages
+          ? 'Ronde klaar'
+          : 'Volgende ' +
+            (g.id === 'trampoline' ? 'sprong' : g.id === 'voetbal' ? 'penalty' : 'worp') +
+            ' · ' +
+            (g.number + 1) +
+            ' van ' +
+            g.stages
+    else if (g.number === g.stages) text = 'Ronde klaar'
+    else
+      text = id === 'trampoline' ? 'Gelukt! Je volgende sprong is hoger' : 'Volgende treffer · +25 reeksbonus'
   }
   byId('advice').textContent = text
   stage.canvas.setAttribute('aria-label', sports[id].title + '. ' + text + '. ' + sports[id].keys)
@@ -265,6 +287,10 @@ function notify(name, data) {
     status.textContent = byId('turnCount').textContent + '. ' + byId('advice').textContent
   } else {
     sfx.play(name)
+    if (name === 'resume') {
+      refresh()
+      animate()
+    }
     if (name === 'switch') {
       refresh()
       status.textContent = byId('advice').textContent
@@ -282,6 +308,7 @@ function notify(name, data) {
 // De simulatie loopt in vaste stappen. Gemiste tijd tijdens pauze telt niet mee.
 function animate() {
   cancelAnimationFrame(frame)
+  if (game?.suspended) return
   previous = performance.now()
   if (!document.hidden && !panel.open && (mode === 'playing' || (mode === 'intro' && !stage.reduced)))
     frame = requestAnimationFrame(loop)
@@ -309,6 +336,7 @@ function loop(now) {
 }
 
 function openPanel(heading) {
+  active()?.suspend?.()
   input.stop()
   cancelAnimationFrame(frame)
   byId('heading').textContent = heading
@@ -334,7 +362,14 @@ function showPanel() {
 }
 function closePanel() {
   panel.close()
-  if (mode === 'playing') input.focus()
+  if (mode === 'playing') {
+    if (game.suspended) {
+      refresh()
+      status.textContent = byId('advice').textContent
+      stage.draw()
+    }
+    input.focus()
+  }
   animate()
 }
 function text(value, cls = '') {
@@ -574,26 +609,35 @@ function cupResult() {
   const best = scores.stars(id, level)
   const total = scores.cupTotal()
   const perfect = score === 3
-  openPanel(
-    total === 36 && newStars
-      ? 'Beker gewonnen!'
-      : perfect
-        ? 'Foutloos!'
-        : score
-          ? starCount(score) + '!'
-          : 'Bijna!',
-  )
+  const won = total === 36 && newStars > 0
+  openPanel(won ? 'Beker gewonnen!' : perfect ? 'Foutloos!' : score ? starCount(score) + '!' : 'Bijna!')
   const row = stars(score)
   row.classList.add('resultStars')
+  if (won) {
+    const trophy = document.querySelector('#cupLink svg').cloneNode(true)
+    trophy.classList.add('award')
+    byId('content').append(trophy)
+  }
   byId('content').append(row)
   text(sports[id].title + ' · ' + events[id][level - 1][0], 'levelName')
   text('Beste score ' + best + '/3 · EXIT Beker ' + total + '/36')
   if (!perfect) text(events[id][level - 1][2])
-  const next = level < 3 ? cupLink(id, level + 1) : '#beker'
-  const label = level < 3 ? 'Naar level ' + (level + 1) : 'Bekijk de beker'
+  const next = level < 3 && !won ? cupLink(id, level + 1) : '#beker'
+  const label = next === '#beker' ? 'Bekijk de beker' : 'Naar level ' + (level + 1)
   if (perfect) action(label, next, true)
   action('Opnieuw', () => start(), !perfect)
   if (!perfect) action(label, next)
+  if (won) {
+    copyButton(
+      [
+        'EXIT Beker · 36/36 sterren',
+        'Ik heb alle twaalf levels foutloos gespeeld. Lukt het jou ook?',
+        location.origin + '/sport/#beker',
+      ].join('\n'),
+      'Kopieer bekeruitslag',
+    )
+    return
+  }
   copyButton(
     [
       'EXIT Beker · ' + sports[id].title + ' · ' + events[id][level - 1][0],
@@ -714,7 +758,7 @@ function resultPanel() {
   }
   const train = player ? null : action('Oefenen', chooseAttempt)
   const leave = game.level
-    ? game.level < 3 || player
+    ? !byId('actions').querySelector('a[href$="#beker"]')
       ? action('Alle bekerlevels', '#beker')
       : null
     : action('Alle spellen', '#sportdag')

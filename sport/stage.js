@@ -49,6 +49,12 @@ export class Stage {
           width: size + 'px',
           height: size + 'px',
         })
+        const label = this.view.feedback
+        const feedback = byId('feedback')
+        feedback.classList.toggle('stack', label.side)
+        feedback.style.setProperty('--pool-x', label.x + 'px')
+        feedback.style.setProperty('--pool-y', label.y + 'px')
+        feedback.style.setProperty('--pool-size', label.size + 'px')
       }
     } else this.view = null
     this.base = layer(w, h, ratio, (c) => {

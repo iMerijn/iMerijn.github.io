@@ -40,7 +40,7 @@ function duck(c, x, y, size, angle) {
   c.restore()
 }
 
-function tub(c, fill, t) {
+function tub(c, fill, t, inlet) {
   oval(c, 0, 123, 238, 55, '#542c3d53')
   const d = 'M-221 -3 L-216 115 C-212 190 212 190 216 115 L221 -3Z'
   path(c, d, gradient(c, 5, 175, '#a56b51', '#b47a56', '#83503f'), ink, 5)
@@ -80,7 +80,22 @@ function tub(c, fill, t) {
   duck(c, -65, water - 5 + Math.sin(t * 3) * 4, 1.32, Math.sin(t * 3.1) * 0.07)
   oval(c, 88, water + 20, 51, 13, null, '#fe6941', 17)
   for (const x of [47, 127]) line(c, [x, water + 12, x + 3, water + 26], white, 11)
-  spark(c, -155, water - 11, 13)
+  if (inlet) {
+    // De tuinslang komt op een liggend scherm van de andere kant.
+    local(c, 0, 0, inlet, 1)
+    const stream = 'M-224 -32 Q-153 -58 -152 ' + (water + 3)
+    path(c, stream, null, '#057aba', 20)
+    path(c, stream, null, '#4aeaff', 13)
+    path(c, stream, null, white, 4)
+    oval(c, -152, water + 4, 20 + 4 * Math.sin(t * 14), 5, '#abffff', white, 2)
+    for (let i = 0; i < 6; i++) {
+      const progress = (t * 2.8 + i / 6) % 1
+      const x = -152 + (i % 2 ? 1 : -1) * (9 + 25 * progress)
+      const y = water - (18 + (i % 3) * 5) * 4 * progress * (1 - progress)
+      dot(c, x, y, 4 - 2 * progress, '#42d8fb', white, 1.5)
+    }
+    c.restore()
+  } else spark(c, -155, water - 11, 13)
   box(c, -51, 72, 102, 79, 10, '#203044', ink, 4)
   brand(c, 0, 111, 93)
 }
@@ -214,6 +229,12 @@ export function poolView(area, g) {
   const filled = flow({ ...g.board, tiles: example }).wet
   return {
     grid: { left, top: y, size, cell },
+    feedback: {
+      x: px,
+      y: top + (side ? room * 0.045 : 0),
+      side,
+      size: Math.min(w * (side ? 0.064 : 0.077), room * 0.097, 84),
+    },
     base(c) {
       deck(c, area, gy)
       box(c, left - size * 0.037, y - size * 0.024, size * 1.074, size * 1.074, size * 0.061, '#14283d6b')
@@ -247,9 +268,10 @@ export function poolView(area, g) {
     paint(c, g, t, reduced) {
       const water = demo ? filled : g.wet
       const tiles = demo ? example : g.board.tiles
-      hose(c, hosePath, size * 0.073, g.connected)
+      const flowing = !demo && g.connected && (reduced || g.time >= g.wetAt[exit])
+      hose(c, hosePath, size * 0.073, flowing)
       local(c, px, py, poolSize / 470)
-      tub(c, demo ? 0.72 : g.fill, t)
+      tub(c, demo ? 0.72 : g.fill, t, flowing ? (side ? 1 : -1) : 0)
       c.restore()
       for (let i = 0; i < tiles.length; i++) {
         const order = water.indexOf(i)

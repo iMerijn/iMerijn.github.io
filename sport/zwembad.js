@@ -172,6 +172,7 @@ export class Pool extends Round {
     this.cursor = this.board.start
     this.history = []
     this.hint = null
+    this.blocked = null
     this.rotations = new Map()
     this.wet = []
     this.wetAt = []
@@ -213,6 +214,7 @@ export class Pool extends Round {
   turn(index, dir = this.dir) {
     if (this.phase !== 'ready' || !Number.isInteger(index) || !this.board.tiles[index]) return
     if (this.board.locked?.includes(index)) {
+      this.cursor = this.blocked = index
       this.notify('locked')
       return
     }
@@ -222,6 +224,7 @@ export class Pool extends Round {
   apply(index, dir) {
     this.previous = null
     this.hint = null
+    this.blocked = null
     this.cursor = index
     const other = pivot(this.board.tiles, this.board.pairs, index, dir)
     this.rotations.set(index, { dir, time: this.time })
@@ -231,6 +234,7 @@ export class Pool extends Round {
   }
   undo() {
     if (this.phase !== 'ready') return
+    this.blocked = null
     if (this.previous) {
       this.board.tiles = this.previous.tiles
       this.cursor = this.previous.cursor
@@ -245,6 +249,7 @@ export class Pool extends Round {
   }
   guide() {
     if (this.phase !== 'ready') return
+    this.blocked = null
     const { route, solution, tiles } = this.board
     const index = route.find((i) => solution[i] !== tiles[i])
     if (index === undefined) return

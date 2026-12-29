@@ -148,8 +148,9 @@ export function jumpView(area) {
   const ground = bottom - size * 0.17
   const horizon = ground - size * 0.135
   const body = Math.min(w * 0.42, room * (demo ? 0.422 : 0.3))
-  const strip = Math.min(1, room / 350, w / 365)
-  const travel = ground - top - body * 1.22 - (demo ? 0 : 11 * strip)
+  const strip = Math.min(1, room / 269, w / 365)
+  // Ook op het hoogste punt moet de buitenste ring onder de balk blijven.
+  const travel = ground - top - body * 1.22 - (demo ? 0 : 44 * strip)
   return {
     base(c) {
       garden(c, area, horizon, 'trampoline')

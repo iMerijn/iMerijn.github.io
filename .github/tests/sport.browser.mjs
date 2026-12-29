@@ -245,7 +245,7 @@ for (const engine of engines) {
 
 for (const engine of engines) {
   test(
-    engine.name() + ' · download één sportdag, herstel een bestand en speel vier spellen zonder server',
+    engine.name() + ' · herstel de offlinekopie en speel alle vier de spellen en de beker zonder server',
     async (t) => {
       const { url, stop } = await serveGames(t)
       const b = await engine.launch()
@@ -281,6 +281,17 @@ for (const engine of engines) {
         assert.equal(await p.innerText('#heading'), 'Pauze')
         await p.goto('about:blank')
       }
+      const cup = await p.goto(url + 'sport/#beker')
+      assert.ok(cup.fromServiceWorker())
+      await p.click('#events [href="#zwembad/beker/3"]')
+      assert.equal(await p.locator('#events a').count(), 12)
+      await p.click('#start')
+      assert.equal(await p.locator('#grid button').count(), 25)
+      assert.equal(await p.getByRole('button', { name: /tandwiel B/ }).count(), 2)
+      await p.click('#hint')
+      await p.click('#grid button[tabindex="0"]')
+      assert.match(await p.innerText('#advice'), /^Zetten 1 /)
+      await p.goto('about:blank')
       await p.goto(url + 'sport/')
       await p.click('#help')
       await p.getByText('Offlinekopie verwijderen', { exact: true }).click()
@@ -449,14 +460,17 @@ async function cupBasket(p, level, index) {
 
 async function cupWater(p, level, index) {
   if (level === 3 && index === 0) {
-    await p
-      .getByRole('button', { name: /zit vast/ })
-      .first()
-      .tap()
-    assert.match(await p.innerText('#advice'), /^Zetten 0/)
+    const lock = p.getByRole('button', { name: /zit vast/ }).first()
+    assert.ok(await lock.isDisabled())
+    const { x, y, width, height } = await lock.boundingBox()
+    await p.touchscreen.tap(x + width / 2, y + height / 2)
+    assert.match(await p.innerText('#advice'), /zit vast/)
+    assert.ok(await p.isDisabled('#undoMove'))
     const gears = p.getByRole('button', { name: /tandwiel A/ })
     const before = await gears.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')))
     await gears.first().tap()
+    assert.match(await p.innerText('#advice'), /^Zetten 1 /)
+    assert.equal(await p.locator('#grid .blocked').count(), 0)
     const after = await gears.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')))
     assert.ok(after.every((label, i) => before[i] !== label))
     await p.tap('#resetBoard')
@@ -504,6 +518,14 @@ for (const engine of engines) {
             await p.innerText('#heading'),
             id === 'zwembad' && level === 3 ? 'Beker gewonnen!' : 'Foutloos!',
           )
+          if (id === 'zwembad' && level === 3) {
+            assert.ok(await p.isVisible('#content .award'))
+            await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: null }))
+            await p.getByText('Kopieer bekeruitslag', { exact: true }).click()
+            const invitation = await p.inputValue('#content textarea')
+            assert.match(invitation, /36\/36 sterren/)
+            assert.equal(invitation.split('\n').at(-1), sport + '#beker')
+          }
           if (level === 2) {
             await p.getByRole('button', { name: 'Oefenen', exact: true }).click()
             await p.locator('.exercises button').nth(1).tap()
@@ -585,4 +607,37 @@ for (const engine of engines) {
     await p.waitForSelector('#cupMenu:visible')
     assert.equal(await p.innerText('#cupTotal'), '0 / 36')
   })
+}
+
+for (const engine of engines) {
+  test(
+    engine.name() + ' · midden in een salto hervatten wacht op invoer en kost geen vliegtijd',
+    async (t) => {
+      const p = await player(t, engine)
+      await p.goto(sport + '#trampoline')
+      await p.tap('#start')
+      const key =
+        (await p.getAttribute('[data-spin].green', 'data-spin')) === '1' ? 'ArrowRight' : 'ArrowLeft'
+      await p.keyboard.down(key)
+      await run(p, 970)
+      await p.keyboard.press('p')
+      await p.keyboard.up(key)
+      await p.click('#actions .green')
+      await run(p, 10000)
+      assert.match(await p.innerText('#advice'), /om door te gaan/)
+      assert.equal(await p.innerText('#turnCount'), 'Sprong 1 / 6')
+      await p.keyboard.down(key)
+      await run(p, 555)
+      await p.keyboard.up(key)
+      await run(p, 800)
+      assert.equal(await p.innerText('#score b'), '300')
+      await run(p, 1000)
+      await p.locator('[data-spin].green').evaluate((button) => button.click())
+      await run(p, 1525)
+      await p.locator('[data-spin].green').evaluate((button) => button.click())
+      await run(p, 800)
+      assert.equal(await p.innerText('#score b'), '625')
+      assert.match(await p.innerText('#advice'), /2 op rij/)
+    },
+  )
 }

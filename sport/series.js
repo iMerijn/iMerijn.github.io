@@ -56,10 +56,10 @@ export const sports = {
     tip: 'Draai de buizen en leid het water naar het zwembad.',
     rules: [
       'Tik om een buis een kwartslag te draaien. Maak één waterdichte route van de kraan links naar de afvoer rechts. Losse buizen mogen blijven liggen.',
-      'Met de draaiknop wissel je van richting. Met Terug maak je een zet ongedaan. Tip laat de eerste buis zien die afwijkt van de sterrenroute.',
+      'Wissel de draairichting met de pijl. Tip laat zien welke buis je kunt draaien. Met Terug herstel je de vorige zet, ook als je de hele puzzel opnieuw begon.',
       'Verdien 150 punten per gevuld bad en 50 per ster op je route. Binnen het aantal zetten krijg je 50 extra. Een tip kost die bonus.',
     ],
-    keys: 'Kies een buis met de pijltjes. Spatie draait de buis, Shift draait de andere kant op. Z maakt een zet ongedaan.',
+    keys: 'Kies een buis met de pijltjes. Spatie draait de buis, Shift + spatie draait terug. Z maakt een zet ongedaan.',
   },
 }
 export const ids = Object.keys(sports)

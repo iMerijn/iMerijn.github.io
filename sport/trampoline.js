@@ -29,6 +29,7 @@ export class Trampoline extends Round {
     this.request = routine?.[0] ?? (this.index >= 2 && this.index % 2 === 0 ? 2 : 1)
     this.reverse = routine?.[1] ?? 0
     this.waiting = this.cued = false
+    this.suspended = 0
     this.anchor = 0
     this.duration = this.level ? [0, 2.26, 2.63, 3.13][this.level] : Math.min(2.49, 1.86 + 0.23 * this.chain)
     this.speed = this.angle = this.hold = this.air = 0
@@ -41,8 +42,17 @@ export class Trampoline extends Round {
     }
     if (this.phase !== 'flying') return
     if (this.waiting && direction !== this.target) return
+    if (this.suspended && !direction) return
+    const wake = this.suspended || this.waiting
+    this.suspended = 0
     this.waiting = false
     this.hold = Math.sign(direction)
+    if (wake) this.notify('resume')
+  }
+  suspend() {
+    if (this.phase !== 'flying' || this.suspended) return
+    this.suspended = this.hold || (this.waiting ? this.target : 0)
+    this.hold = 0
   }
   // Hoek in omwentelingen. De wijzer voorspelt waar de robot uitkomt
   // als de speler nú loslaat, inclusief de korte uitloop bij het strekken.
@@ -66,6 +76,7 @@ export class Trampoline extends Round {
     )
   }
   move(dt) {
+    if (this.suspended) return
     if (this.phase === 'feedback') {
       this.landing += dt
       this.angle += (Math.round(this.angle) - this.angle) * Math.min(1, dt * 12)

@@ -21,16 +21,19 @@ export function controls(stage, active, refresh) {
     const game = active()
     if (!game) return
     if (game.id === 'trampoline') {
-      for (const b of document.querySelectorAll('[data-spin]'))
+      for (const b of document.querySelectorAll('[data-spin]')) {
         b.classList.toggle('green', Number(b.dataset.spin) === game.target)
+        b.classList.toggle('pressed', Number(b.dataset.spin) === game.hold)
+      }
     }
     if (game.id === 'voetbal') {
       for (const b of document.querySelectorAll('[data-curl]'))
         b.setAttribute('aria-pressed', String(Number(b.dataset.curl) === game.curl))
     }
     if (game.id === 'zwembad') {
-      byId('undoMove').disabled = !game.history.length && !game.previous
-      byId('resetBoard').disabled = !game.history.length
+      byId('undoMove').disabled = game.phase !== 'ready' || (!game.history.length && !game.previous)
+      byId('resetBoard').disabled = game.phase !== 'ready' || !game.history.length
+      byId('direction').disabled = game.phase !== 'ready'
       byId('hint').disabled = game.overBudget || game.phase !== 'ready'
       byId('fill').hidden = !game.connected || game.phase !== 'ready'
       const direction = game.dir === 1 ? 'Rechts' : 'Links'
@@ -86,6 +89,8 @@ export function controls(stage, active, refresh) {
         .join(', ')
       const btn = grid.children[i]
       btn.tabIndex = game.cursor === i ? 0 : -1
+      btn.classList.toggle('blocked', game.blocked === i)
+      btn.setAttribute('aria-disabled', String(!!game.board.locked?.includes(i)))
       btn.setAttribute('aria-label', where + ', ' + open + ', ' + extra)
     })
   }
@@ -107,7 +112,10 @@ export function controls(stage, active, refresh) {
         y = Math.floor(i / n) - dy
       if (x >= 0 && y >= 0 && x < n && y < n) {
         game.cursor = y * n + x
-        updateGrid(game)
+        if (game.blocked !== null) {
+          game.blocked = null
+          refresh()
+        } else updateGrid(game)
         focus()
       }
     }
@@ -193,6 +201,17 @@ export function controls(stage, active, refresh) {
       if (name === 'pointerup') move(e, true)
       stop()
     })
+  }
+  // Hulptechnologie kan een knop activeren zonder een pointer of een
+  // toets vast te houden. Een tweede activering laat de knop weer los.
+  for (const b of document.querySelectorAll('[data-spin]')) {
+    b.onclick = (e) => {
+      const game = active()
+      if (e.detail !== 0 || drag || held || game?.id !== 'trampoline') return
+      const dir = Number(b.dataset.spin)
+      game.spin(game.hold === dir ? 0 : dir)
+      buttons()
+    }
   }
   for (const b of document.querySelectorAll('[data-curl]')) {
     b.onclick = () => {
