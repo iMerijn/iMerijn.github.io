@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102547">
-  <meta name="description" content="Speel Salto Show, Doelstrijd, Basket Blitz en Waterwissel. Haal vier keer goud op de EXIT Sportdag of speel met z’n tweeën op één scherm.">
+  <meta name="description" content="Speel Salto Show, Doelstrijd, Basket Blitz en Waterwissel. Haal goud in de dagelijkse vierkamp of verover alle 36 sterren in de EXIT Beker. Alleen of samen op één scherm.">
   <title>EXIT Sportdag · DNSSEC Arcade</title>
   <link rel="icon" href="/subway/exit-toys.svg">
   <link rel="preload" href="/subway/vendor/lilita.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,6 +14,7 @@
     {"imports":{
       "../game/offline.js":"../game/offline.js?v=dev",
       "./series.js":"./series.js?v=dev",
+      "./beker.js":"./beker.js?v=dev",
       "./trampoline.js":"./trampoline.js?v=dev",
       "./voetbal.js":"./voetbal.js?v=dev",
       "./basketbal.js":"./basketbal.js?v=dev",
@@ -42,6 +43,19 @@
     <symbol id="mute" viewBox="0 0 24 24"><path d="M2 9h4l6-5v16l-6-5H2zM16 10l6 6m0-6-6 6"/></symbol>
     <symbol id="expand" viewBox="0 0 24 24"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m6 0h5v-5"/></symbol>
     <symbol id="cup" viewBox="0 0 24 24"><path d="M6 5H2q0 7 6 7m10-7h4q0 7-6 7m-4 3v5m-4 1h8M6 3h12q0 12-6 12T6 3Z"/></symbol>
+    <symbol id="trophy" viewBox="0 0 100 100" stroke="#102547" stroke-width="4">
+      <path d="M26 21H8q1 30 26 32m40-32h18Q91 51 66 53" stroke-width="12"/>
+      <path d="M26 21H8q1 30 26 32m40-32h18Q91 51 66 53" stroke="#ffca26" stroke-width="5"/>
+      <path d="M44 56h12v10l10 12H34l10-12z" fill="#ffb412"/>
+      <path d="M22 13h56q-1 48-28 48T22 13Z" fill="#ffbb19"/>
+      <path d="M24 13h40q0 32-21 41Q27 48 24 13Z" fill="#ffe452" stroke="none"/>
+      <path d="M31 19q0 12 4 17" stroke="white" stroke-width="5"/>
+      <rect x="17" y="6" width="66" height="10" rx="4" fill="#fff496"/>
+      <path d="m50 22 5 10 11 2-8 8 2 11-10-6-10 6 2-11-8-8 11-2z" fill="#fffbed" stroke="#c6780b" stroke-width="2.5"/>
+      <path d="M30 74h40l4 16H26Z" fill="#305080"/>
+      <path d="M44 82h12" stroke="#cbfc34" stroke-width="6"/>
+      <rect x="20" y="88" width="60" height="7" rx="3" fill="#142d52"/>
+    </symbol>
     <symbol id="turn" viewBox="0 0 24 24"><path d="M20 10a8 8 0 1 0-3 9m-3-9h7V3"/></symbol>
     <symbol id="undo" viewBox="0 0 24 24"><path d="M9 5 3 11l6 6M3 11h11q7 0 7 9"/></symbol>
     <symbol id="reset" viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></symbol>
@@ -79,14 +93,24 @@
         <svg aria-hidden="true"><use href="#cup"/></svg>
         <div><h2>Vierkamp van vandaag</h2><p id="standing">Haal goud in alle vier de spellen.</p></div>
         <button id="ranking" class="green">Mijn scores</button>
+        <a id="cupLink" class="gold action" href="#beker"><svg aria-hidden="true"><use href="#trophy"/></svg><span>EXIT Beker<small id="cupStat">12 levels</small></span></a>
       </div>
       <noscript>Zet JavaScript aan om mee te spelen.</noscript>
+    </section>
+    <section id="cupMenu" aria-label="EXIT Beker" hidden>
+      <div class="cupHeading">
+        <h1 class="pop"><svg aria-hidden="true"><use href="#trophy"/></svg>EXIT Beker</h1>
+        <p><span id="won" hidden>Voltooid!</span> <span aria-hidden="true">★</span> <b id="cupTotal">0 / 36</b><span class="sr"> sterren</span></p>
+      </div>
+      <div id="events"></div>
     </section>
     <section id="match" hidden>
       <h1 id="title" class="pop"></h1>
       <div id="hud" hidden>
-        <span id="player" hidden></span><span id="turnCount"></span>
-        <span id="score"><svg aria-hidden="true"><use href="#cup"/></svg><b>0</b><span class="sr"> punten</span></span>
+        <span id="player" hidden></span>
+        <span id="attempt"><span id="turnCount"></span><span id="progress" aria-hidden="true"></span></span>
+        <span id="score"><svg aria-hidden="true"><use href="#cup"/></svg><b>0</b><span id="unit" class="sr"> punten</span></span>
+        <span id="goal" hidden></span>
       </div>
       <div id="grid" role="group" aria-label="Draai de buizen" hidden></div>
       <div id="feedback" aria-hidden="true" hidden></div>
@@ -96,6 +120,7 @@
           <div class="row">
             <button class="green" id="start"><svg aria-hidden="true"><use href="#play"/></svg>Spelen</button>
             <button id="duel" aria-label="Duel op één scherm"><svg aria-hidden="true"><use href="#people"/></svg>Duel</button>
+            <a id="levels" class="action gold" href="#beker"><svg aria-hidden="true"><use href="#trophy"/></svg>Beker</a>
           </div>
         </div>
         <div id="controls" hidden>

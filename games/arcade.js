@@ -80,6 +80,8 @@ function arcade() {
     for (const [e, text] of defaults) e.textContent = text
     for (const [id, text] of Object.entries(records)) if (text) byId(id).textContent = text
     const cup = sport.summary(date)
+    const stars = sport.cupTotal()
+    byId('cupStand').textContent = stars ? ' · ' + stars + '/36 ★' : ' · 12 levels'
     byId('sportStand').textContent = cup.count ? 'Vierkamp · ' + cup.medals + '/12 ★' : 'Mijn vierkamp'
     for (const { id, stat, fallback, link } of activities) {
       const row = cup.rows.find(r => r.id === id)

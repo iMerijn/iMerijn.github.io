@@ -1,5 +1,6 @@
 import { OfflineGame } from '../game/offline.js'
 import { day, ids, sports, Scores, medal, medalNames, matchLink, newSeries } from './series.js'
+import { events, cupLink, cupSeed, cupMenu, stars, starCount } from './beker.js'
 import { Trampoline } from './trampoline.js'
 import { Penalties } from './voetbal.js'
 import { Hoops } from './basketbal.js'
@@ -34,6 +35,8 @@ function setSound() {
 }
 
 function homeScores() {
+  const total = scores.cupTotal()
+  byId('cupStat').textContent = total ? total + ' / 36 ★' : '12 levels'
   const summary = scores.summary(day())
   for (const row of summary.rows) {
     const link = document.querySelector('#library a[href="#' + row.id + '"]')
@@ -51,34 +54,49 @@ function homeScores() {
       : summary.count + ' van 4 gespeeld · ' + summary.medals + ' / 12 sterren'
 }
 
+function updateMenu() {
+  if (mode === 'home') homeScores()
+  if (mode === 'cup') cupMenu(scores)
+}
+
+function description() {
+  return game.level ? events[id][game.level - 1][1] : sports[id].tip
+}
+
 function display(next) {
   mode = body.dataset.mode = next
   const home = next === 'home',
+    cup = next === 'cup',
     intro = next === 'intro'
   body.dataset.id = id ?? ''
   byId('home').hidden = !home
-  byId('match').hidden = home
+  byId('cupMenu').hidden = !cup
+  byId('match').hidden = home || cup
   byId('feedback').hidden = true
-  byId('back').hidden = !home && !intro
-  byId('back').href = home ? '/games/' : '#sportdag'
-  byId('back').querySelector('span').textContent = home ? 'Arcade' : 'Sportdag'
-  byId('pause').hidden = home || intro
+  byId('back').hidden = next === 'playing'
+  byId('back').href = home ? '/games/' : game?.level ? '#beker' : '#sportdag'
+  byId('back').querySelector('span').textContent = home ? 'Arcade' : game?.level ? 'Beker' : 'Sportdag'
+  byId('pause').hidden = next !== 'playing'
   byId('title').classList.toggle('sr', !intro)
-  byId('hud').hidden = home || intro
+  byId('hud').hidden = next !== 'playing'
   byId('intro').hidden = !intro
-  byId('controls').hidden = home || intro
+  byId('controls').hidden = next !== 'playing'
   for (const sport of ids) byId(sport).hidden = id !== sport
   byId('grid').hidden = home || intro || id !== 'zwembad'
   stage.canvas.setAttribute('aria-label', 'Speelveld')
-  if (home) homeScores()
+  if (home || cup) updateMenu()
   else if (intro) {
     byId('title').textContent = sports[id].title
+    byId('levels').hidden = !!game.level
     const tip = byId('tip')
-    tip.textContent = sports[id].tip
-    if (challenge.seed) {
+    tip.textContent = description()
+    if (game.level || challenge.seed) {
       const badge = document.createElement('b')
-      badge.textContent =
-        challenge.target == null ? 'Vrije reeks' : 'Uitdaging · haal ' + challenge.target + ' punten'
+      badge.textContent = game.level
+        ? 'Beker ' + game.level + ' · ' + events[id][game.level - 1][0]
+        : challenge.target == null
+          ? 'Vrije reeks'
+          : 'Uitdaging · haal ' + challenge.target + ' punten'
       tip.prepend(badge, document.createElement('br'))
     }
   } else {
@@ -90,39 +108,74 @@ function display(next) {
   animate()
 }
 
+function seed() {
+  return challenge.level ? cupSeed(challenge.level) : (challenge.seed ?? day())
+}
+
 function route() {
   input.stop()
   if (panel.open) panel.close()
+  const from = id
+  const level = game?.level
   challenge = matchLink(location.hash)
   id = challenge.id
-  status.textContent = id ? sports[id].title : 'EXIT Sportdag'
-  document.title = id ? sports[id].title + ' · EXIT Sportdag' : 'EXIT Sportdag · DNSSEC Arcade'
+  const cup = location.hash === '#beker'
+  const title = cup ? 'EXIT Beker' : id ? sports[id].title : 'EXIT Sportdag'
+  status.textContent = title
+  document.title = title + (id ? ' · EXIT Sportdag' : ' · DNSSEC Arcade')
   player = 0
-  game = id ? new models[id](challenge.seed ?? day()) : null
+  game = id ? new models[id](seed(), undefined, challenge.level) : null
   remaining = 0
   window.scrollTo(0, 0)
-  display(id ? 'intro' : 'home')
+  display(id ? 'intro' : cup ? 'cup' : 'home')
+  if (cup && from) document.querySelector('#events a[href="' + cupLink(from, level || 1) + '"]').focus()
 }
 
 function start(who = 0) {
   input.stop()
-  if (who !== 2) date = challenge.seed ?? day()
+  if (who !== 2) date = seed()
   if (panel.open) panel.close()
   player = who
   remaining = 0
-  game = new models[id](date, notify)
-  status.textContent = sports[id].title + '. ' + sports[id].tip + ' ' + sports[id].keys
+  game = new models[id](date, notify, challenge.level)
+  status.textContent = sports[id].title + '. ' + description() + ' ' + sports[id].keys
   display('playing')
   input.focus()
+}
+
+function scoreboard(g) {
+  byId('turnCount').textContent = sports[id].unit + ' ' + g.number + ' / ' + g.stages
+  const track = byId('progress')
+  if (track.childElementCount !== g.stages)
+    track.replaceChildren(...Array.from({ length: g.stages }, () => document.createElement('i')))
+  for (let i = 0; i < g.stages; i++) {
+    track.children[i].className =
+      g.results[i] != null ? (g.results[i] ? 'hit' : 'miss') : i === g.index ? 'now' : ''
+  }
+  byId('unit').textContent = g.level ? ' sterren' : ' punten'
+  byId('score').querySelector('b').textContent = g.level
+    ? g.score + ' / 3'
+    : !player && challenge.target != null
+      ? g.score + ' / ' + challenge.target
+      : g.score
+  const goal = byId('goal')
+  goal.hidden = player === 1 || (player === 0 && (challenge.target != null || !!g.level))
+  if (!goal.hidden) {
+    const rank = medal(id, g.score)
+    goal.textContent =
+      player === 2
+        ? 'P1 · ' + first.score
+        : rank === 3
+          ? 'Goud!'
+          : medalNames[rank + 1] + ' · ' + sports[id].goals[rank]
+  }
 }
 
 function refresh() {
   if (!active()) return
   const g = game
   byId('feedback').hidden = g.phase !== 'feedback'
-  byId('turnCount').textContent = sports[id].unit + ' ' + g.number + ' / ' + sports[id].stages
-  byId('score').querySelector('b').textContent =
-    !player && challenge.target != null ? g.score + ' / ' + challenge.target : g.score
+  scoreboard(g)
   let text
   if (id === 'trampoline') {
     const direction = g.target === 1 ? 'rechtsom' : 'linksom'
@@ -181,10 +234,16 @@ function notify(name, data) {
     badge.textContent = data.text
     if (data.points) {
       const amount = document.createElement('strong')
-      amount.textContent = '+' + data.points
+      amount.textContent = game.level ? '+1 ★' : '+' + data.points
       badge.append(amount)
     }
-    status.textContent = data.text + '. ' + data.points + ' punten. Totaal ' + game.score + '.'
+    status.textContent =
+      data.text +
+      '. ' +
+      (game.level ? starCount(data.points) : data.points + ' punten') +
+      '. Totaal ' +
+      game.score +
+      '.'
     refresh()
   } else if (name === 'ready') {
     input.stop()
@@ -301,33 +360,42 @@ function syncDownload() {
     : 'Deze browser ondersteunt geen offlinekopie.'
 }
 function help() {
-  openPanel(id ? sports[id].title : 'EXIT Sportdag')
+  const cup = mode === 'cup' || !!game?.level
+  openPanel(id ? sports[id].title : cup ? 'EXIT Beker' : 'EXIT Sportdag')
   if (id) {
     const info = sports[id]
+    if (game.level) text(events[id][game.level - 1][0], 'levelName')
     const list = document.createElement('ol')
-    for (const rule of info.rules) {
+    const rules = game.level ? [info.rules[0], events[id][game.level - 1][2]] : info.rules
+    for (const rule of rules) {
       const li = document.createElement('li')
       li.textContent = rule
       list.append(li)
     }
     byId('content').append(list)
     text(info.keys)
-    if (challenge.seed && challenge.seed !== day())
-      text('Deze reeks telt alleen voor je eigen record. Speel de dagreeks voor de vierkamp.')
-    else text('Na afloop kun je de reeks met je score delen of een nieuwe reeks kiezen.')
-    text('Brons ' + info.goals[0] + '  ·  Zilver ' + info.goals[1] + '  ·  Goud ' + info.goals[2])
-  } else {
+    if (!cup) {
+      if (challenge.seed && challenge.seed !== day())
+        text('Deze reeks telt alleen voor je eigen record. Speel de dagreeks voor de vierkamp.')
+      else text('Na afloop kun je de reeks met je score delen of een nieuwe reeks kiezen.')
+      text('Brons ' + info.goals[0] + '  ·  Zilver ' + info.goals[1] + '  ·  Goud ' + info.goals[2])
+    }
+  } else if (!cup) {
     text(
       'Elke dag om middernacht in Nederland begint een nieuwe vierkamp. Speel de vier spellen in je eigen volgorde. Je beste soloronde van vandaag telt.',
     )
     text('Brons is één ster, zilver is twee en goud is drie. Kun je alle twaalf sterren halen?')
   }
+  if (cup)
+    text(
+      'Drie pogingen per level. Elke geslaagde opdracht levert één ster op. Je beste soloronde telt. Verzamel 36 sterren voor de EXIT Beker.',
+    )
   text(
     'Speel een duel om de beurt op één scherm. Beide spelers krijgen dezelfde reeks. Alleen soloscores worden bewaard.',
   )
   text('P of Esc pauzeert. Met M schakel je het geluid in of uit.')
   action(mode === 'playing' ? 'Verder spelen' : 'Terug', closePanel, true)
-  if (id && mode === 'intro') {
+  if (id && mode === 'intro' && !cup) {
     action('Nieuwe vrije reeks', newSeries(id, challenge.seed))
     if (challenge.seed) action('Naar de dagreeks', '#' + id)
   }
@@ -339,12 +407,20 @@ function help() {
 function pause() {
   if (!active()) return
   openPanel('Pauze')
-  text(sports[id].title + ' · ' + byId('turnCount').textContent + ' · ' + game.score + ' pt')
+  text(
+    sports[id].title +
+      ' · ' +
+      byId('turnCount').textContent +
+      ' · ' +
+      (game.level ? starCount(game.score) : game.score + ' pt'),
+  )
+  if (game.level) text(description())
   if (player) text('Speler ' + player + ' is aan de beurt.')
   action('Verder spelen', closePanel, true)
   action('Spelregels', help)
   action(player ? 'Duel opnieuw starten' : 'Opnieuw beginnen', () => start(player ? 1 : 0))
-  action('Stoppen en naar Sportdag', '#sportdag')
+  if (game.level) action('Naar de bekerlevels', '#beker')
+  else action('Stoppen en naar Sportdag', '#sportdag')
   showPanel()
 }
 
@@ -423,33 +499,76 @@ function ranking(records = false) {
   showPanel()
 }
 
+function cupResult() {
+  const { level, score } = game
+  const newStars = scores.earn(id, level, score)
+  const best = scores.stars(id, level)
+  const total = scores.cupTotal()
+  const perfect = score === 3
+  openPanel(
+    total === 36 && newStars
+      ? 'Beker gewonnen!'
+      : perfect
+        ? 'Foutloos!'
+        : score
+          ? starCount(score) + '!'
+          : 'Bijna!',
+  )
+  const row = stars(score)
+  row.classList.add('resultStars')
+  byId('content').append(row)
+  text(sports[id].title + ' · ' + events[id][level - 1][0], 'levelName')
+  text('Beste score ' + best + '/3 · EXIT Beker ' + total + '/36')
+  if (!perfect) text(events[id][level - 1][2])
+  const next = level < 3 ? cupLink(id, level + 1) : '#beker'
+  const label = level < 3 ? 'Naar level ' + (level + 1) : 'Bekijk de beker'
+  if (perfect) action(label, next, true)
+  action('Opnieuw', () => start(), !perfect)
+  if (!perfect) action(label, next)
+  copyButton(
+    [
+      'EXIT Beker · ' + sports[id].title + ' · ' + events[id][level - 1][0],
+      'Ik haalde ' + starCount(score) + '. Lukt het jou om alle drie te pakken?',
+      location.origin + '/sport/' + cupLink(id, level),
+    ].join('\n'),
+    'Kopieer uitdaging',
+  )
+}
+
 function endRound() {
   mode = body.dataset.mode = 'result'
   byId('feedback').hidden = true
   const result = game.score
-  const name = sports[id].title
+  const name = sports[id].title + (game.level ? ' · ' + events[id][game.level - 1][0] : '')
+  const points = (n) => (game.level ? starCount(n) : n + ' punten')
   if (player === 1) {
-    first = result
+    first = { score: result, results: game.results }
     openPanel('Geef het scherm door')
-    text('Speler 1 · ' + first + ' punten')
+    text('Speler 1 · ' + points(result))
     text('Speler 2, jij speelt dezelfde reeks. De hoogste score wint.')
     action('Start speler 2', () => start(2), true)
   } else if (player === 2) {
-    openPanel(first === result ? 'Gelijkspel!' : 'Speler ' + (first > result ? 1 : 2) + ' wint!')
+    openPanel(first.score === result ? 'Gelijkspel!' : 'Speler ' + (first.score > result ? 1 : 2) + ' wint!')
     text(name + ' · Duel')
     values([
-      ['Speler 1', first + ' pt'],
-      ['Speler 2', result + ' pt'],
+      ['Speler 1', points(first.score)],
+      ['Speler 2', points(result)],
     ])
     action('Nog een duel', () => start(1), true)
-    action('Nieuwe reeks', newSeries(id, date))
+    if (!game.level) action('Nieuwe reeks', newSeries(id, date))
     copyButton(
       [
         'EXIT Sportdag · ' + name,
-        first + ' – ' + result + ' punten',
-        location.origin + '/sport/#' + id + '/' + date + '/' + Math.max(first, result),
+        first.score + ' – ' + result + (game.level ? ' sterren' : ' punten'),
+        location.origin +
+          '/sport/' +
+          (game.level
+            ? cupLink(id, game.level)
+            : '#' + id + '/' + date + '/' + Math.max(first.score, result)),
       ].join('\n'),
     )
+  } else if (game.level) {
+    cupResult()
   } else {
     const record = scores.save(id, date, result)
     const now = day()
@@ -515,7 +634,8 @@ function endRound() {
       'Kopieer uitdaging',
     )
   }
-  action('Alle spellen', '#sportdag')
+  if (game.level && (game.level < 3 || player)) action('Alle bekerlevels', '#beker')
+  if (!game.level) action('Alle spellen', '#sportdag')
   showPanel()
 }
 
@@ -543,7 +663,7 @@ byId('offline').onclick = () => offline.toggle()
 byId('ranking').onclick = () => ranking()
 byId('panelClose').onclick = panel.oncancel = (e) => {
   e.preventDefault()
-  if (mode === 'result') location.hash = 'sportdag'
+  if (mode === 'result') location.hash = game.level ? 'beker' : 'sportdag'
   else closePanel()
 }
 
@@ -560,7 +680,7 @@ document.addEventListener('keydown', (e) => {
     if (active()) {
       e.preventDefault()
       pause()
-    } else if (mode === 'intro') location.hash = 'sportdag'
+    } else if (mode === 'intro' || mode === 'cup') location.hash = game?.level ? 'beker' : 'sportdag'
   }
   if (mode === 'intro' && (e.code === 'Space' || e.code === 'Enter') && !e.target.closest('button,a')) {
     e.preventDefault()
@@ -570,15 +690,11 @@ document.addEventListener('keydown', (e) => {
 window.addEventListener('blur', pause)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) pause()
-  else if (mode === 'home') homeScores()
+  else if (mode === 'home' || mode === 'cup') updateMenu()
   else animate()
 })
-window.addEventListener('pageshow', () => {
-  if (mode === 'home') homeScores()
-})
-window.addEventListener('storage', () => {
-  if (mode === 'home') homeScores()
-})
+window.addEventListener('pageshow', updateMenu)
+window.addEventListener('storage', updateMenu)
 window.addEventListener('hashchange', () => {
   route()
   if (location.hash === '#scores') ranking()

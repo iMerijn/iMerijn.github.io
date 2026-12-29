@@ -372,3 +372,194 @@ dialog h2 { margin-inline:24px }
   #actions { margin:13px 0 7px; gap:11px }
   #actions > *, #actions .replay .action { min-height:44px; font-size:18px }
 }
+
+/* Beker en vierkamp */
+.gold.action {
+  background:#ffdf4a;
+  box-shadow:inset 0 4px #fff3a4,inset 0 -7px #efa125,0 5px var(--ink),0 9px 16px #0e23433d;
+}
+#intro .row > .action { pointer-events:auto }
+#levels svg { height:1.28em; width:1.28em }
+#cupLink {
+  min-height:59px; font-size:22px; gap:9px; padding:6px 19px 10px 12px;
+}
+#cupLink span { display:grid; gap:2px; text-align:left }
+#cupLink small { font:750 14px/1 Outfit,system-ui,sans-serif }
+#cupLink svg { width:36px; height:36px; transform:rotate(-9deg) }
+.today { gap:12px }
+.today button { min-height:59px }
+body[data-mode=cup] { overflow:auto; overscroll-behavior:auto }
+[data-mode=cup] #field { pointer-events:none; touch-action:auto }
+#cupMenu {
+  min-height:100vh; min-height:100dvh;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:clamp(28px,5vh,65px);
+  padding:calc(var(--up) + 52px) var(--right) calc(var(--down) + 8px) var(--left);
+}
+.cupHeading { display:flex; align-items:center; justify-content:center; gap:clamp(17px,4vmin,42px) }
+.cupHeading h1 { font-size:clamp(45px,9vmin,96px); white-space:nowrap; color:#ffe267 }
+.cupHeading svg { width:1.16em; height:1.16em; margin-right:.15em; transform:rotate(-10deg) }
+.cupHeading p {
+  background:var(--ink); color:var(--gold); padding:.37em .62em; border-radius:.63em;
+  font:400 clamp(22px,3.8vmin,34px)/1 Lilita,system-ui,sans-serif; white-space:nowrap;
+  box-shadow:0 4px #071430;
+}
+.cupHeading b { font-weight:400; color:var(--cream) }
+#events {
+  width:min(1220px,96%); display:grid; grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(13px,1.8vw,22px);
+}
+#events section {
+  display:flex; flex-direction:column; gap:7px; padding:6px 6px 13px;
+  background:var(--cream); border:4px solid var(--ink); border-radius:24px;
+  box-shadow:inset 0 -7px #ccd8e5,0 6px var(--ink),0 18px 22px #06476359;
+}
+#events img { width:100%; height:clamp(70px,min(16vh,12vw),148px); object-fit:cover; border-radius:15px }
+#events h2 { font-size:clamp(23px,2.4vw,33px); text-align:center; margin:4px 0 }
+#events a {
+  display:grid; align-items:center; grid-template-columns:auto 1fr; gap:2px 12px;
+  padding:6px 14px; min-height:58px;
+  background:#e2eef7; border-radius:14px;
+  font-size:clamp(17px,1.45vw,22px); font-weight:780; line-height:1.1;
+  box-shadow:inset 0 -3px #cddce9;
+  transition:background .15s,transform .15s;
+}
+#events a b {
+  display:grid; place-items:center; grid-row:1 / 3; background:var(--ink); color:white;
+  font:400 1.05em/1 Lilita,system-ui,sans-serif; border-radius:50%; width:1.8em; height:1.8em;
+}
+#events .perfect { background:#e4faad; box-shadow:inset 0 -3px #c1e185 }
+#events .perfect b { color:var(--gold) }
+#events a:hover,#events a:focus-visible { background:#ffeb8c }
+#events a:focus-visible { outline:3px solid var(--ink); outline-offset:-2px; filter:none }
+.stars { display:flex; gap:3px; align-items:center; font-size:17px; line-height:1; padding-bottom:2px }
+.stars > span { -webkit-text-stroke:.13em #62431a; color:#ffca28; paint-order:stroke fill }
+.stars .empty { color:#f9fbfc; -webkit-text-stroke-color:#5a7187 }
+.levelName { font-size:1.15rem; font-weight:800 }
+.resultStars { justify-content:center; font-size:clamp(34px,7vmin,54px); gap:12px; margin:15px 0 10px }
+.resultStars .earned { filter:drop-shadow(0 3px #a46e17) }
+.resultStars > span:nth-child(2) { transform:translateY(-.1em) scale(1.13) }
+#hud #attempt { flex-direction:column; gap:4px }
+#progress { display:flex; width:100%; height:5px; gap:3px }
+#progress i { flex:1; background:#536589; border-radius:2px }
+#progress .now { background:var(--gold) }
+#progress .hit { background:var(--green) }
+#progress .miss { background:#ff927a }
+#hud #goal { font-size:.84em; color:var(--gold); padding-inline:12px }
+
+@media (max-width:980px) {
+  #events section { padding:5px 5px 13px }
+  #events a { padding:6px 9px; gap:2px 8px }
+}
+@media (max-width:850px) {
+  #cupMenu { gap:clamp(18px,2.9dvh,32px); padding-top:calc(var(--up) + 57px) }
+  #events { width:min(570px,100%); grid-template-columns:1fr 1fr; gap:16px 10px }
+  #events section { gap:4px; padding:4px 4px 10px; border:3px solid var(--ink); border-radius:19px }
+  #events img { height:clamp(48px,min(9.5vh,19vw),97px); border-radius:12px }
+  #events h2 { font-size:clamp(21px,4.6vw,27px); margin:1px 0 2px }
+  #events a { font-size:clamp(14px,3.75vw,18px); min-height:46px; gap:1px 7px; padding:4px 7px; border-radius:11px }
+  #events a b { width:1.62em; height:1.62em }
+  #events .stars { font-size:14px }
+  .cupHeading { gap:17px }
+  .cupHeading h1 { font-size:clamp(34px,min(9.2vw,6.6vh),64px) }
+  .cupHeading p { font-size:clamp(17px,4vw,25px) }
+  #cupLink,.today button { min-height:54px; font-size:18px }
+  #cupLink { gap:5px; padding-inline:9px }
+  #cupLink small { font-size:13px }
+  #cupLink svg { width:29px; height:29px }
+  .today { gap:8px }
+  #hud #goal { padding-inline:9px; font-size:15px }
+}
+@media (max-width:850px) and (min-height:531px) {
+  #home { gap:clamp(15px,3dvh,32px); padding-top:calc(var(--up) + 56px) }
+  #home h1 { font-size:clamp(36px,min(12vw,8.5dvh),68px) }
+  #library img { max-height:clamp(62px,calc(50dvh - 249px),160px) }
+}
+@media (max-width:690px) {
+  #won { display:none }
+  .cupHeading p:has(#won:not([hidden])) { box-shadow:0 0 0 3px var(--gold),0 6px var(--ink) }
+}
+@media (max-width:600px) {
+  #intro button, #intro #levels { padding-inline:12px; min-width:0; font-size:20px; border-radius:17px; min-height:52px; gap:6px }
+  #levels svg { width:1.17em; height:1.17em }
+}
+@media (max-width:499px) {
+  .today {
+    width:min(400px,100%); padding:12px; display:grid;
+    grid-template-columns:1fr 1fr; gap:9px; text-align:center;
+  }
+  .today > svg { display:none }
+  .today > div { grid-column:1 / -1 }
+  .today h2 { font-size:20px; margin:0 0 2px }
+  #cupLink,.today button { font-size:18px; border-radius:16px; min-height:51px; padding:5px 8px 9px }
+}
+@media(max-width:380px) {
+  #intro .row { gap:6px }
+  #intro button,#intro #levels { padding-inline:9px; font-size:18px; gap:4px }
+  #start svg { display:none }
+  #hud #goal { padding-inline:7px; font-size:14px }
+  #hud > span { padding-inline:7px; gap:6px }
+  #hud:has(#player:not([hidden])):has(#goal:not([hidden])) { font-size:16px; gap:5px }
+  #hud:has(#player:not([hidden])):has(#goal:not([hidden])) #score svg { display:none }
+  #events a { padding-inline:4px; gap:1px 4px; font-size:13.5px }
+  #events h2 { font-size:19px }
+  #events a b { width:1.47em; height:1.47em }
+  .today { padding:9px; gap:6px }
+  #cupLink { gap:3px; white-space:nowrap; padding-inline:6px }
+  #cupLink svg { width:22px; height:22px }
+  .cupHeading { gap:10px }
+  .cupHeading h1 { font-size:31px }
+  .cupHeading p { font-size:16px }
+}
+@media (max-height:730px) and (max-width:850px) {
+  #events section { gap:3px }
+  #events img { height:44px }
+  #events a { min-height:44px }
+}
+@media (max-height:660px) and (max-width:850px) {
+  #events img { display:none }
+  #events h2 { margin:5px 0 }
+  #cupMenu { gap:16px }
+  .today h2 { font-size:17px }
+  #cupLink,.today button { min-height:48px; font-size:17px }
+}
+@media (min-width:500px) and (max-width:670px) {
+  .today > svg { display:none }
+  .today h2 { font-size:17px }
+  .today button, #cupLink { padding-inline:9px; font-size:17px }
+}
+@media (min-width:670px) and (max-width:850px) and (max-height:780px),
+       (min-width:550px) and (max-width:669px) and (min-height:531px) and (max-height:604px) {
+  #library { width:98%; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px }
+  #library h2 { font-size:clamp(16px,2.8vw,24px) }
+  #library img { aspect-ratio:1.28; max-height:26vh }
+  #library a { padding-inline:4px }
+  #cupMenu #events { width:98%; grid-template-columns:repeat(4,minmax(0,1fr)) }
+  #events img { height:14vh; display:block }
+  #events h2 { font-size:min(2.9vw,20px) }
+  #events a { font-size:min(2.15vw,14px); padding-inline:5px; gap:1px 5px }
+}
+@media (max-height:530px) and (orientation:landscape) {
+  #cupMenu { padding-top:var(--up); gap:14px }
+  .cupHeading { gap:11px }
+  .cupHeading h1 { font-size:clamp(27px,5vw,39px) }
+  .cupHeading p { font-size:16px }
+  #events { grid-template-columns:repeat(4,minmax(0,1fr)); gap:8px; width:100% }
+  #events img { display:none }
+  #events h2 { font-size:clamp(16px,2.9vw,22px); margin:4px 0 5px }
+  #events a { font-size:clamp(13px,2.16vw,16px); min-height:44px; padding:4px 5px; gap:2px 4px }
+  #events a b { width:1.5em; height:1.5em }
+  #cupLink,.today button { min-height:44px; font-size:16px; padding:4px 10px 7px; border-radius:14px }
+  #cupLink small { display:none }
+  .today { display:flex; width:auto; padding:4px 6px 6px 11px; text-align:left }
+  .today h2 { font-size:17px }
+  #intro button, #intro #levels { min-width:0; padding-inline:11px; font-size:18px; min-height:44px; border-radius:14px }
+  #intro .row { gap:7px }
+  #hud #goal { font-size:14px; padding-inline:7px }
+}
+@media (max-width:680px) and (max-height:530px) and (orientation:landscape) {
+  #intro button,#intro #levels { font-size:17px; padding-inline:8px; gap:5px }
+  #intro #start svg { display:none }
+  #events a { font-size:12px }
+  #hud #goal { font-size:13px }
+}

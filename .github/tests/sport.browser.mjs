@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { engines, localPage, site, serveGames } from './local-page.mjs'
 import { ids, sports, key } from '../../sport/series.js'
-import { Penalties, flight } from '../../sport/voetbal.js'
+import { Penalties, flight, wallDepth } from '../../sport/voetbal.js'
 import { Hoops, origin, gravity } from '../../sport/basketbal.js'
 import { Pool, adjustment } from '../../sport/zwembad.js'
 
@@ -53,7 +53,8 @@ async function flips(p) {
     assert.equal(await p.innerText('#turnCount'), 'Sprong ' + (i + 1) + ' / 6')
     if (i % 2) await shot(p, '[data-spin].green', 1525)
     else {
-      const dir = (await p.getAttribute('[data-spin].green', 'data-spin')) === '1' ? 'ArrowRight' : 'ArrowLeft'
+      const dir =
+        (await p.getAttribute('[data-spin].green', 'data-spin')) === '1' ? 'ArrowRight' : 'ArrowLeft'
       await p.keyboard.down(dir)
       await run(p, 1525)
       await p.keyboard.up(dir)
@@ -65,7 +66,8 @@ async function flips(p) {
 async function penalties(p) {
   const model = new Penalties(date)
   const { s, cx, cy } = await p.evaluate(() => {
-    const top = document.getElementById('hud').getBoundingClientRect().bottom + Math.min(22, innerHeight * 0.026)
+    const top =
+      document.getElementById('hud').getBoundingClientRect().bottom + Math.min(22, innerHeight * 0.026)
     const bottom =
       document.getElementById('dock').getBoundingClientRect().top - Math.min(22, innerHeight * 0.026) * 0.66
     const s = innerWidth / 6.92
@@ -272,7 +274,9 @@ for (const engine of engines) {
         assert.ok(response.fromServiceWorker())
         await p.click('#start')
         assert.equal(await p.getAttribute('body', 'data-id'), id)
-        assert.ok(await p.evaluate(() => [...document.images].every((img) => img.complete && img.naturalWidth > 0)))
+        assert.ok(
+          await p.evaluate(() => [...document.images].every((img) => img.complete && img.naturalWidth > 0)),
+        )
         await p.keyboard.press('p')
         assert.equal(await p.innerText('#heading'), 'Pauze')
         await p.goto('about:blank')
@@ -359,4 +363,162 @@ for (const engine of engines) {
     await p.getByText('Records', { exact: true }).click()
     assert.match(await p.innerText('#content'), /2150 pt/)
   })
+}
+
+// Blijf aan de buitenkant van de pagina. Alleen de spelklok loopt
+// versneld, ook wanneer onderweg het volgende level wordt geopend.
+async function nextAttempt(p) {
+  await p.evaluate(() => {
+    const feedback = document.getElementById('feedback')
+    for (let i = 0; i < 50 && feedback.hidden; i++) window.advance(90)
+    for (let i = 0; i < 65 && !feedback.hidden; i++) window.advance(30)
+  })
+}
+
+async function cupJump(p, level, index) {
+  const button = p.locator('[data-spin].green')
+  const b = await button.boundingBox()
+  const x = b.x + b.width / 2
+  const y = b.y + b.height / 2
+  const first = level === 1 ? [1, 1, 2][index] : level === 2 || index === 1 ? 1 : 2
+  await p.mouse.move(x, y)
+  await p.mouse.down()
+  if (level > 1) {
+    await run(p, first * 765 + 270)
+    assert.match(await p.innerText('#advice'), /Wissel!/)
+    await p.mouse.move(390 - x, y)
+    await run(p, (level - first) * 765)
+  } else await run(p, first * 910)
+  await p.mouse.up()
+}
+
+async function cupGoal(p, level, index) {
+  const g = new Penalties('beker' + level, undefined, level)
+  g.index = index
+  g.reset()
+  let t = 0
+  while (t < 12) {
+    const { x, y } = g.starAt(t + flight)
+    g.aim(x, y)
+    g.curl = level < 2 ? 0 : -g.side
+    if (
+      Math.abs(g.keeperAt(t + flight) - x) > 1.65 &&
+      (!g.gate || g.inGate({ ...g.gateAt(t + flight * wallDepth), radius: 0.25 }))
+    )
+      break
+    t += 0.05
+  }
+  assert.ok(t < 12)
+  await run(p, Math.round(t * 1000))
+  if (g.curl) await p.tap('[data-curl="' + g.curl + '"]')
+  const [x, y] = await p.evaluate(
+    ({ x, y }) => {
+      const gap = Math.min(22, innerHeight * 0.026)
+      const top = document.getElementById('hud').getBoundingClientRect().bottom + gap
+      const bottom = document.getElementById('dock').getBoundingClientRect().top - gap * 0.66
+      const s = innerWidth / 6.92
+      return [innerWidth / 2 + x * s, top + (3 - y) * s + (bottom - top - 4.94 * s) * 0.41]
+    },
+    { x: g.x, y: g.y },
+  )
+  await p.touchscreen.tap(x, y)
+}
+
+async function cupBasket(p, level, index) {
+  const [dx, dy] = [
+    [
+      [-10, 1],
+      [-11, 1],
+      [18, 5],
+    ],
+    [
+      [10, 7],
+      [6, 8],
+      [7, 2],
+    ],
+    [
+      [12, 12],
+      [11, 4],
+      [0, 10],
+    ],
+  ][level - 1][index]
+  for (let i = 0; i < Math.abs(dx); i++) await p.keyboard.press(dx < 0 ? 'ArrowLeft' : 'ArrowRight')
+  for (let i = 0; i < dy; i++) await p.keyboard.press('ArrowUp')
+  await p.keyboard.press('Space')
+}
+
+async function cupWater(p, level, index) {
+  if (level === 3 && index === 0) {
+    await p
+      .getByRole('button', { name: /zit vast/ })
+      .first()
+      .tap()
+    assert.match(await p.innerText('#advice'), /^Zetten 0/)
+    const gears = p.getByRole('button', { name: /tandwiel A/ })
+    const before = await gears.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')))
+    await gears.first().tap()
+    const after = await gears.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label')))
+    assert.ok(after.every((label, i) => before[i] !== label))
+    await p.tap('#resetBoard')
+    await p.tap('#undoMove')
+    assert.match(await p.innerText('#advice'), /^Zetten 1/)
+    await p.tap('#undoMove')
+    assert.deepEqual(
+      await gears.evaluateAll((nodes) => nodes.map((n) => n.getAttribute('aria-label'))),
+      before,
+    )
+  }
+  for (let i = 0; i < 40 && (await p.isHidden('#feedback')); i++) {
+    await p.tap('#hint')
+    await p.tap('#grid button[tabindex="0"]')
+  }
+}
+
+for (const engine of engines) {
+  test(
+    engine.name() + ' · alle twaalf bekerlevels via slepen, tikken en toetsen, met behoud van de vierkamp',
+    async (t) => {
+      const p = await player(t, engine)
+      await p.goto(site + 'games/')
+      await p.tap('.cupJump')
+      await p.waitForSelector('#events a')
+      assert.equal(await p.locator('#events a').count(), 12)
+      for (const [i, play] of [cupJump, cupGoal, cupBasket, cupWater].entries()) {
+        const id = ids[i]
+        for (const level of [1, 2, 3]) {
+          const href = '#' + id + '/beker/' + level
+          if (level === 1) await p.tap('#events [href="' + href + '"]')
+          await p.waitForURL(sport + href)
+          await p.waitForSelector('#tip b')
+          assert.match(await p.innerText('#tip'), new RegExp('Beker ' + level))
+          await p.tap('#start')
+          for (let index = 0; index < 3; index++) {
+            assert.equal(await p.innerText('#turnCount'), sports[id].unit + ' ' + (index + 1) + ' / 3')
+            await play(p, level, index)
+            await nextAttempt(p)
+            const status = await p.textContent('#announce')
+            assert.equal(await p.innerText('#score b'), index + 1 + ' / 3', href + ' ' + index + ' ' + status)
+          }
+          await p.waitForSelector('#panel[open]')
+          assert.equal(
+            await p.innerText('#heading'),
+            id === 'zwembad' && level === 3 ? 'Beker gewonnen!' : 'Foutloos!',
+          )
+          await p.click('#actions .green')
+        }
+        await p.waitForSelector('#events a:visible')
+        assert.equal(await p.innerText('#cupTotal'), (i + 1) * 9 + ' / 36')
+        assert.equal(await p.evaluate((k) => localStorage.getItem(k), key + '.' + id), null)
+      }
+      await p.reload()
+      await p.waitForSelector('#won:not([hidden])', { state: 'attached' })
+      assert.equal(await p.locator('#events a.perfect').count(), 12)
+      await p.click('#back')
+      await p.waitForSelector('#home:visible')
+      assert.equal(await p.locator('#library .played').count(), 0)
+      await p.click('#back')
+      await p.waitForSelector('#cupStand', { state: 'attached' })
+      assert.match(await p.textContent('#cupStand'), /36\/36/)
+    },
+  )
 }
