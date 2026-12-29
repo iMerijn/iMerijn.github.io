@@ -56,7 +56,7 @@ export class Hud {
       const world=worlds[level.world];
       const name=run.lesson?'Oefensprong · Parel '+(run.lesson.index+1):run.hunting?'Sterrenjacht · '+level.number:rush?.practice ? 'Training · '+world.boss : rush ? 'Baas '+(rush.cleared+1)+' · '+world.boss : level.number+' · '+world.name;
       const intro = run.lesson?'Pak de gemarkeerde parel. Je eigen ronde blijft gepauzeerd.':
-        run.hunting ? (run.hunting==='Alle sterren binnen'?'Speel voor een nieuw record.':run.hunting+'. Volg de parels bovenin.') :
+        run.hunting ? run.hunting.hint :
         rush?.practice ? 'Probeer je kracht uit. Je kunt onbeperkt oefenen zonder dat je scores veranderen.' :
         rush ? 'Spring op de baas of dash erdoorheen. Eén keer goed antwoorden levert een hartje op.' :
         level.round ? 'Behoud je hartjes. Een direct goed antwoord geeft één hartje terug.' :
@@ -105,8 +105,8 @@ export class Hud {
     if (!run.level.custom && run.t<this.assistUntil) return 'Tip · Kies Voorbeeld in het pauzemenu om de route te zien.';
     const {p, map, boss, level} = run;
     if(boss?.active && boss.hp) return 'Spring op de baas of dash erdoorheen.';
-    if(run.hunting && run.gems<3) {
-      const missed=this.markers.findLastIndex(({item})=>!item.taken && item.x<p.x-30);
+    if(run.hunting?.needsGems && run.gems<3) {
+      const missed=this.markers.findLastIndex(({item})=>!item.taken && item.x<p.x-30 && item.x>p.x-300);
       if(missed>=0) return '← Parel '+(missed+1)+' gemist. Oefen de sprong via pauze.';
     }
     if(map.finish-p.x < 330 && !boss?.hp) return 'Naar de rode brievenbus!';

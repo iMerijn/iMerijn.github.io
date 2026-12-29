@@ -6,7 +6,7 @@ import { countStars } from './storage.js';
 import { nextStar, remaining } from './lessons.js';
 
 export const points = n => new Intl.NumberFormat('nl-NL').format(n);
-const stars = n => '<span class="stars" aria-label="'+n+' van 3 sterren">'+
+export const stars = n => '<span class="stars" aria-label="'+n+' van 3 sterren">'+
   [1,2,3].map(i=>icon(i<=n?'star':'empty')).join('')+'</span>';
 const total = (n,max=72) => '<span class="total">'+icon('star')+n+'/'+max+'</span>';
 const banner = world => 'style="--image:url(./art/'+world.id+'.webp);--accent:'+world.color+'"';
@@ -149,7 +149,7 @@ export function collectionPanel(profile,tab) {
   return title('Collectie',tab===1?total(profile.stars):total(profile.stars+profile.tourStars,108))+nav+content;
 }
 
-export function dailyPanel(profile,day) {
+export function dailyPanel(profile,day,storageOK=!!profile.storage) {
   const best = profile.daily[day.date];
   const saved=profile.dayCheckpoint(day.date);
   const list=day.levels.map(i=>{
@@ -160,11 +160,12 @@ export function dailyPanel(profile,day) {
   return title('Dagrun')+tagline('Drie levels op rij, voor iedereen dezelfde route. Morgen een nieuwe kans op een ander parcours.')+
     '<div class="day-stages">'+list+'</div>'+
     '<p class="personal">'+(best?'Jouw beste score vandaag · '+points(best.score)+' punten<br>Snelste tijd · '+preciseTime(best.time):
-      'Je eerste poging van vandaag. Hoeveel punten pak je?')+'</p>'+
+      saved?'Je hebt '+saved.position+' van de 3 rondes voltooid.':'Hoeveel punten pak je vandaag?')+'</p>'+
     (saved?tagline(points(saved.score)+' punten · '+saved.gems+' parels bewaard')+
       actions(button('daily-resume','Verder met ronde '+(saved.position+1),'play',focus),button('daily-start','Vanaf het begin','reset')):
       actions(button('daily-start','Start dagrun','time',focus)))+
-    tagline('Na elke ronde kun je later op de dag verder. Je avontuur blijft bewaard.');
+    tagline(storageOK?'Na elke ronde kun je later op de dag verder. Je avontuur blijft bewaard.':
+      'Je browser kan de dagrun nu niet bewaren. Speel de drie rondes in één keer.');
 }
 
 export function settingsPanel(profile,storageOK,offline) {

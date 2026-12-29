@@ -2,7 +2,7 @@ import { levels, worlds, preciseTime } from './data.js';
 import { huntWorlds } from './hunt.js';
 import { paces } from './race.js';
 import { icon } from './icons.js';
-import { title, tagline, actions, button, points, changeHero } from './panels.js';
+import { title, tagline, actions, button, points, stars, changeHero } from './panels.js';
 
 export const circuits=[
   {name:'Brons', track:0, answers:3, loot:2600},
@@ -13,7 +13,6 @@ const events=['Quote-arena','Pareljacht','Sprint'];
 const icons=['quote','gem','bolt'];
 const primary='primary default';
 const menu=()=>button('arena','Arena','back');
-const stars=n=>'<span class="stars">'+[1,2,3].map(i=>icon(i<=n?'star':'empty')).join('')+'</span>';
 
 export class Cup {
   constructor(index,duo=false) {
@@ -36,8 +35,8 @@ export class Cup {
 
   finish(game) {
     if(!game.finished || this.done || this.duo!==game.duo ||
-      this.heat===0 && !game.question || this.heat===1 && !game.hunt ||
-      this.heat===2 && game.track!==this.track) return;
+      (this.heat===0 && !game.question) || (this.heat===1 && !game.hunt) ||
+      (this.heat===2 && game.track!==this.track)) return;
     let winner,summary;
     if(this.heat===2) {
       winner=game.winner;
@@ -61,29 +60,29 @@ export class Cup {
   }
 }
 
-function schedule(cup) {
+function schedule(cup,preview=false) {
+  const targets=['6 vragen',points(cup.circuit.loot)+' pt',paces[cup.index]];
   const hints=[cup.duo?'Tot 5 punten':cup.circuit.answers+' goed',
     worlds[huntWorlds[cup.index]].name,cup.track.title];
   return '<div class="cup-list">'+events.map((event,i)=>{
     const result=cup.rounds[i];
-    const label=result ? cup.duo ? result.winner===null?'Gelijk':'Speler '+(result.winner+1) :
+    const label=preview ? targets[i] : result ? cup.duo ? result.winner===null?'Gelijk':'Speler '+(result.winner+1) :
       result.winner===0?'Gehaald':'Gemist' : i===cup.heat?'Nu':'Straks';
-    return '<div class="'+(!result && i===cup.heat?'current':'')+'">'+icon(icons[i])+
+    return '<div class="'+(!preview && !result && i===cup.heat?'next-event':'')+'">'+icon(icons[i])+
       '<span><b>'+event+'</b><small>'+(result?.summary??hints[i])+'</small></span><strong>'+label+'</strong></div>';
   }).join('')+'</div>';
 }
 
 export function cupSetup(profile,index) {
   const cup=new Cup(index);
-  const c=cup.circuit;
-  return title('Arcadecup')+tagline('Drie spellen, één beker. Pak solo een ster per doel of speel met twee op één scherm.')+
-    actions(changeHero(profile),changeHero(profile,true))+
+  return title('Arcadecup')+tagline('Pak solo een ster per doel of speel tegen elkaar op één scherm.')+
     '<div class="tabs">'+circuits.map(({name},i)=>
       '<button data-action="circuit" data-value="'+i+'" aria-pressed="'+(i===index)+'">'+name+'</button>').join('')+'</div>'+
-    schedule(cup)+tagline('Solo · '+c.answers+' goede antwoorden, '+points(c.loot)+' punten bij Pareljacht en winst tegen de computer ('+paces[index]+').')+
+    schedule(cup,true)+
     '<div class="personal">Beste solocup '+stars(profile.cupBest[index])+'</div>'+
     actions(button('cup-start','Solo','play',primary),button('cup-start','2 spelers','bolt','','duo'))+
-    tagline('Duel · 2 punten bij winst, 1 bij gelijkspel. Speel alle drie de rondes.')+actions(menu());
+    actions(changeHero(profile),changeHero(profile,true))+
+    tagline('Duel · 2 punten bij winst, 1 bij gelijkspel.')+actions(menu());
 }
 
 export function cupBoard(cup,touch,saved=true) {

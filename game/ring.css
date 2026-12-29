@@ -26,6 +26,9 @@
 }
 #ring-score,#ring-score span { display:flex; align-items:center; gap:.2em }
 #ring-score { justify-self:start; gap:1em }
+#ring-score.met { color:var(--mint); border-color:var(--mint) }
+#ring-score:has(progress) { flex-direction:column; gap:5px }
+#ring-score progress { display:block; width:100%; min-width:5em; max-width:6em; height:7px; accent-color:var(--mint) }
 .duo #ring-score span:first-child { color:#4affca }
 .duo #ring-score span:last-child { color:#ff9ddd }
 #round-no { color:var(--gold) }
@@ -128,6 +131,9 @@
   #ring-feedback,.touch-mode #ring-feedback { top:calc(var(--line) + 6%); max-width:90vw; padding:8px 11px }
   .extra-actions { gap:2.2vw }
   #pads div { width:95%; padding-inline:1px; min-height:40px; height:6.4vh }
+}
+@media(max-width:375px) {
+  #ring-score,#round-no { font-size:clamp(12px,4vw,15px); padding:7px 5px }
 }
 @media(max-aspect-ratio:1/1) and (max-height:630px) {
   #ring { --line:66% }
@@ -268,7 +274,7 @@
   padding:8px 14px; border-radius:8px; background:#1b103d;
   border:2px solid #55417d;
 }
-.cup-list .current { border-color:var(--mint); background:#263254 }
+.cup-list .next-event { border-color:var(--mint); background:#263254 }
 .cup-list span { flex:1; min-width:0 }
 .cup-list b { display:block; font:700 19px/1.1 Pixel }
 .cup-list small { font-size:14px; color:#d5c9f6 }
@@ -281,4 +287,12 @@
   .cup-list>div { padding:5px 8px }
   .cup-list b { font-size:16px }
   [data-mode=cup] .tagline,[data-mode=cup-board] .tagline { margin-block:8px; font-size:14px }
+}
+
+@media(max-width:500px) {
+  [data-mode=cup] .personal { margin:8px 0 }
+  [data-mode=cup] .tabs { margin:10px 0 }
+  [data-mode=cup] .buttons { margin-top:10px }
+  [data-mode=cup] .cup-list>div { gap:8px }
+  [data-mode=cup] .cup-list strong { font-size:14px }
 }

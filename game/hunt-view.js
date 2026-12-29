@@ -40,7 +40,8 @@ function bomb(c,b,t) {
 }
 
 export class HuntView {
-  constructor(match,options) {
+  constructor(match,options,goal=null) {
+    this.goal=goal;
     this.m=match;
     this.options=options;
     const canvas=$('hunt-screen');
@@ -56,10 +57,14 @@ export class HuntView {
     const {c,m,options}=this;
     const t=options.reduced?0:m.t;
     const [a,b]=m.scores;
-    const score=m.duo?'<span>1P · '+a+'</span><span>2P · '+b+'</span>':'<span>'+a+' pt</span>';
-    if(score!==this.lastScore) {
-      $('ring-score').innerHTML=score;
-      this.lastScore=score;
+    if(a!==this.lastA || b!==this.lastB) {
+      this.lastA=a;
+      this.lastB=b;
+      const score=$('ring-score');
+      score.classList.toggle('met',!!this.goal && a>=this.goal);
+      score.innerHTML=m.duo?'<span>1P · '+a+'</span><span>2P · '+b+'</span>':
+        this.goal?'<span>'+a+'/'+this.goal+'</span><progress aria-label="Punten voor de cup" value="'+a+'" max="'+this.goal+'"></progress>':
+        '<span>'+a+' pt</span>';
     }
     const timer=Math.ceil(m.remaining);
     if(timer!==this.timer) {

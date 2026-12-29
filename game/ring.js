@@ -62,11 +62,12 @@ export class Ring {
     this.bar=$('remaining');
   }
 
-  load(match,options) {
+  load(match,options,goal=null) {
+    this.goal=goal;
     this.m=match;
     this.options=options;
     const world=worlds[match.world ?? (match.duo?3:2)];
-    this.hunt=match.hunt?new HuntView(match,options):null;
+    this.hunt=match.hunt?new HuntView(match,options,goal):null;
     this.el.classList.toggle('hunt',!!this.hunt);
     $('round-no').classList.remove('urgent');
     this.el.style.backgroundImage='linear-gradient(#130b3490,#130b3424 60%,#130b34), url(./art/'+world.id+'.webp)';
@@ -95,9 +96,11 @@ export class Ring {
 
   score() {
     const m=this.m;
+    const score=this.goal?m.right+'/'+this.goal+' goed':m.scores[0]+' pt';
     $('ring-score').innerHTML=m.duo ?
       '<span>1P · '+m.scores[0]+'</span><span>2P · '+m.scores[1]+'</span>' :
-      '<span>'+icon('heart').repeat(m.lives)+'</span><span>'+m.scores[0]+' pt</span>';
+      '<span>'+icon('heart').repeat(m.lives)+'</span><span>'+score+'</span>';
+    $('ring-score').classList.toggle('met',!!this.goal && m.right>=this.goal);
   }
 
   draw() {

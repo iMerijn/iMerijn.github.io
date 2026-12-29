@@ -267,7 +267,7 @@ async function readProgressFile(field) {
 function showDaily() {
   const date=dayKey();
   currentDay={date,levels:dailyLevels(date)};
-  show('daily',panels.dailyPanel(profile,currentDay));
+  show('daily',panels.dailyPanel(profile,currentDay,stored));
 }
 
 function openChallenge() {
@@ -392,7 +392,8 @@ function startMatch(duo,hunt) {
   match=hunt?new Hunt(hunt,cup?.index??huntStage,emit):new Match(duo,emit,Math.random,cup?6:Infinity);
   home.hidden=true;
   ring.el.hidden=false;
-  ring.load(match,options);
+  const goal=cup && !duo ? (hunt?cup.circuit.loot:cup.circuit.answers) : null;
+  ring.load(match,options,goal);
   sound.play('start');
   resumeMatch(true);
 }
@@ -485,7 +486,14 @@ function start(i,demo=false,hunting=false) {
   run=new Run(level,onEvent,rush,options.hero);
   screen.setAttribute('aria-label','Quote Rush met '+crew[run.hero].name+'. Lopen met de pijltjes, springen met spatie en dashen met Shift.'+
     (run.power?' Gebruik '+crew[run.hero].power+' met C.':''));
-  if(hunting) run.hunting=remaining(profile.records[level.index]);
+  if(hunting) {
+    const record=profile.records[level.index];
+    run.hunting={
+      needsGems:!record?.gems,
+      hint:record?.gems && record.clean?'Speel voor een nieuw record.':
+        remaining(record)+(record?.gems?'.':'. Volg de parels bovenin.'),
+    };
+  }
   if(series) run.hearts=series.hearts;
   view.load(run,options,demo || day || rush || level.custom ? null : profile.ghost(i),profile.crown(run.hero));
   hud.load(run,demo,day);
