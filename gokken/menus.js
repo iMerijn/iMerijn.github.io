@@ -7,6 +7,7 @@ import {variantOptions,lengths} from './social.js'
 import {scenery,bossArt} from './art.js'
 import {club,settings,rewards} from './club.js'
 import {openSprint} from './sprint.js'
+import {coach} from './coach.js'
 import {openStacks,savedStacks} from './stack-game.js'
 import {lessons,lessonOptions,lessonStep} from './training.js'
 import {$,el,button,icon,meter,row,fmt,delta,options,starRow,labeled,copy} from './ui.js'
@@ -348,6 +349,11 @@ export function createMenus(app) {
             const summary=modes[r.kind]+' '+r.key+' · '+r.balance+' coins · '+r.results.map(n=>n>0?'🟩':n<0?'🟥':'🟨').join('')
             body.append(shareButton('Kopieer score en link',summary+' '+link(hash)),
                 button('Speel opnieuw','gold',()=>app.start(r.kind,daily?{}:{key:r.key,target:r.target})))
+            if(daily) {
+                const games=el('a','Andere dagspellen','btn')
+                games.href='/games/'
+                body.append(games)
+            }
         }
         body.append(button('Terug naar vrij spel','',()=>app.free()))
     }
@@ -355,17 +361,27 @@ export function createMenus(app) {
     function details() {
         const {state,run}=app
         const p=app.current()
-        const body=page(modes[run.kind])
+        const trial=state.phase==='play' && (run.kind==='free' || run.kind==='practice')
+        const body=page(trial?'Kaartcoach':modes[run.kind])
         const v=variants[state.rules.variant]
         if(run.lesson!==undefined) {
             const lesson=lessons[run.lesson]
-            body.append(heading(lesson.title),text(lesson.goal),note(lessonStep(run.lesson,p)?.message||'Je kunt zelf verder spelen en de les daarna herhalen.'))
+            if(!trial) body.append(heading(lesson.title),text(lesson.goal))
+            body.append(note(lessonStep(run.lesson,p)?.message||'Je kunt zelf verder spelen en de les daarna herhalen.'))
         }
         if(run.kind==='boss') {
             const b=bosses[run.index]
             body.append(row(art(run.index),heading(b.name+' · '+run.enemy+' ♥')),note(b.perk),
                 text('Je hebt '+run.hp+' van 6 levens. Gewone winst of verlies doet één schade, blackjack en Dubbel doen twee. Bij een split telt het gezamenlijke resultaat.'),
                 text('Ruil vervangt je laatste kaart. Schild blokkeert alle schade voor deze ronde. Beide zijn direct verbruikt na gebruik en komen terug bij de volgende baas.'))
+        }
+        if(trial) {
+            coach(body,state,p,close)
+            body.append(hint(v.name+' · '+v.description))
+            const moves=actions(state,p)
+            if(moves.includes('split')) body.append(hint('Je kunt splitsen. Beide handen krijgen een eigen inzet.'))
+            if(moves.includes('double')) body.append(hint('Bij Dubbel krijg je precies één extra kaart.'))
+            return
         }
         body.append(heading(v.name),text(v.description))
         if(state.phase==='play') {
@@ -376,16 +392,6 @@ export function createMenus(app) {
             const moves=actions(state,p)
             if(moves.includes('split')) body.append(text('Je kunt splitsen. Beide handen krijgen een eigen inzet.'))
             if(moves.includes('double')) body.append(text('Bij Dubbel krijg je precies één extra kaart.'))
-            if(run.kind==='practice') {
-                const grid=el('div','','numbers')
-                for(let i=0;i<10;i++) {
-                    const n=score([...hand.cards,i])
-                    const cell=el('div')
-                    cell.append(el('span',i===9?'10 / J / Q / K':rank(i)),el('strong',n>21?'Bust':n))
-                    grid.append(cell)
-                }
-                body.append(heading('Wat doet de volgende kaart?'),grid)
-            }
         }
         if(['daily','duel'].includes(run.kind)) {
             body.append(heading('Verloop'),text('Vijf rondes met 50 coins per ronde. Dubbel en Splits kosten extra.'))
@@ -461,6 +467,9 @@ export function createMenus(app) {
         if(app.mode==='solo' && app.run.kind!=='free') body.append(button('Terug naar vrij spel','',()=>app.free()))
         if(app.online()) body.append(hint('De online tafel speelt door zolang dit menu open is.'))
         else if(app.mode==='solo' && app.run.kind!=='practice') body.append(hint('Je onderbroken partij blijft op dit apparaat staan.'))
+        const games=el('a','Alle games','btn')
+        games.href='/games/'
+        if(app.mode==='solo') body.append(games)
         const link=el('a','Naar overzicht','btn')
         link.href='/overzicht/'
         body.append(link)
@@ -475,10 +484,11 @@ export function createMenus(app) {
             ['Fiches en nepcoins','Tik meerdere keren op fiches om te stapelen. Tik op het bedrag om zelf een inzet in te vullen. Met de pijl neem je één stap terug. Vorige herhaalt de begininzet en Max zet je hele saldo klaar. Alleen Deal of Zet in bevestigt. Onder 10 coins kun je in vrij spel gratis aanvullen.'],
             ['Kaart, Pas en Dubbel','Kaart voegt één kaart toe. Met Pas stop je. Dubbel kost je inzet nog een keer en geeft precies één kaart. Dat kan met je eerste twee kaarten, ook na een split, als je saldo voldoende is.'],
             ['Splits en Opgeven','Splits twee gelijke kaartwaarden één keer tegen een extra inzet. Speel eerst hand 1, daarna hand 2. Gesplitste azen krijgen elk één kaart. Bij Opgeven krijg je de helft van de eerste inzet terug, afgerond naar beneden. Dit kan alleen vóór je eerste actie en niet in de tour of Boss Rush.'],
+            ['Kaartcoach','Tik tijdens Vrij spel of Oefenen op Coach of druk op C. Probeer kaarten, kijk hoe je totaal verandert en neem een stap terug. Na het sluiten speel je met je oorspronkelijke hand.'],
             ['Uitslag','Winst levert je inzet als winst op. Blackjack is een aas met een tien of plaatje als eerste twee kaarten en betaalt 3 op 2, naar boven afgerond. Een 21 na splitsen telt als gewone 21. Bij gelijkspel krijg je de inzet terug.'],
             ['Varianten',Object.values(variants).map(v=>v.name+'. '+v.description).join(' ')],
             ['Samen spelen','Speel vrij of kies 3, 5, 10 of 15 rondes voor een beker. Zodra iemand na uitbetaling op nul staat, eindigt de beker ook. Meeste coins wint, daarna tellen gewonnen rondes. Bij een gelijke stand deel je de beker.'],
-            ['Sneltoetsen','1–5 fiches • I inzet invullen • Backspace terug • Delete wissen • V vorige • A max • Enter delen buiten knoppen. K kaart • P pas • D dubbel • S splits • O opgeven • R ruil • B schild • N volgende • M geluid • H hulp.'],
+            ['Sneltoetsen','1–5 fiches • I inzet invullen • Backspace terug • Delete wissen • V vorige • A max • Enter delen buiten knoppen. C kaartcoach bij Vrij spel en Oefenen • K kaart • P pas • D dubbel • S splits • O opgeven • R ruil • B schild • N volgende • M geluid • H hulp.'],
             ['Account en privacy','Je speelt uitsluitend met nepcoins. Profiel, onderbroken solopartijen en solobeker staan lokaal. Bij online spelen ziet de host de tafel en het deck. Gebruik een bijnaam en deel de link alleen met vrienden.']
         ]
         for(const [title,description] of groups) {

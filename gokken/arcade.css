@@ -608,3 +608,42 @@ main[data-theme=beach] #weather i {width:7px;height:2px;background:#ffffd4}
     main.settled #reward {bottom:-35px;min-height:33px}
     #quip {top:max(-7%,calc(100% - var(--unit)*31 + max(82px,58px + env(safe-area-inset-top))))}
 }
+
+/* Kaartcoach */
+#info.hasCoach {width:58px;height:53px;flex-direction:column;gap:2px;font-size:14px;color:#ffeb86}
+#info.hasCoach svg {width:20px}
+.coach .sampleHand {display:flex;justify-content:center;flex-wrap:wrap;background:#191335;border-radius:12px;padding:12px 0;gap:5px 0}
+.sampleHand .card {font-size:clamp(38px,12vw,58px);flex:none}
+.sampleHand .card+.card {margin-left:-.29em}
+.sampleHand .sample {border-color:var(--accent)}
+.coachNote {min-height:3em;font-size:15px;margin:12px 0;text-align:center;color:#e5ddff}
+.coachGrid {display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:7px}
+#body .coachGrid .btn {padding:2px 0 6px;margin:0;gap:5px;flex-direction:column;height:64px;font-size:20px;min-width:0}
+.coachGrid .btn span {font:600 14px/1 Outfit,sans-serif;color:var(--accent)}
+.coachGrid .btn[data-score=perfect] {--fill:#226660;--lo:#173d53;--hi:#35948e;border-color:var(--accent)}
+.coachGrid .btn[data-score=perfect] span {color:var(--gold)}
+.coachGrid .btn[data-score=bust] span {color:#ffabb6}
+#body.coach .row>.btn {flex:1;padding-inline:4px;height:auto;min-height:44px}
+.coach .row strong {text-align:right}
+.coach>small {margin-top:8px}
+@media (max-width:480px),(max-height:490px) {
+    #info.hasCoach {width:48px;height:44px;font-size:12px}
+    #info.hasCoach svg {width:16px}
+    #body.coach .row {font-size:14px}
+    .coachGrid {gap:4px}
+    #body .coachGrid .btn {height:55px;gap:3px;font-size:18px}
+    .coachGrid .btn span {font-size:13px}
+    .sampleHand .card {font-size:min(12vw,46px)}
+    .sampleHand:has(.card:nth-child(8)) .card+.card {margin-left:-.43em}
+    .coachNote {font-size:14px;margin:8px 0}
+}
+
+/* Laat de tellers intact als een lange missie over twee regels loopt. */
+#body .mission b {flex:none}
+#body .mission>span {overflow-wrap:anywhere}
+@media (max-width:356px) {
+    .tabs {gap:3px}
+    .tabs .btn {padding-inline:1px;font-size:14px}
+    #body .mission .mini {font-size:15px;overflow-wrap:anywhere}
+    .sprint .row strong {font-size:20px}
+}

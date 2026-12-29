@@ -1,5 +1,5 @@
 import {score} from './table.js'
-import {sprintQuestion} from './challenges.js'
+import {sprintQuestion,retryQuestion,explainSprint} from './challenges.js'
 import {recordSprint,trackRewards} from './profile.js'
 import {tone} from './sound.js'
 import {$,el,button,card,meter,row,copy,labeled} from './ui.js'
@@ -13,17 +13,19 @@ export function openSprint(app,page,back) {
         example.className='example'
         body.append(example,el('h3','Welke kaart maakt 21?'),
             el('p','Tik op de juiste kaart of gebruik 1, 2 en 3. Je hebt 60 seconden. Een goed antwoord levert 10 punten op, plus één voor elk vorig goed antwoord op rij, tot 10 extra.'),
-            el('p','Bij een fout begint je reeks opnieuw. In de oefenstand speel je zonder klok of punten.'),
+            el('p','Bij een fout begint je reeks opnieuw. Na afloop kun je gemiste handen nog eens proberen, zonder klok of punten.'),
             el('div','Record · '+app.profile.sprint.best+' punten','callout'),
             labeled('Start 60 seconden','sprint','gold',()=>start(false)),
             button('Oefen zonder klok','',()=>start(true)))
     }
-    function start(practice) {
+    function start(practice,retry=null) {
+        const mistakes=[]
+        body.scrollTop=0
         const result={score:0,correct:0,combo:0}
         let deadline=performance.now()+60000,remaining=60000,combo=0,picked=0
         let question,paused=false,locked=false,tick,wait,ended=false
         const scoreLabel=el('b')
-        const time=el('strong',practice?'Oefenen':'60 s')
+        const time=el('strong',retry?'Herkansing':practice?'Oefenen':'60 s')
         const countdown=meter(60,60,'Resterende seconden')
         countdown.hidden=practice
         const deck=el('div','','sprintCards')
@@ -38,6 +40,7 @@ export function openSprint(app,page,back) {
         field.append(deck,el('h3','Maak precies 21'),choices,info,pause)
         body.replaceChildren(row(scoreLabel,time),countdown,field,veil)
         function update() {
+            if(!panel.open || !body.contains(field)) return cleanup()
             if(ended || paused || practice) return
             remaining=Math.max(0,deadline-performance.now())
             time.textContent=Math.ceil(remaining/1000)+' s'
@@ -60,15 +63,18 @@ export function openSprint(app,page,back) {
             if(ended || paused) return
             clearTimeout(wait)
             locked=false
-            question=sprintQuestion()
-            scoreLabel.textContent=practice?result.correct+' goed':result.score+' punten · '+combo+' op rij'
+            if(retry && picked===retry.length) return end()
+            question=retry?retryQuestion(retry[picked]):sprintQuestion()
+            scoreLabel.textContent=retry?'Hand '+(picked+1)+' / '+retry.length:
+                practice?result.correct+' goed':result.score+' punten · '+combo+' op rij'
             deck.replaceChildren(...question.cards.map(card))
             choices.replaceChildren(...question.options.map((c,i)=>{
                 const node=button('','answer',()=>answer(i))
                 node.append(card(c),el('span',i+1))
                 return node
             }))
-            info.textContent=practice?'Je hebt '+score(question.cards)+' punten.':'Kies 1, 2 of 3'
+            info.textContent=practice?'Je hebt '+score(question.cards)+' punten.':
+                app.profile.settings.keys?'Kies 1, 2 of 3':'Kies je kaart'
         }
         function answer(i) {
             if(locked || paused || ended) return
@@ -76,8 +82,9 @@ export function openSprint(app,page,back) {
             if(ended) return
             locked=true
             picked++
-            const totals=question.options.map(c=>score([...question.cards,c]))
-            const good=totals[i]===21
+            const {correct,chosen,tip}=explainSprint(question,i)
+            const good=i===correct
+            if(!good) mistakes.push(question)
             combo=good?combo+1:0
             if(good) {
                 result.correct++
@@ -85,16 +92,27 @@ export function openSprint(app,page,back) {
                 result.score+=10+Math.min(10,combo-1)
             }
             tone(good?500:250,.12,good?860:140)
-            choices.children[totals.indexOf(21)].classList.add('correct')
+            choices.children[correct].classList.add('correct')
             if(!good) choices.children[i].classList.add('wrong')
-            info.textContent=good?'Precies 21!':totals[i]+' punten. Kaart '+(totals.indexOf(21)+1)+' maakt 21.'
-            if(practice) info.append(button('Volgende','mini',draw))
+            info.textContent=practice?tip:good?'Precies 21!':chosen+' punten. Kaart '+(correct+1)+' maakt 21.'
+            if(practice) {
+                pause.hidden=picked===retry?.length
+                const next=button(picked===retry?.length?'Bekijk resultaat':'Volgende','mini',draw)
+                info.append(next)
+                next.focus({preventScroll:true})
+            }
             else wait=setTimeout(draw,good?270:670)
         }
         function keyboard(e) {
-            if(e.repeat || e.altKey || e.ctrlKey || e.metaKey) return
-            if(['1','2','3'].includes(e.key)) answer(Number(e.key)-1)
-            if(e.key.toLowerCase()==='p') toggle()
+            if(!panel.open || !body.contains(field)) return cleanup()
+            if(!app.profile.settings.keys || e.repeat || e.isComposing || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey) return
+            if(['1','2','3'].includes(e.key)) {
+                e.preventDefault()
+                answer(Number(e.key)-1)
+            } else if(e.key.toLowerCase()==='p' && !practice) {
+                e.preventDefault()
+                toggle()
+            }
         }
         function visible() {if(document.hidden && !paused) toggle()}
         function cleanup() {
@@ -106,10 +124,12 @@ export function openSprint(app,page,back) {
             panel.removeEventListener('close',cleanup)
         }
         function end() {
+            if(ended) return
             cleanup()
+            body.scrollTop=0
             const prize=practice?null:trackRewards(app.profile,()=>recordSprint(app.profile,result))
             if(prize) app.settings()
-            body.replaceChildren(el('h3',practice?'Klaar met oefenen':prize.best?'Nieuw record!':'Tijd is om'),
+            body.replaceChildren(el('h3',retry?'Herkansing afgerond':practice?'Klaar met oefenen':prize.best?'Nieuw record!':'Tijd is om'),
                 el('div',practice?result.correct+' goed':result.score+' punten','bigScore'),
                 el('p',result.correct+' van de '+picked+' goed · '+result.combo+' op rij'))
             if(prize) {
@@ -120,7 +140,17 @@ export function openSprint(app,page,back) {
                 const share=button('Kopieer score','',()=>copy('21 Sprint · '+result.score+' punten · '+result.combo+' op rij! '+location.origin+location.pathname+'#sprint21',share))
                 body.append(share)
             }
-            body.append(button('Nog een keer','gold',()=>start(practice)),button('Naar 21 Sprint','',intro))
+            if(retry) {
+                const unplayed=retry.slice(picked)
+                mistakes.push(...unplayed)
+                if(unplayed.length) body.append(el('small',unplayed.length+' nog niet gespeeld'))
+                else if(!mistakes.length) body.append(el('div','Alle gemiste handen goedgemaakt!','callout'))
+            }
+            if(mistakes.length) {
+                const title=mistakes.length===1?'Oefen je gemiste hand':'Oefen '+mistakes.length+' gemiste handen'
+                body.append(button(title,'violet',()=>start(true,mistakes)),el('small','Zonder tijdslimiet. Je sprintscore blijft staan.'))
+            }
+            body.append(button(retry?'Nieuwe sprint':'Nog een keer','gold',()=>start(practice && !retry)),button('Naar 21 Sprint','',intro))
         }
         document.addEventListener('keydown',keyboard)
         document.addEventListener('visibilitychange',visible)

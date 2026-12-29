@@ -1,4 +1,4 @@
-import {Table,player,shuffle,score,points,hands,value} from './table.js'
+import {Table,player,shuffle,score,points,hands,value,rank} from './table.js'
 import {practiceDeck} from './training.js'
 
 export const places=[
@@ -216,4 +216,21 @@ export function sprintQuestion(random=Math.random) {
     const index=Math.floor(random()*3)
     ;[options[0],options[index]]=[options[index],options[0]]
     return {cards,options}
+}
+
+// A retry uses the very same visible cards, but the answer moves around.
+export function retryQuestion({cards,options},random=Math.random) {
+    const shift=1+Math.floor(random()*2)
+    return {cards:cards.slice(),options:[...options.slice(shift),...options.slice(0,shift)]}
+}
+
+export function explainSprint({cards,options},picked) {
+    const totals=options.map(c=>score([...cards,c]))
+    const correct=totals.indexOf(21)
+    const chosen=totals[picked]
+    const before=points(cards)
+    const after=points([...cards,options[correct]])
+    const note=before.soft && !after.soft?' Je aas telt nu als 1.':!before.soft && after.soft?' De aas telt als 11.':''
+    return {correct,chosen,tip:(picked===correct?'Goed! ':'Je kwam op '+chosen+'. ')+
+        'Met '+rank(options[correct])+' maak je 21.'+note}
 }

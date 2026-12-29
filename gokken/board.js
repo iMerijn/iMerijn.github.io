@@ -471,6 +471,13 @@ export function createBoard(app) {
         const what=app.online()?'chat':app.run.kind==='tour'?'tour':mode==='local'?'cup':'practice'
         info.replaceChildren(icon(what))
         info.title=app.online()?'Tafel en reacties':app.run.kind==='tour'?'Doel en hint':'Rondedetails'
+        const coach=mode==='solo' && phase==='play' && ['practice','free'].includes(app.run.kind)
+        info.classList.toggle('hasCoach',coach)
+        if(coach) {
+            info.title='Kaartcoach (C)'
+            info.append(el('span','Coach'))
+            info.setAttribute('aria-keyshortcuts','C')
+        } else info.removeAttribute('aria-keyshortcuts')
         info.setAttribute('aria-label',info.title)
         if(done) {
             doneControls(p,controls)
@@ -561,6 +568,7 @@ export function createBoard(app) {
         } else if(!$('controls').inert) {
             const action=Object.keys(keys).find(action=>keys[action]===key)
             if(action) node=$('controls').querySelector('[data-action="'+action+'"]')
+            if(key==='C' && $('info').classList.contains('hasCoach')) node=$('info')
             if(key==='N' && app.state.phase==='done') node=$('controls').querySelector('.gold')
         }
         if(node && !node.disabled && node.getClientRects().length) {
