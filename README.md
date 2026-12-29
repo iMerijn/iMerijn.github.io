@@ -96,18 +96,32 @@ Vier spellen in de tuin. Pak goud op de trampoline, versla de keeper, gooi een p
 
 | Spel | Zo speel je | Toetsenbord |
 |---|---|---|
-| [Salto Show](https://doetdednssechetnogwel.nl/sport/#trampoline) | Zes sprongen. Houd de draairichting vast en laat los als de wijzer in de groene boog komt. Probeer na een goede landing een dubbele salto. | Houd **←** of **→** vast en laat los. |
-| [Doelstrijd](https://doetdednssechetnogwel.nl/sport/#voetbal) | Zeven penalty’s. Mik op de ster en laat los om te schieten. Kies effect om de bal om de trainingspop te krullen. | Richt met de pijltjes, kies effect met **A**, **S** of **D** en schiet met **spatie**. |
-| [Basket Blitz](https://doetdednssechetnogwel.nl/sport/#basketbal) | Zeven worpen. Versleep de stippellijn en tik op **Gooi**. Scoor door de ring of via het bord. | Pas de boog aan met de pijltjes en gooi met **spatie**. |
-| [Waterwissel](https://doetdednssechetnogwel.nl/sport/#zwembad) | Draai de buizen in vier puzzels. Verbind de kraan links met het zwembad rechts en neem de drie sterren mee. **Tip** kost de zettenbonus. | Kies een vak met de pijltjes. **Spatie** draait, **Shift + spatie** draait terug en **Z** maakt een zet ongedaan. |
+| [Salto Show](https://doetdednssechetnogwel.nl/sport/#trampoline) | Houd de linker- of rechterhelft van het veld vast. Laat los als de wijzer in het groene vak komt. Na goede landingen spring je hoog genoeg voor een driedubbele salto. | Houd **←** of **→** vast en laat los. |
+| [Doelstrijd](https://doetdednssechetnogwel.nl/sport/#voetbal) | Mik op de ster en laat los als de keeper wegloopt. Zie je een oranje kruis? Geef de bal effect om de trainingspop te ontwijken. | Richt met de pijltjes, kies effect met **A**, **S** of **D** en schiet met **spatie**. |
+| [Basket Blitz](https://doetdednssechetnogwel.nl/sport/#basketbal) | Versleep de stippellijn en tik op **Gooi**. De lijn houdt rekening met de wind. Gele stippen tonen de baan van de bal na een stuit tegen het bord. | Pas de boog aan met de pijltjes en gooi met **spatie**. |
+| [Waterwissel](https://doetdednssechetnogwel.nl/sport/#zwembad) | Volg de druppels en draai de buizen tot het water via drie sterren naar het zwembad stroomt. **Tip** kost de zettenbonus. Met **Terug** herstel je ook een gewist bord. | Kies een vak met de pijltjes. **Spatie** draait, **Shift + spatie** draait terug en **Z** maakt een zet ongedaan. |
 
 De [vierkamp](https://doetdednssechetnogwel.nl/sport/#scores) telt je beste soloronde van vandaag per spel. Brons, zilver en goud zijn één, twee en drie sterren waard. Haal alle twaalf voor een perfecte dag. Om middernacht in Nederland begint een nieuwe reeks. Je persoonlijke records blijven in deze browser staan. De vierkamp en de dagkaart van de Arcade houden ieder hun eigen score bij.
 
-- Kies **Duel** om de beurt op hetzelfde scherm te spelen. Speler twee krijgt dezelfde opdrachten. Een duel verandert je solorecords niet.
+- Kies **Oefenen** na een soloronde. Pak één poging terug met dezelfde opdracht en begininstellingen. Na afloop krijg je een tip en zie je het verschil met je oorspronkelijke score. Je uitslag blijft staan.
+- Kies **Duel** om de beurt op hetzelfde scherm te spelen. Speler twee krijgt dezelfde opdrachten en ziet de score van speler één. Na afloop kun je beide spelers per poging vergelijken. Een duel verandert je solorecords niet.
 - Kies na een soloronde **Kopieer uitdaging**. De link bevat het spel, de reeks en de te halen score. Je kunt dus ook morgen nog dezelfde reeks spelen. Met **Nieuwe reeks** krijg je meteen andere opdrachten. Een vrije of eerdere reeks kan je persoonlijke record verbeteren.
 - Druk op **P** voor pauze en **M** voor geluid. Via **?** bekijk je de spelregels en kun je alle vier de spellen samen bewaren voor offline gebruik.
 
-Draai `npm test --prefix sport` voor de spelregels. Met Playwright, Chromium en WebKit test je de bediening, volledige wedstrijden en offlinekopie met `npm run test:browser --prefix sport`.
+### [EXIT Beker](https://doetdednssechetnogwel.nl/sport/#beker)
+
+Kies zelf met welk van de twaalf levels je begint. Je krijgt drie pogingen per level en verdient één ster per geslaagde opdracht. Je beste soloronde per level blijft in deze browser bewaard, ook na middernacht. Haal alle **36 sterren** om de beker te winnen. Je kunt de levels ook als duel of offline spelen.
+
+| Spel | Level 1 | Level 2 | Level 3 |
+|---|---|---|---|
+| Salto Show | [Op commando](https://doetdednssechetnogwel.nl/sport/#trampoline/beker/1) | [De wissel](https://doetdednssechetnogwel.nl/sport/#trampoline/beker/2) | [Drie op rij](https://doetdednssechetnogwel.nl/sport/#trampoline/beker/3) |
+| Doelstrijd | [Sterspeler](https://doetdednssechetnogwel.nl/sport/#voetbal/beker/1) | [Door de ring](https://doetdednssechetnogwel.nl/sport/#voetbal/beker/2) | [In beweging](https://doetdednssechetnogwel.nl/sport/#voetbal/beker/3) |
+| Basket Blitz | [Loepzuiver](https://doetdednssechetnogwel.nl/sport/#basketbal/beker/1) | [Via het bord](https://doetdednssechetnogwel.nl/sport/#basketbal/beker/2) | [Op en neer](https://doetdednssechetnogwel.nl/sport/#basketbal/beker/3) |
+| Waterwissel | [Onder slot](https://doetdednssechetnogwel.nl/sport/#zwembad/beker/1) | [Tandwielen](https://doetdednssechetnogwel.nl/sport/#zwembad/beker/2) | [Meesterzet](https://doetdednssechetnogwel.nl/sport/#zwembad/beker/3) |
+
+Schuif bij een gele wissel op de trampoline naar de andere kant. Bij voetbal geeft de stippelcirkel aan waar de ring straks is. Bij basketbal laat de pijl zien welke kant de basket op beweegt. Bij het zwembad draaien buizen met dezelfde letter tegelijk in tegengestelde richting.
+
+Draai `npm test --prefix sport` voor de spelregels. Met Playwright, Chromium en WebKit test je de bediening, volledige wedstrijden, alle 36 sterren en de offlinekopie met `npm run test:browser --prefix sport`.
 
 ## 🏃 [EXIT Park Run](https://doetdednssechetnogwel.nl/subway/)
 
