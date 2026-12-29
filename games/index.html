@@ -4,11 +4,12 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141031">
-  <meta name="description" content="Speel Quote Rush, EXIT Park Run, Brainrot Blackjack en de zes spelletjes uit de Slopkelder. Vier je dag met vier uitdagingen.">
+  <meta name="description" content="Speel de vier nieuwe spellen van de EXIT Sportdag, Quote Rush, EXIT Park Run, Brainrot Blackjack en de zes spelletjes uit de Slopkelder.">
   <title>DNSSEC Arcade · Alle games</title>
   <link rel="icon" href="./icon.svg?v=dev" type="image/svg+xml">
   <link rel="preload" href="/game/fonts/pixelify.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./arcade.css?v=dev">
+  <script type="importmap">{"imports":{"../sport/series.js":"../sport/series.js?v=dev"}}</script>
   <script type="module" src="./arcade.js?v=dev"></script>
 </head>
 <body>
@@ -25,7 +26,32 @@
       <button class="small" type="button" id="surprise" hidden><svg aria-hidden="true"><use href="#dice"/></svg> Verras me</button>
       <a class="jump" href="#dagkaart"><svg aria-hidden="true"><use href="#cup"/></svg> Dagkaart <span id="jumpCount"></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
     </header>
-    <section class="library" aria-label="Alle games">
+    <section id="sportdag" aria-labelledby="sportsTitle">
+      <div class="sportsHeading">
+        <h2 id="sportsTitle"><a href="/sport/"><img src="/subway/exit-toys.svg" width="50" height="37" alt="EXIT Toys">Sportdag</a></h2>
+        <span>Solo of met z’n tweeën</span>
+        <a class="stand" href="/sport/#scores"><svg aria-hidden="true"><use href="#cup"/></svg><span id="sportStand">Mijn vierkamp</span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
+      </div>
+      <div class="sportsList">
+        <a class="activity" href="/sport/#trampoline">
+          <img src="/sport/trampoline.webp?v=dev" width="896" height="532" alt="">
+          <div><h3>Salto Show</h3><span>6 sprongen</span><svg aria-hidden="true"><use href="#play"/></svg></div>
+        </a>
+        <a class="activity" href="/sport/#voetbal">
+          <img src="/sport/voetbal.webp?v=dev" width="896" height="532" alt="">
+          <div><h3>Doelstrijd</h3><span>7 penalty’s</span><svg aria-hidden="true"><use href="#play"/></svg></div>
+        </a>
+        <a class="activity" href="/sport/#basketbal">
+          <img src="/sport/basketbal.webp?v=dev" width="896" height="532" alt="">
+          <div><h3>Basket Blitz</h3><span>7 worpen</span><svg aria-hidden="true"><use href="#play"/></svg></div>
+        </a>
+        <a class="activity" href="/sport/#zwembad">
+          <img src="/sport/zwembad.webp?v=dev" width="896" height="532" alt="">
+          <div><h3>Waterwissel</h3><span>4 puzzels</span><svg aria-hidden="true"><use href="#play"/></svg></div>
+        </a>
+      </div>
+    </section>
+    <section class="library" aria-label="Meer games">
       <article class="rush">
         <a class="launch" href="/game/">
           <div class="art"><img src="/game/art/cover.webp" alt="" fetchpriority="high" width="1672" height="941"></div>

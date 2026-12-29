@@ -214,3 +214,67 @@ footer { margin-top: 25px; color: #bab1d5; font-size: 14px; text-align: center; 
   article,.art img { transition: none }
   article:has(.launch:hover),.launch:hover img { transform: none }
 }
+
+/* De vierkamp heeft een eigen dagscore naast de bestaande dagkaart. */
+#sportdag { margin-bottom:clamp(22px,3.8vh,38px) }
+.sportsHeading,.sportsHeading a { display:flex; align-items:center; gap:10px }
+.sportsHeading { margin-bottom:12px }
+.sportsHeading h2 { font-size:clamp(23px,2.4vw,31px); text-shadow:0 3px #55368e }
+.sportsHeading img { width:1.55em; height:auto; transform:rotate(-6deg); filter:drop-shadow(0 3px #160f27) }
+.sportsHeading > span { border-left:1px solid #8277a9; padding-left:14px; margin-left:5px; color:#dfd9f6; font-size:15px }
+.sportsHeading a { min-height:44px }
+.sportsHeading .stand { margin-left:auto; color:var(--gold); font-weight:650; gap:8px }
+.sportsHeading .stand svg:last-child { width:14px }
+.sportsHeading a:hover { color:white; text-decoration:underline; text-underline-offset:5px }
+.sportsList { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:clamp(12px,1.5vw,22px) }
+.activity {
+  --bright:#c1fa60;
+  position:relative; isolation:isolate; display:block; min-width:0;
+  background:#251d43; border:2px solid #7161a4; border-radius:17px;
+  box-shadow:0 6px #100b24; overflow:hidden;
+}
+.activity img { display:block; width:100%; height:auto; aspect-ratio:1.95; object-fit:cover; object-position:50% 46% }
+.activity div { display:grid; grid-template-columns:1fr auto; align-items:center; gap:3px; padding:11px 15px 12px }
+.activity h3 { font:700 clamp(20px,1.83vw,24px)/1.04 Pixel,monospace; margin:0; letter-spacing:-.02em }
+.activity svg {
+  grid-column:2; grid-row:1/3; justify-self:end; width:37px; height:37px; padding:10px 9px 11px 12px;
+  background:var(--bright); color:#1b1234; border-radius:12px; box-shadow:inset 0 -4px #7cb636,0 3px #0e0722;
+}
+.activity span { font-size:14px; font-weight:600; color:var(--lavender) }
+.activity:hover,.activity:focus-visible { border-color:var(--bright); background:#39325f }
+.activity.played span { color:var(--bright) }
+@media (min-width:1051px) {
+  header { margin-bottom:clamp(13px,2.4vh,24px) }
+  main { padding-top:clamp(22px,3.3vh,44px) }
+}
+@media (max-width:1050px) {
+  .sportsList { gap:13px }
+  .activity img { aspect-ratio:1.5 }
+  .activity div { padding:11px }
+  .activity h3 { font-size:19px }
+  .activity svg { width:30px; height:30px; padding:8px 7px 10px 10px }
+  .activity span { font-size:13px }
+}
+@media (max-width:790px) {
+  .sportsList { grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px 13px }
+  .activity img { aspect-ratio:1.83 }
+  .activity h3 { font-size:22px }
+  .activity div { padding:13px }
+  .sportsHeading > span { display:none }
+}
+@media (max-width:575px) {
+  .sportsList { gap:16px 10px }
+  .sportsHeading { margin-bottom:8px }
+  .sportsHeading h2 { font-size:clamp(18px,5vw,25px) }
+  .sportsHeading h2 a { gap:6px }
+  .sportsHeading .stand { font-size:14px; gap:6px }
+  .activity { border-radius:14px }
+  .activity img { aspect-ratio:1.6 }
+  .activity h3 { font-size:clamp(16px,4.4vw,22px) }
+  .activity span { font-size:clamp(12px,3.3vw,15px) }
+  .activity div { padding:10px 8px; gap:3px 1px }
+}
+@media (max-width:379px) {
+  .activity svg { width:24px; height:26px; border-radius:8px; padding:6px 6px 9px 8px }
+  .sportsHeading .stand { font-size:13px }
+}

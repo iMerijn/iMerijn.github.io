@@ -1,5 +1,7 @@
 // Only the games own their saves. Opening the arcade must also be safe
 // while another tab has a run, a table or a listening session in progress.
+import { Scores, medal, medalNames } from '../sport/series.js'
+
 const zone = 'Europe/Amsterdam'
 const dayKey = new Intl.DateTimeFormat('sv-SE', { timeZone: zone })
 const dayName = new Intl.DateTimeFormat('nl-NL', { timeZone: zone, weekday: 'long', month: 'long', day: 'numeric' })
@@ -61,6 +63,11 @@ function arcade() {
   const notice = byId('notice').textContent
   const steps = [...document.querySelectorAll('.challenges a')]
   const defaults = [...document.querySelectorAll('.stat, .challenges small')].map(e => [e, e.textContent])
+  const sport = new Scores(() => localStorage)
+  const activities = [...document.querySelectorAll('.activity')].map(link => {
+    const stat = link.querySelector('span')
+    return { link, id: link.hash.slice(1), stat, fallback: stat.textContent }
+  })
   const surprise = byId('surprise')
   const share = byId('share')
   const copy = byId('copy')
@@ -72,6 +79,14 @@ function arcade() {
     const { available, records, result } = progress(key => localStorage.getItem(key), date)
     for (const [e, text] of defaults) e.textContent = text
     for (const [id, text] of Object.entries(records)) if (text) byId(id).textContent = text
+    const cup = sport.summary(date)
+    byId('sportStand').textContent = cup.count ? 'Vierkamp · ' + cup.medals + '/12 ★' : 'Mijn vierkamp'
+    for (const { id, stat, fallback, link } of activities) {
+      const row = cup.rows.find(r => r.id === id)
+      const played = row?.today != null
+      link.classList.toggle('played', played)
+      stat.textContent = played ? medalNames[medal(id, row.today)] + ' · ' + number(row.today) + ' pt' : fallback
+    }
     byId('today').textContent = dayName.format(now)
     byId('today').dateTime = date
     const completed = result.filter(r => r.done).length
@@ -109,7 +124,7 @@ function arcade() {
       share.textContent = 'Kopieer de selectie'
     }
   }
-  const choices = [...document.querySelectorAll('.launch, .quick a:not([href$="#records"])')]
+  const choices = [...document.querySelectorAll('.activity, .launch, .quick a:not([href$="#records"])')]
   surprise.hidden = false
   surprise.onclick = () => {
     const link = choices[Math.floor(Math.random() * choices.length)]

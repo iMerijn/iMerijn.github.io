@@ -107,3 +107,45 @@ for (const engine of engines) {
         assert.equal(await p.locator('#victory').isVisible(), false)
     })
 }
+
+for (const engine of engines) {
+    test(engine.name() + ' · vier nieuwe spellen hebben eigen ingangen en een aparte dagscore', async t => {
+        const p = await localPage(t, engine, 320, 568)
+        await p.clock.setFixedTime(new Date('2026-12-29T15:00:00Z'))
+        await p.goto(site + 'overzicht/')
+        await p.tap('a[href="/sport/"]')
+        await p.click('#back')
+        await p.waitForURL(site + 'games/')
+        const records = {
+            trampoline: 1500, voetbal: 1700, basketbal: 1250, zwembad: 1400,
+        }
+        await p.evaluate(records => {
+            for (const [id, score] of Object.entries(records)) {
+                localStorage.setItem('exit-sportdag.v1.'+id, JSON.stringify({best:score, date:'2026-12-29',score}))
+            }
+            window.dispatchEvent(new Event('storage'))
+        }, records)
+        assert.equal(await p.innerText('#sportStand'), 'Vierkamp · 12/12 ★')
+        assert.equal(await p.innerText('#progress'), '0 / 4 gehaald')
+        assert.equal(await p.locator('.activity.played').count(), 4)
+        assert.ok(await p.evaluate(() => document.documentElement.scrollWidth === innerWidth))
+        assert.ok(await p.locator('.activity img').evaluateAll(nodes=>nodes.every(node=>node.naturalWidth>0)))
+        for (const id of Object.keys(records)) {
+            await p.click('a.activity[href="/sport/#'+id+'"]')
+            await p.waitForSelector('body[data-id='+id+'] #start:visible')
+            await p.tap('#back')
+            await p.waitForSelector('#home:visible')
+            await p.click('#back')
+            await p.waitForURL(site+'games/')
+        }
+        await p.click('.stand')
+        await p.waitForSelector('#panel[open] .values')
+        assert.match(await p.innerText('#content'),/12 \/ 12 sterren/)
+        await p.keyboard.press('Escape')
+        await p.clock.setFixedTime(new Date('2026-12-29T23:00:01Z'))
+        await p.click('#back')
+        await p.waitForSelector('#surprise:visible')
+        assert.equal(await p.innerText('#sportStand'),'Mijn vierkamp')
+        assert.equal(await p.locator('.activity.played').count(),0)
+    })
+}
