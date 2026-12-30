@@ -30,7 +30,9 @@ Druk op **/** om te zoeken. Typ bijvoorbeeld `parkduel` of `quote` en open de pa
 
 - Je keuze voor licht of donker blijft bewaard in deze browser. Zonder eigen keuze volgen de overzichts- en kantoorpagina’s je apparaat.
 - Van december tot en met februari ligt er sneeuw op de knoppen. Tik op een sneeuwkapje en kijk hoe het terugkomt. Oddly satisfying.
-- Bladwijzers staan per onderdeel in je browser. Ze verhuizen niet vanzelf mee naar je telefoon. Verwijder je de sitegegevens, dan verdwijnen ook je lokale favorieten en spelstanden.
+- Open [Bewaard](https://doetdednssechetnogwel.nl/overzicht/#bewaard) voor je eigen pagina’s en de aantallen bewaarde quotes, klantparels en spellen. Met een tik kom je bij de juiste verzameling.
+- Kies **Bladwijzers meenemen → Downloaden**. Open op je andere apparaat dezelfde plek, kies **Bestand kiezen**, controleer de aantallen en druk op **Toevoegen**. Dubbele verwijzingen worden overgeslagen en je bestaande favorieten blijven staan.
+- Houd het bestand voor jezelf. Het bevat verwijzingen naar vier verzamelingen. Je stemmen, spelstanden, luistermomenten en media blijven erbuiten. Wis je alle sitegegevens, dan verdwijnen ook je lokale gegevens.
 
 ## [Quotes](https://doetdednssechetnogwel.nl/quotes/)
 
@@ -258,7 +260,7 @@ De site draait als statische bestanden op GitHub Pages. Wil je iets aanpassen? B
 | Overzicht, kantoor en foutpagina | `overzicht/`, `404.html`, `assets/pages.css`, `assets/pages-nav.css`, `assets/pages-theme.js` en `assets/site.js` |
 | Quotes | `quotes/quotes.md` bevat de uitspraken gescheiden door `---`. `quotes/collectie.js` verzorgt de volgorde en links. `quotes/quotes.js` toont de collectie en stemmen. |
 | Klantparels en Beheer | `klantparels/parels.js` en `admin/admin.js` delen de bestandscontroles in `assets/parel-media.js`. `assets/public-text.js` herkent mogelijke privégegevens. |
-| Arcade | `games/spellen.js` bevat de spellijst. `games/zoeker.js` toont de zoekresultaten en speelweek. `games/arcade.js` leest de lokaal opgeslagen scores. |
+| Arcade | `games/catalogus.js` bevat de spellijst. `games/zoeker.js` toont de zoekresultaten en speelweek. `games/arcade.js` leest de lokaal opgeslagen scores. |
 | Spellen | [Quote Rush](game/README.md) in `game/`, Sportdag in `sport/`, Park Run in `subway/` en Blackjack in `gokken/` |
 | Spellen offline | `game/offline.js` en `game/offline-worker.js` delen de logica. Iedere map heeft een eigen registratie en cache. |
 | Slopify | `muziek/slopify.js`, `muziek/bieb.js`, `muziek/momenten.js` en `muziek/offline.js`. De serviceworker `muziek/sw.js` is beperkt tot `/muziek/`. |

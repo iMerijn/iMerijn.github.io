@@ -21,6 +21,9 @@
     <link rel="icon" type="image/svg+xml" href="/assets/rocket.svg?v=dev">
     <link rel="stylesheet" href="/overzicht/overzicht.css?v=dev">
     <script defer src="/assets/site.js?v=dev"></script>
+    <script type="importmap">
+        {"imports":{"../games/catalogus.js":"../games/catalogus.js?v=dev"}}
+    </script>
     <script defer src="/overzicht/overzicht.js?v=dev"></script>
 </head>
 <body>
@@ -59,6 +62,18 @@
             <p id="count" role="status"></p>
         </div>
         <p id="storage-note" hidden>Bewaren werkt nu alleen zolang je deze pagina openhoudt.</p>
+        <section id="collections" aria-labelledby="mine" hidden>
+            <div class="collection-top">
+                <h2 id="mine">Mijn bladwijzers</h2>
+                <button class="site-btn" id="carry" aria-haspopup="dialog">Bladwijzers meenemen</button>
+            </div>
+            <nav aria-label="Bewaard in deze browser">
+                <a href="/quotes/#bewaard" data-list="quotes">Quotes <span></span></a>
+                <a href="/klantparels/#bewaard" data-list="pearls">Klantparels <span></span></a>
+                <a href="/games/#bewaard" data-list="games">Spellen <span></span></a>
+            </nav>
+            <p id="carry-error" role="status"></p>
+        </section>
         <div class="grid">
             <article data-id="quotes" data-group="Kantoor" data-hint="quote dagquote stemmen favoriet">
                 <a class="card" href="/quotes/">
@@ -161,5 +176,29 @@
             <p></p><button class="site-btn" id="reset">Alle pagina’s tonen</button>
         </div>
     </main>
+    <dialog id="transfer" aria-labelledby="transfer-title" class="site-copy">
+        <h2 id="transfer-title">Bladwijzers meenemen</h2>
+        <p>Download je bladwijzers en open het bestand hier in een andere browser. Bestaande bladwijzers blijven staan.</p>
+        <p>Het bestand bevat verwijzingen naar pagina’s, quotes, klantparels en spellen. Houd het voor jezelf. Teksten, media, stemmen en spelstanden blijven erbuiten.</p>
+        <div class="transfer-actions">
+            <button type="button" class="site-btn" id="download-bookmarks">Downloaden</button>
+            <input id="bookmark-file" type="file" accept=".json,application/json" hidden>
+            <button type="button" class="site-btn" id="open-bookmarks">Bestand kiezen</button>
+        </div>
+        <div id="preview" hidden>
+            <h3>Toevoegen aan deze browser</h3>
+            <ul>
+                <li>Pagina’s <b data-new="pages"></b></li>
+                <li>Quotes <b data-new="quotes"></b></li>
+                <li>Klantparels <b data-new="pearls"></b></li>
+                <li>Spellen <b data-new="games"></b></li>
+            </ul>
+        </div>
+        <p id="transfer-status" role="status"></p>
+        <div class="transfer-actions">
+            <button type="button" class="site-btn" id="merge-bookmarks" hidden>Toevoegen</button>
+            <button type="button" class="site-btn" id="close-transfer">Sluiten</button>
+        </div>
+    </dialog>
 </body>
 </html>

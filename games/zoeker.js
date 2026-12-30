@@ -75,12 +75,20 @@ export function finder() {
     }
   }
   function route() {
-    if (location.hash === '#spelzoeker') open()
+    if (location.hash === '#bewaard') {
+      saved = true
+      filter()
+      open()
+    } else if (location.hash === '#spelzoeker') open()
     else if (box.open) box.close()
   }
-  pinned.onclick = () => { saved = !saved; filter() }
+  function toggleSaved(value) {
+    saved = value
+    if (!saved && location.hash === '#bewaard') history.replaceState(null, '', '#spelzoeker')
+  }
+  pinned.onclick = () => { toggleSaved(!saved); filter() }
   clear.onclick = () => {
-    saved = false
+    toggleSaved(false)
     people.value = time.value = group.value = term.value = ''
     filter()
     term.focus()
@@ -92,7 +100,7 @@ export function finder() {
   function close() {
     // De browser stelt het close-event uit. Wis de route voor het sluiten,
     // zodat onmiddellijk herladen ook de spelzoeker gesloten laat.
-    if (location.hash === '#spelzoeker') history.replaceState(null, '', location.pathname + location.search)
+    if (['#spelzoeker', '#bewaard'].includes(location.hash)) history.replaceState(null, '', location.pathname + location.search)
     box.close()
     byId('openFinder').focus({ preventScroll: true })
   }

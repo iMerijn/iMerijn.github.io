@@ -23,12 +23,18 @@ const DnsSite = (() => {
             } catch { saved.clear() }
         }
         read()
-        window.addEventListener('storage', event => {
-            if (!persistent || event.key !== key && event.key !== null) return
+        function refresh() {
+            if (!persistent) return
             read()
             onChange()
+        }
+        window.addEventListener('pageshow', event => { if (event.persisted) refresh() })
+        window.addEventListener('storage', event => {
+            if (!persistent || event.key !== key && event.key !== null) return
+            refresh()
         })
         return {
+            refresh,
             has: id => saved.has(id),
             ids: () => [...saved],
             get persistent() { return persistent },
