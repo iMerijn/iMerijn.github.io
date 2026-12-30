@@ -5,6 +5,7 @@ import { newRun, move, step, charge, chaseProgress, chaseTime, magnetTime } from
 import {
   challenge, challengeHash, coach, daily, dailyLength, dailyRecord, endless, practice, result, routeRandom, today,
 } from '../../subway/routes.js'
+import { newDuel, nextLeg, finishLeg, duelScore, readDuel, raceLabel } from '../../subway/duel.js'
 import { ahead, groundAt, maxSpeed, startSpeed, ramp } from '../../subway/course.js'
 
 function advance(run, distance, events = []) {
@@ -359,4 +360,61 @@ test('Duellink reproduceert ook de start van een beginner en weigert ongeldige d
   }
   for (const hash of ['#race=-1-1-9', '#race=zzzzzzz-0-9', '#race=1-3-9', '#race=a-0-0', '#race=a-1-1.5'])
     assert.equal(challenge(hash), null)
+})
+
+test('Parkduel wisselt de startspeler en geeft beide spelers per ronde dezelfde volledige route', () => {
+  for (const kind of ['short', 'long', 'series']) {
+    let duel = newDuel(kind, 0xfffedabc)
+    const players = [], courses = [], distances = []
+    while (nextLeg(duel)) {
+      const leg = nextLeg(duel)
+      const run = newRun(routeRandom(leg.seed), leg.veteran, leg)
+      players.push(leg.player)
+      courses.push(leg.seed)
+      distances.push(leg.end)
+      const before = JSON.stringify(run.items)
+      const { changes, stunts } = followCoins(run, leg.seed)
+      assert.ok(run.finished)
+      if (leg.rival) {
+        const first = newRun(routeRandom(courses.at(-2)), true, leg)
+        assert.equal(JSON.stringify(first.items), before)
+        assert.deepEqual(followCoins(first, leg.seed), { changes, stunts })
+        assert.deepEqual(leg.rival, { meters: leg.end, coins: run.coins, hoops: run.hoops })
+      }
+      duel = finishLeg(duel, run)
+      if (nextLeg(duel)) assert.deepEqual(readDuel(JSON.parse(JSON.stringify(duel))), duel)
+    }
+    assert.deepEqual(players, kind === 'series' ? [1, 2, 2, 1, 1, 2] : [1, 2])
+    assert.deepEqual(distances, kind === 'series' ? [300, 300, 450, 450, 600, 600] : kind === 'long' ? [600, 600] : [300, 300])
+    assert.equal(new Set(courses).size, players.length / 2)
+    assert.equal(duelScore(duel).won, 0)
+    assert.equal(readDuel(duel), null)
+  }
+})
+
+test('Afstand beslist een Parkduel, daarna munten en ringen. Een ronde kan ook gelijk eindigen', () => {
+  let duel = newDuel('series', 0)
+  const add = (distance, coins, hoops) => { duel = finishLeg(duel, { distance, coins, hoops, crash: 'gate' }) }
+  add(91.4, 33, 2)
+  assert.equal(duelScore(duel).won, null)
+  assert.equal(raceLabel(nextLeg(duel), 90, 34, 3), 'Doel 91 m')
+  assert.equal(raceLabel(nextLeg(duel), 91, 33, 2), 'Gelijk')
+  assert.equal(raceLabel(nextLeg(duel), 92, 0, 0), 'Voorbij!')
+  add(90.8, 41, 3)
+  add(201, 57, 0)
+  add(201, 56, 2)
+  add(170, 45, 2)
+  add(170, 45, 1)
+  assert.deepEqual(duelScore(duel).points, [2, 1])
+  assert.equal(duelScore(duel).won, 1)
+  assert.equal(finishLeg(duel, { distance: 45, coins: 3, hoops: 0, crash: 'boxes' }), duel)
+})
+
+test('Beschadigde tussenstanden en onafgemaakte beurten tellen niet mee bij een duel', () => {
+  const match = newDuel('short', 42)
+  for (const state of [null, 8, [], match, { kind: 'test', seed: 1, turns: [] },
+    { ...match, turns: [{}] }, { ...match, turns: [{ meters: 301, coins: 2, hoops: 2 }] },
+    { ...match, turns: [{ meters: 78, coins: -1, hoops: 0 }] }]) assert.equal(readDuel(state), null)
+  assert.equal(finishLeg(match, { distance: 0, coins: 0, hoops: 0 }), match)
+  assert.throws(() => newDuel('long', -1))
 })

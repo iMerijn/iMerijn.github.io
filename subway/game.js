@@ -2,6 +2,8 @@ import { newRun, move, step, charge, chaseTime, advice } from './run.js'
 import { createPark } from './park.js'
 import { OfflineGame } from '../game/offline.js'
 import { routeRandom, daily, endless, practice, challenge, today, coach, hoopGoal } from './routes.js'
+import { ParkDuel } from './duel-view.js'
+import { raceLabel } from './duel.js'
 import { ParkLog, format, invite } from './scoreboard.js'
 
 const el = (id) => document.getElementById(id)
@@ -23,6 +25,7 @@ let mode = 'menu',
   noticeUntil = 0,
   startedAt = 0
 const log = new ParkLog()
+const duel = new ParkDuel()
 const offline = new OfflineGame(syncDownload, 'park-run.offline.')
 function syncDownload() {
   el('download').hidden = !offline.supported || mode !== 'help'
@@ -167,7 +170,8 @@ function hud() {
     const target = route.end ?? route.target
     if (target) {
       el('routeProgress').style.transform = 'scaleX(' + Math.min(1, lastMeters / target) + ')'
-      el('progress').textContent = route.target && lastMeters > target ? 'Voorbij!' :
+      el('progress').textContent = route.kind === 'duel' ? raceLabel(route, lastMeters, run.coins, run.hoops) :
+        route.target && lastMeters > target ? 'Voorbij!' :
         format(target) + (route.kind === 'daily' ? ' · ' + run.hoops + '/' + hoopGoal + ' ringen' : '')
     }
   }
@@ -186,11 +190,14 @@ function hud() {
 function show(next) {
   mode = next
   swipe = null
-  const menu = ['menu', 'help', 'intro', 'records'].includes(mode)
+  const menu = ['menu', 'help', 'intro', 'records', 'duel'].includes(mode)
   const playing = mode === 'play'
   canvas.classList.toggle('play', !menu)
-  panel.classList.toggle('finish', mode === 'over')
-  for (const id of ['menu', 'back', 'record', 'help']) el(id).hidden = !menu
+  const duelResult = mode === 'over' && route.kind === 'duel'
+  panel.classList.toggle('finish', mode === 'over' && !duelResult)
+  panel.classList.toggle('duel', mode === 'duel' || duelResult)
+  el('duel-change').hidden = true
+  for (const id of ['menu', 'back', 'record', 'help', 'duel']) el(id).hidden = !menu
   el('pause').hidden = !playing && mode !== 'count'
   el('stats').hidden = menu || mode === 'over'
   el('pad').hidden = !playing || !el('padOn').checked
@@ -215,7 +222,7 @@ function show(next) {
   }[mode] || ''
   el('guide').hidden = mode !== 'help' && mode !== 'pause'
   syncDownload()
-  el('results').hidden = mode !== 'over'
+  el('results').hidden = mode !== 'over' || duelResult
   el('details').hidden = !['intro', 'records'].includes(mode)
   el('padChoice').hidden = ['records', 'over'].includes(mode)
   el('action').textContent = { help: 'Begrepen', pause: 'Verder', over: 'Opnieuw', intro: 'Start', records: 'Terug' }[mode]
@@ -223,7 +230,12 @@ function show(next) {
   el('share').hidden = el('link').hidden = true
   el('arcade').hidden = mode !== 'records' && !(mode === 'over' && route.kind === 'daily')
   if (!el('details').hidden) log.intro(route, mode === 'records')
-  if (mode === 'over') {
+  if (mode === 'duel' || duelResult) {
+    el('details').hidden = false
+    el('padChoice').hidden = false
+    if (duelResult) duel.finish(run)
+    else duel.open()
+  } else if (mode === 'over') {
     el('reason').textContent = advice[run.crash] || ''
     log.finish(route, run)
     invite(route, run)
@@ -244,6 +256,9 @@ function reset(next, selection = endless(log.best)) {
   lastMeters = lastCoins = -1
   el('distance').classList.remove('record')
   el('routeName').textContent = { daily: 'Dagrit', practice: 'Oefenen', race: 'Duel' }[route.kind] || ''
+  if (route.kind === 'duel') el('routeName').textContent = 'Speler ' + route.player
+  el('duel-marker').hidden = !route.rival
+  if (route.rival) el('duel-marker').style.left = 100 * route.rival.meters / route.end + '%'
   el('charge').parentElement.hidden = run.practice
   startedAt = time
   hud()
@@ -258,6 +273,8 @@ function resume() {
     countdown = 1.8
     el('count').textContent = '3'
     show('count')
+  } else if (mode === 'duel' || (mode === 'over' && route.kind === 'duel')) {
+    reset('play', duel.start())
   } else if (mode === 'over' || mode === 'intro') {
     if (route.kind === 'daily' && route.date !== today()) return preview(daily())
     reset('play', route.kind === 'endless' ? endless(log.best) : route)
@@ -318,6 +335,7 @@ function play(direction) {
 el('start').onclick = () => reset('play')
 el('daily').onclick = () => preview(daily())
 el('practice').onclick = () => preview(practice)
+el('duel').onclick = () => show('duel')
 el('record').onclick = () => show('records')
 el('help').onclick = () => show('help')
 el('pause').onclick = () => show('pause')
@@ -474,13 +492,14 @@ function render(now) {
     finish = reduced.matches ? 1 : Math.min(1, finish + dt / (run.pressure ? 0.67 : 0.46))
     if (finish === 1) show('over')
   }
-  park.draw(run, menu || ['help', 'intro', 'records'].includes(mode), time - startedAt, dt, finish, marker())
+  park.draw(run, menu || ['help', 'intro', 'records', 'duel'].includes(mode), time - startedAt, dt, finish, marker())
 }
 function openRoute() {
   if (mode !== 'menu') return
   const hash = location.hash
   if (hash === '#dagrit') preview(daily())
   else if (hash === '#oefenen') preview(practice)
+  else if (hash === '#parkduel') show('duel')
   else if (hash === '#records') show('records')
   else if (challenge(hash)) preview(challenge(hash))
   else if (hash.startsWith('#race=')) message('Ongeldige racelink')
@@ -493,7 +512,7 @@ async function boot() {
     dirty = true
   })
   el('loading').hidden = true
-  for (const id of ['start', 'daily', 'practice', 'record', 'help']) el(id).disabled = false
+  for (const id of ['start', 'daily', 'practice', 'record', 'help', 'duel']) el(id).disabled = false
   window.addEventListener('hashchange', openRoute)
   openRoute()
   offline.check()

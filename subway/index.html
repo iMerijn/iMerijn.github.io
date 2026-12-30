@@ -10,7 +10,7 @@
   <link rel="preload" href="./vendor/lilita.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="preload" href="../game/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./style.css?v=dev">
-  <script type="importmap">{"imports":{"../game/offline.js":"../game/offline.js?v=dev","./scoreboard.js":"./scoreboard.js?v=dev","./routes.js":"./routes.js?v=dev","./zones.js":"./zones.js?v=dev","./course.js":"./course.js?v=dev","./equipment.js":"./equipment.js?v=dev","./actors.js":"./actors.js?v=dev","./scenery.js":"./scenery.js?v=dev","./run.js":"./run.js?v=dev","./park.js":"./park.js?v=dev","./models.js":"./models.js?v=dev"}}</script>
+  <script type="importmap">{"imports":{"./duel.js":"./duel.js?v=dev","./duel-view.js":"./duel-view.js?v=dev","../game/offline.js":"../game/offline.js?v=dev","./scoreboard.js":"./scoreboard.js?v=dev","./routes.js":"./routes.js?v=dev","./zones.js":"./zones.js?v=dev","./course.js":"./course.js?v=dev","./equipment.js":"./equipment.js?v=dev","./actors.js":"./actors.js?v=dev","./scenery.js":"./scenery.js?v=dev","./run.js":"./run.js?v=dev","./park.js":"./park.js?v=dev","./models.js":"./models.js?v=dev"}}</script>
   <script type="module" src="./game.js?v=dev"></script>
 </head>
 <body>
@@ -35,6 +35,10 @@
       </div>
     </div>
     <div class="spacer"></div>
+    <button class="pill" id="duel" disabled aria-label="Parkduel, twee spelers" title="Parkduel op één scherm">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="7" cy="7" r="3"/><circle cx="17" cy="7" r="3"/><path d="M2 19v-2a5 5 0 0 1 10 0v2m0-2a5 5 0 0 1 10 0v2"/></svg>
+      <span>Duel</span>
+    </button>
     <button class="square" id="sound" aria-label="Geluid" title="Geluid (M)" aria-pressed="true">
       <svg viewBox="0 0 24 24"><path d="M3 9h4l5-5v16l-5-5H3z" fill="currentColor"/><path id="waves" d="M16 8q4 4 0 8M19 4q8 8 0 16"/><path id="muted" d="m16 9 6 6m-6 0 6-6"/></svg>
     </button>
@@ -86,7 +90,7 @@
       </div>
     </section>
     <div id="target" hidden>
-      <div class="track"><span id="routeProgress"></span></div>
+      <div class="track"><span id="routeProgress"></span><i id="duel-marker" hidden></i></div>
       <b id="routeName"></b><span id="progress"></span>
     </div>
     <div id="pad" aria-label="Besturing" role="group" hidden>
@@ -119,6 +123,7 @@
     </div>
     <label id="padChoice"><input type="checkbox" id="padOn"> Knoppen in beeld</label>
     <button class="primary" id="action">Verder</button>
+    <button id="duel-change" hidden>Ander duel</button>
     <button id="share" class="extra" hidden>Deel deze route</button>
     <input id="link" aria-label="Uitdagingslink" hidden readonly>
     <a id="arcade" href="/games/" hidden>Alle games</a>

@@ -988,3 +988,62 @@ body:has(#pad:not([hidden])) #target {
     min-width: 0;
   }
 }
+
+/* Parkduel op één scherm */
+#duel {
+  pointer-events: auto;
+  background: #d3ff80;
+  color: var(--ink);
+  box-shadow: inset 0 -4px #a0de57, 0 4px var(--ink), 0 6px #014d8f44;
+  padding-inline: 0.62em;
+}
+#duel svg {
+  width: 1.15em;
+  height: 1.15em;
+  stroke-width: 2.4;
+}
+.track { position: relative; }
+#duel-marker { position: absolute; top: 0; bottom: 0; width: 4px; background: white; transform: translateX(-100%); }
+#panel.duel .primary { margin: 0.6em auto 0.38em; font-size: clamp(24px, 4.1dvh, 32px); }
+#panel.duel #home { margin: 0.74em auto 0; }
+#duel-change { background: none; text-decoration: underline; text-underline-offset: 4px; margin: 0.65em auto; min-height: 34px; }
+.duel-choices { display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
+.duel-choices button {
+  flex-direction: column;
+  gap: 2px;
+  min-height: 66px;
+  border: 2px solid #a2bc92;
+  border-radius: 12px;
+  color: var(--ink);
+  background: #f5faea;
+}
+.duel-choices button[aria-pressed=true] { border-color: var(--ink); background: #cbfc7e; box-shadow: 0 3px var(--ink); }
+.duel-choices button:focus-visible, #duel-change:focus-visible, .duel #action:focus-visible { outline: 3px solid #006ab1; outline-offset: 3px; }
+.duel-choices strong { font: 400 1.04em Lilita, sans-serif; }
+.duel-choices span { font-size: .79em; }
+#details .duel-rule { font-size: .86em; color: #355a4c; }
+.duel-comparison { text-align: left; font-size: .92em; }
+.duel-comparison + .duel-comparison { margin-top: .75em; }
+.duel-stand { display: flex; justify-content: space-evenly; align-items: center; }
+.duel-stand strong { border-radius: 10px; padding: 5px 12px; color: #ffde28; background: var(--ink); font: 400 1.4em Lilita; }
+@media (max-width: 405px) {
+  #duel { font-size: 16px; padding-inline: 9px; gap: .28em; }
+  #record { padding-inline: 8px; }
+  #panel.duel { padding-inline: 14px; }
+  .duel-comparison .stat { padding-inline: .5em; }
+}
+@media (max-width: 350px) {
+  #record { font-size: 16px; }
+}
+header .square, #duel { flex-shrink: 0; }
+#record { min-width: 0; }
+#record .cup { flex-shrink: 0; }
+#best { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+@media (max-width: 380px) {
+  #duel svg { display: none; }
+  #record { gap: .28em; }
+}
+@media (max-width: 335px) {
+  header { gap: 5px; inset-inline: max(9px, env(safe-area-inset-left)) max(9px, env(safe-area-inset-right)); }
+  #record { padding-inline: 5px; }
+}
