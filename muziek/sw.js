@@ -4,7 +4,7 @@
 // De nummers zelf staan in IndexedDB, zie bieb.js. Hoezen van bewaarde nummers staan in
 // 'slopify-hoezen'.
 const SCHIL = 'slopify-schil-1', HOEZEN = 'slopify-hoezen';
-const hoortErbij = u => u.origin === location.origin && /^\/(muziek\/|assets\/|klantparels\/config\.js)/.test(u.pathname) && !/\.(m4a|mp3|mp4|webm)$/.test(u.pathname);
+const hoortErbij = u => u.origin === location.origin && /^\/(muziek\/|assets\/)/.test(u.pathname) && !/\.(m4a|mp3|mp4|webm)$/.test(u.pathname);
 
 async function bewaar(verzoek, antwoord) {
     const c = await caches.open(SCHIL), pad = new URL(verzoek.url || verzoek, location.origin).pathname;
@@ -21,12 +21,14 @@ self.addEventListener('install', e => {
         const html = await r.clone().text();
         const bij = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(m => m[1]).concat('/muziek/nummers.json', '/muziek/artiesten.json');
         await bewaar('/muziek/', r);
-        await Promise.all(bij.map(u => fetch(u).then(x => x.ok && bewaar(u, x)).catch(() => {})));
+        await Promise.all(bij.filter(u => hoortErbij(new URL(u, location.origin))).map(u => fetch(u).then(x => x.ok && bewaar(u, x)).catch(() => {})));
     })().catch(() => {}));
 });
 
 self.addEventListener('activate', e => e.waitUntil((async () => {
     for (const naam of await caches.keys()) if (naam.startsWith('slopify-schil') && naam !== SCHIL) await caches.delete(naam);
+    // De openbare uploadconfig is alleen online nodig. Wis ook oude kopieën.
+    await (await caches.open(SCHIL)).delete('/klantparels/config.js', { ignoreSearch: true });
     await self.clients.claim();
 })()));
 

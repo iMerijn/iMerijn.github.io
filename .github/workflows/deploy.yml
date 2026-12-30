@@ -22,21 +22,16 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Genereer klantparels/config.js vanuit secrets
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Controleer site en spelregels
+        run: node --test .github/tests/*.test.mjs
+      - name: Schrijf alleen de openbare uploadinstellingen
         env:
-          ADMIN_PASSWORD: ${{ secrets.ADMIN_PASSWORD }}
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
-          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
           CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
-        run: |
-          cat > klantparels/config.js <<EOF
-          const CONFIG = {
-            adminPassword: "$ADMIN_PASSWORD",
-            cloudinaryCloudName: "$CLOUDINARY_CLOUD_NAME",
-            cloudinaryApiKey: "$CLOUDINARY_API_KEY",
-            cloudinaryUploadPreset: "$CLOUDINARY_UPLOAD_PRESET"
-          };
-          EOF
+        run: node .github/scripts/public-config.mjs > klantparels/config.js
       - name: Versienummer op gedeelde assets (cache busting)
         # Links naar /assets/ staan in de HTML als ?v=dev. Hier wordt dat de
         # commit-code, zodat browsers na elke deploy de nieuwe CSS/JS ophalen

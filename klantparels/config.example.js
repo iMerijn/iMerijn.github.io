@@ -1,8 +1,6 @@
-// Kopieer dit bestand naar config.js en vul de echte waarden in.
-// config.js staat NIET in git.
+// Kopieer naar config.js voor lokale uploads. Beide waarden zijn openbaar.
+// Gebruik alleen een unsigned uploadpreset met de juiste bestandslimieten.
 const CONFIG = {
-  adminPassword: "JOUW_WACHTWOORD_HIER",
   cloudinaryCloudName: "jouw-cloud-name",
-  cloudinaryApiKey: "jouw-api-key",
   cloudinaryUploadPreset: "jouw-upload-preset"
 };
