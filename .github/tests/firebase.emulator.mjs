@@ -43,17 +43,26 @@ test('Grenzen voor een klantparel, de bijlage en reacties', async () => {
     await doc('telang', { ...parel, quote: text('x'.repeat(2001)) }, 403)
     await doc('ontbreekt', { ...parel, mediaType: text('audio') }, 403)
     await doc('verkeerd', { ...parel, mediaType: text('audio'), imageUrl: text('https://example.invalid/a') }, 403)
+    await doc('geenfoto', { ...parel, mediaType: text('image'), imageUrl: text(clip) }, 403)
+    await doc('minstemmen', { ...parel, votes: { integerValue: '-1' } }, 403)
     await doc('tekst/comments/leeg', { name: text('Demo'), text: text(''), timestamp: stamp }, 403)
 })
 
 test('Quote indienen, goedkeuring in één keer bewaren en stemmen tellen', async () => {
     const value = 'Een testquote'
     await db('pending_quotes/een', { text: value, submitted_at: 20, status: 'pending' })
+    await db('pending_quotes/een', { text: 'Correctie', submitted_at: 20, status: 'pending' })
+    await db('pending_quotes/een/submitted_at', 33, 401)
+    await db('pending_quotes/een/status', 'onbekend', 401)
+    await db('pending_quotes/onvolledig', { status: 'pending' }, 401)
+    await db('approved_quotes/onvolledig', { text: 'Leeg' }, 401)
     await db('', {
         'pending_quotes/een/status': 'approved',
-        'approved_quotes/een': { text: value, approved_at: 21 }
+        'approved_quotes/een': { text: 'Correctie', approved_at: 21 }
     }, 200, 'PATCH')
     await db('votes/een', { total: 1, ups: 2, downs: 1 })
+    await db('votes/een', { total: 4, ups: 2, downs: 1 }, 401)
+    await db('votes/een', { total: 0.5, ups: 1.5, downs: 1 }, 401)
     await db('votes/een', { total: -1, ups: -1, downs: 0 }, 401)
     await db('pending_quotes/twee', { text: 'a'.repeat(1001), submitted_at: 40, status: 'pending' }, 401)
 })
@@ -68,4 +77,15 @@ test('Slopify accepteert een volledige aanvraag, een reactie en een beter spelre
     await db('muziek_scores/raad/demo', 2)
     await db('muziek_scores/raad/demo', 3)
     await db('muziek_scores/raad/demo', 2, 401)
+})
+
+test('Een reset van de stemmen raakt de ingediende quotes niet', async () => {
+    await db('pending_quotes/test', { text: 'Bewaren', submitted_at: 12, status: 'pending' })
+    await db('votes/test', { total: -1, ups: 2, downs: 3 })
+    await db('', { votes: null, 'metadata/votes_reset_at': 100 }, 200, 'PATCH')
+    const get = path => fetch(`http://127.0.0.1:19280/${path}.json?ns=${project}-default-rtdb`,
+        { redirect: 'error' }).then(r => r.json())
+    assert.equal(await get('votes/test'), null)
+    assert.equal((await get('pending_quotes/test')).text, 'Bewaren')
+    assert.equal(await get('metadata/votes_reset_at'), 100)
 })

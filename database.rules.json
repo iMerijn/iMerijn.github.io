@@ -7,10 +7,10 @@
       ".read": true,
       ".write": true,
       "$quote": {
-        ".validate": "newData.hasChildren(['total', 'ups', 'downs'])",
+        ".validate": "newData.hasChildren(['total', 'ups', 'downs']) && newData.child('total').val() === newData.child('ups').val() - newData.child('downs').val()",
         "total": { ".validate": "newData.isNumber()" },
-        "ups":   { ".validate": "newData.isNumber() && newData.val() >= 0" },
-        "downs": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "ups":   { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0" },
+        "downs": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0" },
         "$other": { ".validate": false }
       }
     },
@@ -19,9 +19,10 @@
       ".read": true,
       ".write": true,
       "$id": {
+        ".validate": "newData.hasChild('text') && (newData.hasChild('submitted_at') || (data.exists() && !data.hasChild('submitted_at')))",
         "text":         { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000" },
-        "submitted_at": { ".validate": "newData.isNumber()" },
-        "status":       { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "submitted_at": { ".validate": "newData.isNumber() && (!data.exists() || newData.val() === data.val())" },
+        "status":       { ".validate": "newData.isString() && newData.val().matches(/^(pending|approved|rejected)$/)" },
         "$other": { ".validate": false }
       }
     },
@@ -30,6 +31,7 @@
       ".read": true,
       ".write": true,
       "$id": {
+        ".validate": "newData.hasChildren(['text', 'approved_at'])",
         "text":        { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 1000" },
         "approved_at": { ".validate": "newData.isNumber()" },
         "$other": { ".validate": false }

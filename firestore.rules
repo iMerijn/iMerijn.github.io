@@ -7,10 +7,21 @@ rules_version = '2';
 // niet achter een login worden gezet zonder de publieke site én de admin te
 // breken. Deze regels beperken daarom de toegang tot precies de collectie die
 // de site gebruikt, en valideren de datavorm + maximale grootte bij het
-// aanmaken. Alles daarbuiten is dicht (standaard weigeren).
+// aanmaken en aanpassen. Andere collecties zijn standaard gesloten.
 
 service cloud.firestore {
   match /databases/{database}/documents {
+
+    // Een nieuwe bijlage moet uit de bijbehorende Cloudinary-upload komen.
+    // Een ongewijzigde oudere bijlage mag stemmen en tekstcorrecties niet blokkeren.
+    function validMedia() {
+      let d = request.resource.data;
+      return (!('imageUrl' in d) && !('mediaType' in d))
+          || (resource != null && !d.diff(resource.data).affectedKeys().hasAny(['imageUrl', 'mediaType']))
+          || (d.keys().hasAll(['imageUrl', 'mediaType']) && d.imageUrl is string && d.imageUrl.size() <= 2000
+              && ((d.mediaType == 'image' && d.imageUrl.matches('https://res[.]cloudinary[.]com/[^/]+/image/upload/.+'))
+                  || (d.mediaType in ['video', 'audio'] && d.imageUrl.matches('https://res[.]cloudinary[.]com/[^/]+/video/upload/.+'))));
+    }
 
     // Toegestane velden op een klantparel-document.
     function isValidQuote() {
@@ -27,18 +38,11 @@ service cloud.firestore {
         && (!('category' in request.resource.data)
               || (request.resource.data.category is string
                     && request.resource.data.category.size() <= 100))
-        && (!('imageUrl' in request.resource.data)
-              || (request.resource.data.imageUrl is string
-                    && request.resource.data.imageUrl.size() <= 2000))
-        && (!('mediaType' in request.resource.data)
-              || request.resource.data.mediaType in ['image', 'video']
-              || (request.resource.data.mediaType == 'audio'
-                    && request.resource.data.keys().hasAll(['imageUrl'])
-                    && request.resource.data.imageUrl.matches('https://res[.]cloudinary[.]com/[^/]+/video/upload/.+')))
+        && validMedia()
         && (!('blurFaces' in request.resource.data)
               || request.resource.data.blurFaces is bool)
         && (!('votes' in request.resource.data)
-              || request.resource.data.votes is number)
+              || (request.resource.data.votes is int && request.resource.data.votes >= 0))
         && (!('active' in request.resource.data)
               || request.resource.data.active is bool);
     }
