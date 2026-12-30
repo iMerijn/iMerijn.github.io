@@ -691,6 +691,9 @@ const toggle = document.getElementById('filter-toggle');
 const filters = document.getElementById('filter-bar');
 const saved = DnsSite.bookmarks('dnssec.pearls', applyFilters);
 const cards = new Map();
+const savedQueries = new Map();
+const validId = id => id && !id.includes('/') && id.length <= 160 && id !== '.' && id !== '..';
+const publicRows = rows => rows.map(row => ({ id: row.id, data: row.data() })).filter(row => row.data.active !== false);
 let savedOnly = false, focusId = '', loaded = false, limit = 200, hasMore = false;
 
 // Reacties pas ophalen als de parel bijna in beeld is. Filteren, stemmen en
@@ -719,6 +722,44 @@ function resetFilters() {
     focusId = '';
 }
 
+// Een oude bladwijzer kan buiten de laatste 200 parels vallen. Vraag alleen
+// ontbrekende documenten op, in groepen, zolang Bewaard open is. Het gewone
+// overzicht houdt zijn liveverbinding en eventuele onvoltooide reacties.
+function olderBookmarks(ids) {
+    const groups = new Map();
+    if (savedOnly && hasMore) {
+        const known = new Set(allDocs.map(row => row.id));
+        const other = ids.filter(id => !known.has(id)).sort();
+        for (let i = 0; i < other.length; i += 30) {
+            const group = other.slice(i, i + 30);
+            groups.set(JSON.stringify(group), group);
+        }
+    }
+    for (const [key, listener] of savedQueries) {
+        if (groups.has(key)) continue;
+        listener.stop();
+        savedQueries.delete(key);
+    }
+    for (const [key, group] of groups) {
+        if (savedQueries.has(key)) continue;
+        const listener = { rows: [], pending: true };
+        savedQueries.set(key, listener);
+        const query = db.collection(COLLECTION).where(firebase.firestore.FieldPath.documentId(), 'in', group);
+        listener.stop = query.onSnapshot(snapshot => {
+            listener.rows = publicRows(snapshot.docs);
+            listener.pending = false;
+            queueMicrotask(applyFilters);
+        }, () => {
+            listener.pending = false;
+            listener.failed = true;
+            queueMicrotask(applyFilters);
+        });
+    }
+    const queries = [...savedQueries.values()];
+    document.getElementById('retry-saved').hidden = !queries.some(q => q.failed);
+    return { rows: queries.flatMap(q => q.rows), loading: queries.some(q => q.pending) };
+}
+
 function applyFilters() {
     const now = Date.now();
     const matches = DnsSite.match(search.value);
@@ -733,11 +774,15 @@ function applyFilters() {
     toggle.querySelector('span').textContent = changed || '';
     toggle.setAttribute('aria-pressed', String(changed > 0));
     savedButton.setAttribute('aria-pressed', String(savedOnly));
-    savedButton.querySelector('span').textContent = allDocs.filter(row => saved.has(row.id)).length || '';
+    const ids = saved.ids().filter(validId);
+    savedButton.querySelector('span').textContent = ids.length || '';
     document.getElementById('clear').hidden = !changed && !savedOnly && !search.value && !focusId;
     if (!loaded) return;
-    const filtered = allDocs.filter(({ id, data }) => {
-        if (focusId && id !== focusId || savedOnly && !saved.has(id)) return false;
+    const older = olderBookmarks(ids);
+    const rows = allDocs.concat(older.rows);
+    const source = savedOnly ? rows.filter(row => saved.has(row.id)) : rows;
+    const filtered = source.filter(({ id, data }) => {
+        if (focusId && id !== focusId) return false;
         if (!matches(data.quote, data.customerName, data.category)) return false;
         if (days && (data.timestamp?.toMillis() || 0) < now - days * 86400000) return false;
         const kind = !data.imageUrl ? 'text' : ['video','audio'].includes(data.mediaType) ? data.mediaType : 'photo';
@@ -750,15 +795,17 @@ function applyFilters() {
         return (b.data.votes || 0) - (a.data.votes || 0) || recent;
     });
 
-    const best = allDocs.reduce((winner, row) => (row.data.votes || 0) > (winner?.data.votes || 0) ? row : winner, null);
+    const best = rows.reduce((winner, row) => (row.data.votes || 0) > (winner?.data.votes || 0) ? row : winner, null);
     const count = document.getElementById('filter-count');
-    count.textContent = focusId ? 'Gedeelde parel' : filtered.length + ' van ' + allDocs.length + (hasMore ? ' geladen parels' : allDocs.length === 1 ? ' parel' : ' parels');
+    const suffix = hasMore && !savedOnly ? ' geladen parels' : source.length === 1 ? ' parel' : ' parels';
+    count.textContent = focusId ? 'Gedeelde parel' : older.loading ? 'Bladwijzers ophalen…' :
+        filtered.length + ' van ' + source.length + suffix;
     document.querySelector('.search-row').hidden = !!focusId;
     if (focusId) filters.hidden = true;
     toggle.setAttribute('aria-expanded', String(!filters.hidden));
-    more.hidden = !hasMore || !!focusId;
+    more.hidden = !hasMore || !!focusId || savedOnly;
     const mine = getMyVote();
-    const active = new Set(allDocs.map(row => row.id));
+    const active = new Set(rows.map(row => row.id));
     const visible = new Set(filtered.map(row => row.id));
     for (const [id, card] of cards) {
         if (!visible.has(id)) {
@@ -777,7 +824,9 @@ function applyFilters() {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
         empty.textContent = focusId ? 'Deze parel is niet (meer) beschikbaar.' :
-            savedOnly && !allDocs.some(row => saved.has(row.id)) ? 'Gebruik het bladwijzertje bij een parel om hem hier terug te vinden.' :
+            older.loading ? 'Bewaarde parels laden…' :
+            savedOnly && ids.length && !source.length ? 'Deze opgeslagen parels zijn nu niet beschikbaar.' :
+            savedOnly && !ids.length ? 'Gebruik het bladwijzertje bij een parel om hem hier terug te vinden.' :
             !allDocs.length ? 'Nog geen parels om te tonen.' : 'Geen treffers. Probeer een ander zoekwoord of wis de filters.';
         wall.append(empty);
         return;
@@ -802,7 +851,7 @@ function applyFilters() {
             cards.set(id, fresh);
             card = fresh;
         }
-        updateCard(card, data, !focusId && id === best?.id, id === mine);
+        updateCard(card, data, !focusId && !savedOnly && id === best?.id, id === mine);
         const entering = !card.isConnected;
         if (card !== position) wall.insertBefore(card, position);
         position = card.nextElementSibling;
@@ -813,6 +862,15 @@ function applyFilters() {
     }
 }
 
+document.getElementById('retry-saved').onclick = () => {
+    for (const [key, listener] of savedQueries) {
+        if (listener.failed) {
+            listener.stop();
+            savedQueries.delete(key);
+        }
+    }
+    applyFilters();
+};
 toggle.onclick = () => {
     filters.hidden = !filters.hidden;
     toggle.setAttribute('aria-expanded', String(!filters.hidden));
@@ -855,6 +913,9 @@ function unavailable() {
     retry.textContent = 'Opnieuw laden';
     retry.onclick = () => db ? startWall() : location.reload();
     error.append(retry);
+    for (const { stop } of savedQueries.values()) stop();
+    savedQueries.clear();
+    document.getElementById('retry-saved').hidden = true;
     wall.replaceChildren(error);
     loaded = false;
     more.hidden = true;
@@ -870,7 +931,7 @@ function startWall() {
     wall.setAttribute('aria-busy','true');
     unsubscribe = query.onSnapshot(snapshot => {
         const rows = focusId ? (snapshot.exists ? [snapshot] : []) : snapshot.docs;
-        allDocs = rows.map(row => ({ id: row.id, data: row.data() })).filter(row => row.data.active !== false);
+        allDocs = publicRows(rows);
         hasMore = !focusId && rows.length === limit;
         loaded = true;
         more.disabled = false;
@@ -887,7 +948,7 @@ function openRoute() {
     else if (hash.startsWith('#parel=')) {
         let id;
         try { id = decodeURIComponent(hash.slice(7)); } catch {}
-        if (id && !id.includes('/') && id.length <= 160 && id !== '.' && id !== '..') focusId = id;
+        if (validId(id)) focusId = id;
         else showToast('Deze link is ongeldig.');
     }
     startWall();

@@ -30,6 +30,7 @@ const DnsSite = (() => {
         })
         return {
             has: id => saved.has(id),
+            ids: () => [...saved],
             get persistent() { return persistent },
             toggle(id) {
                 read()

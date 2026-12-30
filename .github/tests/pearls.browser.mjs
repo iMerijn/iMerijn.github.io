@@ -15,10 +15,25 @@ const fakeStore = () => {
     const doc = id => ({ id, data: () => rows[id], exists: !!rows[id] })
     const messages = {}
     window.reads = 0
+    window.queries = []
+    window.streams = new Set()
     const db = {
         collection() { return this },
         orderBy() { return this },
         limit(n) { this.n = n; return this },
+        where(key, op, ids) {
+            if (key !== '__name__' || op !== 'in' || !ids.length || ids.length > 30) throw Error('Verkeerde selectie')
+            return {
+                onSnapshot(fn, fail) {
+                    window.queries.push(ids)
+                    const read = () => fn({ docs: ids.filter(id => rows[id]).map(doc) })
+                    window.streams.add(read)
+                    if (window.failBookmarks) fail()
+                    else read()
+                    return () => window.streams.delete(read)
+                }
+            }
+        },
         async add(data) {
             if (window.failAdd) throw new Error('Teststoring')
             window.added = data
@@ -54,6 +69,7 @@ const fakeStore = () => {
         }
     }
     const firestore = () => db
+    firestore.FieldPath = { documentId: () => "__name__" }
     firestore.Timestamp = { fromDate: d => d.toISOString() }
     firestore.FieldValue = { serverTimestamp: () => 'nu' }
     window.firebase = { initializeApp() {}, firestore }
@@ -187,5 +203,45 @@ for (const engine of engines) {
         const saved = await p.evaluate(() => window.added)
         assert.deepEqual(saved, { quote: 'Voicemail ontvangen', category: 'trampolines', imageUrl: audioUrl, mediaType: 'audio', timestamp: '2025-03-30T12:00:00.000Z' })
         assert.equal(await p.getAttribute('#audio-preview-el', 'src'), null)
+    })
+
+    test(engine.name() + ' · Bewaard haalt oudere parels gericht op en volgt verbergen en verwijderen', async t => {
+        const p = await localPage(t, engine)
+        await setup(p)
+        await p.goto(site + 'klantparels/')
+        await p.evaluate(() => {
+            for (let i = 0; i < 245; i++) window.rows['q'+i] = { ...window.rows.beta, quote: 'Een vraag '+i }
+            const ids = ['alpha', 'q210', 'ongeldig/id', ...Array.from({ length: 31 }, (_, i) => 'q' + (211+i))]
+            localStorage.setItem('dnssec.pearls', JSON.stringify(ids))
+            window.dispatchEvent(new StorageEvent('storage', { key: 'dnssec.pearls' }))
+            window.update()
+        })
+        assert.equal(await p.evaluate(() => window.queries.length), 0)
+        await p.tap('#saved-toggle')
+        await p.waitForSelector('[data-id="q210"]')
+        assert.equal(await p.locator('.card').count(), 33)
+        assert.deepEqual(await p.evaluate(() => window.queries.map(q => q.length)), [30, 2])
+        assert.equal(await p.isHidden('#older'), true)
+        await p.fill('#search', 'vraag 210')
+        assert.equal(await p.locator('.card').count(), 1)
+        await p.evaluate(() => {
+            window.rows.q210.active = false
+            delete window.rows.q211
+            window.streams.forEach(fn => fn())
+        })
+        await p.waitForSelector('.empty-state')
+        await p.fill('#search', '')
+        assert.equal(await p.locator('.card').count(), 31)
+        assert.equal(await p.evaluate(() => window.queries.length), 2)
+        await p.tap('#saved-toggle')
+        assert.equal(await p.evaluate(() => window.streams.size), 0)
+        await p.evaluate(() => { window.failBookmarks = true })
+        await p.tap('#saved-toggle')
+        await p.waitForSelector('#retry-saved:visible')
+        assert.equal(await p.locator('.card').count(), 1)
+        await p.evaluate(() => { window.failBookmarks = false })
+        await p.tap('#retry-saved button')
+        await p.waitForSelector('#retry-saved', { state: 'hidden' })
+        assert.equal(await p.locator('.card').count(), 31)
     })
 }
