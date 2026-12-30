@@ -19,7 +19,7 @@ function resources(html) {
         'hero-disco','hero-fritto','hero-kiwi','hero-melon','hero-quote','hero-robo',
         'hero-tralalero','hero-tung'].map(name=>'./art/'+name+'.webp'),
   ]);
-  const links=/"(\.\/[\w/-]+\.(?:js|css|woff2|webmanifest|svg|png|webp)(?:\?v=[\w-]+)?)"/g;
+  const links=/"(\.\/[\w/-]+\.(?:js|css|woff2|webmanifest|svg|png|webp|jpg)(?:\?v=[\w-]+)?)"/g;
   for(const [,path] of html.matchAll(links)) {
     if(!path.endsWith('.js')) paths.add(path); // De linkerkant van de importmap overslaan.
   }
@@ -31,7 +31,8 @@ async function install() {
   if(!page.ok) throw new Error('Spel niet bereikbaar');
   const html=await page.clone().text();
   const files=resources(html);
-  if(!version || !files.includes(absolute('./game.js'+version))) throw new Error('Versie gewijzigd');
+  const entry=self.gameCache?.entry ?? './game.js';
+  if(!version || !files.includes(absolute(entry+version))) throw new Error('Versie gewijzigd');
   const cache=await caches.open(key);
   // addAll is atomair. Een mislukte download kan de vorige versie niet vervangen.
   await cache.addAll(files);
@@ -75,7 +76,11 @@ async function load(request,page) {
 self.addEventListener('install',event=>event.waitUntil(install()));
 self.addEventListener('activate',event=>event.waitUntil(activate()));
 self.addEventListener('message',event=>{
-  if(event.data?.type!=='check-game' || !event.ports[0] || !event.source?.url.startsWith(root)) return;
+  const from=event.source?.url;
+  if(event.data?.type!=='check-game' || !event.ports[0] || !from) return;
+  // De Arcade mag de staat van de kopie opvragen of dezelfde versie herstellen.
+  // Een reparatie haalt uitsluitend de vaste bestanden van dit spel op.
+  if(!from.startsWith(root) && !from.startsWith(absolute('../games/'))) return;
   const reply=ok=>event.ports[0].postMessage(ok);
   event.waitUntil(verify(event.data.repair===true).then(reply,()=>reply(false)));
 });

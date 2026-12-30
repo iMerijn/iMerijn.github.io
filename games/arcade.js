@@ -1,5 +1,6 @@
 // Only the games own their saves. Opening the arcade must also be safe
 // while another tab has a run, a table or a listening session in progress.
+import { downloads } from './downloads.js'
 import { Scores, medal, medalNames } from '../sport/series.js'
 
 const zone = 'Europe/Amsterdam'
@@ -59,6 +60,7 @@ export function progress(read, date) {
 }
 
 function arcade() {
+  downloads()
   const byId = id => document.getElementById(id)
   const notice = byId('notice').textContent
   const steps = [...document.querySelectorAll('.challenges a')]

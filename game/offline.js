@@ -1,7 +1,5 @@
 const workerName='offline-worker.js';
-const scope=new URL('./',location.href).href;
 const version=new URL(import.meta.url).search;
-const source=new URL(workerName,scope).href+version;
 
 // Opnieuw registreren kan een nog actieve worker teruggeven zonder de
 // installatie te herhalen. Vraag die worker de ontbrekende kopie te maken.
@@ -35,7 +33,10 @@ function ready(worker) {
 }
 
 export class OfflineGame {
-  constructor(refresh,prefix='quote-rush.offline.') {
+  constructor(refresh,prefix='quote-rush.offline.',path='./') {
+    this.scope=new URL(path,location.href).href;
+    this.source=new URL(workerName,this.scope).href+version;
+    this.registered=this.outdated=false;
     this.prefix=prefix;
     this.refresh=refresh;
     this.supported=window.isSecureContext && /^https?:$/.test(location.protocol) &&
@@ -45,6 +46,7 @@ export class OfflineGame {
   }
 
   async registration() {
+    const {scope,source}=this;
     const reg=await navigator.serviceWorker.getRegistration(scope);
     if(reg?.scope!==scope) return null;
     for(const worker of [reg.active,reg.waiting,reg.installing]) {
@@ -53,19 +55,28 @@ export class OfflineGame {
     return reg;
   }
 
-  async check() {
-    if(!this.supported) return;
+  async check(automatic=true) {
+    if(!this.supported || this.busy) return;
+    const {scope,source}=this;
     try {
       const reg=await this.registration();
-      if(this.busy || !reg?.active) return;
+      if(this.busy) return;
+      this.registered=!!reg;
+      if(!reg?.active) {
+        this.enabled=this.outdated=false;
+        this.refresh();
+        return;
+      }
       const active=new URL(reg.active.scriptURL);
       // Browsers kunnen de bestanden opruimen zonder de registratie te wissen.
       const cached=active.href===source ? await verify(reg.active) :
         !!await caches.match(scope,{cacheName:this.prefix+active.search});
       if(this.busy) return;
       this.enabled=cached;
+      this.outdated=active.href!==source;
       this.refresh();
-      if((!cached || active.href!==source) && navigator.onLine) await this.toggle(true);
+      // In het downloadvenster kiest de bezoeker zelf wat er wordt bijgewerkt.
+      if(automatic && (!cached || this.outdated) && navigator.onLine) await this.toggle(true);
     } catch {
       this.supported=false;
       this.refresh();
@@ -74,6 +85,7 @@ export class OfflineGame {
 
   async toggle(enable=!this.enabled) {
     if(!this.supported || this.busy) return;
+    const {scope,source}=this;
     this.busy=true;
     this.message=enable?'Spelbestanden downloaden…':'Offlinekopie verwijderen…';
     this.refresh();
@@ -81,15 +93,17 @@ export class OfflineGame {
       const previous=await this.registration();
       if(enable) {
         const reg=await navigator.serviceWorker.register(source,{scope,updateViaCache:'none'});
+        this.registered=true;
         const worker=reg.installing||reg.waiting||reg.active;
         if(!worker || worker.scriptURL!==source) throw new Error('Wacht op de nieuwe versie');
         await ready(worker);
         if(!await verify(worker,true)) throw new Error('Offlinekopie onvolledig');
         this.enabled=true;
+        this.outdated=false;
         this.message='Het spel is ook zonder internet beschikbaar.';
       } else {
         if(previous) await previous.unregister();
-        this.enabled=false;
+        this.registered=this.enabled=this.outdated=false;
         for(const name of await caches.keys()) {
           if(name.startsWith(this.prefix)) await caches.delete(name);
         }

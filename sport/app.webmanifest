@@ -1,0 +1,42 @@
+{
+  "id": "./",
+  "name": "EXIT Sportdag",
+  "short_name": "Sportdag",
+  "description": "Speel vier sporten, wissel elkaar af in een estafette en verdien de EXIT Beker.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#102547",
+  "theme_color": "#102547",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "./icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Estafette",
+      "url": "./#estafette"
+    },
+    {
+      "name": "EXIT Beker",
+      "url": "./#beker"
+    },
+    {
+      "name": "Vierkamp",
+      "url": "./#scores"
+    },
+    {
+      "name": "Waterwissel",
+      "url": "./#zwembad"
+    }
+  ]
+}

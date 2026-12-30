@@ -63,6 +63,7 @@ test('De Park Run-kopie bevat de 3D-engine, het park en alleen twee gedeelde bes
   const local=files('../subway/').filter(f=>/\.(js|css)$/.test(f) && f!=='offline-worker.js');
   const required=[
     ...local.map(f=>base+f+version),
+    base+'app.webmanifest'+version,base+'icon-192.png',base+'icon-512.png',
     base+'exit-toys.svg'+version,base+'sky.svg',base+'vendor/three-180.js',base+'vendor/lilita.woff2',
     scope+'fonts/outfit.woff2',scope+'offline.js'+version,
   ];

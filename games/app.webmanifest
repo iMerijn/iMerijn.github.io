@@ -1,0 +1,42 @@
+{
+  "id": "./",
+  "name": "DNSSEC Arcade",
+  "short_name": "Arcade",
+  "description": "Vind je volgende spel, probeer de dagkaart en beheer je offlinekopieën.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#201443",
+  "theme_color": "#201443",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "./icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Spelzoeker",
+      "url": "./#spelzoeker"
+    },
+    {
+      "name": "Offline spelen",
+      "url": "./#offline"
+    },
+    {
+      "name": "Dagkaart",
+      "url": "./#dagkaart"
+    },
+    {
+      "name": "Sportdag",
+      "url": "./#sportdag"
+    }
+  ]
+}

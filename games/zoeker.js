@@ -104,7 +104,7 @@ export function finder() {
     if (event.clientX < r.left || event.clientX > r.right || event.clientY < r.top || event.clientY > r.bottom) close()
   })
   document.addEventListener('keydown', event => {
-    if (event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey || event.target.matches('input,textarea,select')) return
+    if (document.querySelector('#downloads[open]') || event.key !== '/' || event.metaKey || event.ctrlKey || event.altKey || event.target.matches('input,textarea,select')) return
     event.preventDefault()
     if (!box.open) location.hash = 'spelzoeker'
     open()

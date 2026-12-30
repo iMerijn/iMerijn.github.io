@@ -1,0 +1,34 @@
+{
+  "id": "./",
+  "name": "EXIT Park Run",
+  "short_name": "Park Run",
+  "description": "Ren door de drie parken, kies een dagelijkse route of daag een tweede speler uit.",
+  "lang": "nl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#26baff",
+  "theme_color": "#26baff",
+  "icons": [
+    {
+      "src": "./icon-192.png",
+      "type": "image/png",
+      "sizes": "192x192"
+    },
+    {
+      "src": "./icon-512.png",
+      "type": "image/png",
+      "sizes": "512x512"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Parkduel",
+      "url": "./#parkduel"
+    },
+    {
+      "name": "Dagrit",
+      "url": "./#dagrit"
+    }
+  ]
+}

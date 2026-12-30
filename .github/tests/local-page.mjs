@@ -39,7 +39,8 @@ export async function serveGames(t,slopify=null) {
             return res.end(JSON.stringify(file === '/muziek/nummers.json' ? slopify.tracks : {}))
         }
         const player = slopify && /^\/(?:muziek|assets)\/(?:[\w-]+\/)*[\w-]+\.(?:js|css|html|webmanifest|svg|png)$/.test(file)
-        if (!player && (!/^\/(?:game|gokken|subway|sport)\/(?:[\w-]+\/)*[\w-]+\.\w+$/.test(file) || !Object.hasOwn(types, ext))) {
+        const arcade = /^\/assets\/(?:site|dagtrio)\.js$/.test(file)
+        if (!player && !arcade && (!/^\/(?:game|gokken|subway|sport|games)\/(?:[\w-]+\/)*[\w-]+\.\w+$/.test(file) || !Object.hasOwn(types, ext))) {
             return res.writeHead(404).end()
         }
         try {

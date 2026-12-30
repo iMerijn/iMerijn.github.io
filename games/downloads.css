@@ -1,0 +1,93 @@
+.shortcuts, #openDownloads, #offlineBanner, #downloads .music-link {
+  display:flex; align-items:center; justify-content:center; gap:8px;
+}
+.shortcuts { position:absolute; left:152px }
+#openDownloads {
+  min-height:44px; padding:6px; color:#7fffd7; font-weight:650; border-radius:9px;
+}
+#openDownloads:hover { text-decoration:underline; text-underline-offset:4px }
+#savedCount:empty { display:none }
+#savedCount { font-size:14px }
+#offlineBanner {
+  background:#263c49; color:#e7fff8; flex-wrap:wrap; border-radius:12px;
+  padding:12px; margin:0 0 20px; font-size:16px;
+}
+#offlineBanner a { text-decoration:underline; text-underline-offset:3px }
+header { position:relative }
+body:has(#downloads[open]) { overflow:hidden }
+#downloads {
+  color:var(--cream); padding:0; margin:auto; width:min(600px,96vw); max-width:96vw;
+  max-height:calc(95dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  border:3px solid #8271ba; background:#1b1638; border-radius:20px; overscroll-behavior:contain;
+  box-shadow:0 9px #0e0a20,0 32px 120px #0b0328a1;
+}
+#downloads::backdrop { background:#100b2bc9; backdrop-filter:blur(5px) }
+#downloads .finder-head { margin:0; color:#8affe0 }
+#downloads .download-head { padding:14px 22px 18px; background:linear-gradient(145deg,#412e74,#251d4a) }
+#downloads .download-head p, #downloadInfo { color:var(--lavender); font-size:15px; line-height:1.45 }
+#downloads .download-head p { margin-top:7px }
+.download-body { padding:0 22px 16px }
+.download-summary {
+  display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:70px;
+  padding:10px 0; color:var(--gold); font-weight:700; font-size:19px;
+}
+#downloadSize { display:block; font-size:14px; color:var(--lavender); font-weight:500; line-height:1.2 }
+#downloadSize:empty { display:none }
+#downloads button, #downloads .play {
+  display:inline-flex; align-items:center; justify-content:center; background:#382958;
+  border:2px solid #7864b3; color:var(--cream); font:inherit; font-size:15px; font-weight:650;
+  padding:6px 12px; min-height:44px; border-radius:10px; white-space:nowrap; flex-shrink:0;
+}
+#downloads :is(button:enabled,.play):hover { filter:brightness(1.2); border-color:#fff }
+#downloads button:disabled { cursor:default; opacity:.65 }
+#downloads :focus-visible { outline-offset:1px }
+#downloads #leaveDownloads { margin-left:auto; width:44px; font-size:28px; line-height:1; padding:0 0 4px }
+#downloads #saveGames { background:#ffdf72; color:#201433; border-color:#ffe992 }
+#downloadList { margin:0; padding:0; list-style:none }
+#downloadList li {
+  display:flex; align-items:center; gap:9px; background:#2b2049; border-radius:12px;
+  min-height:72px; padding:10px; margin:0 0 7px;
+}
+#downloadList img { width:48px; height:48px; border-radius:9px; object-fit:cover; background:#1c1536 }
+#downloadList [data-game=games] img { padding:4px; object-fit:contain }
+#downloadList div { flex:1; min-width:0 }
+#downloadList strong, #downloadList small { display:block; line-height:1.25; overflow-wrap:anywhere }
+#downloadList small { color:var(--lavender); font-size:14px; margin-top:4px }
+#downloadList .stored small { color:#8affe0 }
+#downloads .play { color:#172435; background:#80efd1; border-color:#93ffdf }
+#downloads .remove { width:44px; padding:0; background:#261a40; border-color:#655397 }
+#downloads .remove:hover { color:#ffb1c8 }
+#downloadInfo { margin:14px 0 6px }
+#downloads .music-link { color:#ffa8d5; min-height:44px; text-decoration:underline; text-underline-offset:4px; font-size:15px }
+@media (max-width:1180px) and (min-width:1051px) {
+  .shortcuts { left:140px }
+  #openDownloads { font-size:15px }
+  #savedCount { display:none }
+}
+@media (max-width:1050px) {
+  .shortcuts { position:static; grid-column:1/-1; margin:20px 0 -8px; gap:18px }
+  .shortcuts .jump { margin:0; min-height:44px; padding:6px }
+}
+@media (max-width:720px) {
+  .shortcuts { margin:-13px auto -12px }
+  #openDownloads { font-size:15px }
+}
+@media (max-width:510px) {
+  #downloads .download-head { padding:10px 14px 12px }
+  #downloads .download-head p, #downloadInfo, #downloads .music-link { font-size:14px }
+  #downloads .download-body { padding:0 12px 10px }
+  .download-summary { font-size:16px; gap:6px }
+  #downloadList li { gap:6px; padding:8px; min-height:64px }
+  #downloadList img { width:36px; height:36px }
+  #downloadList strong { font-size:15px }
+  #downloadList small { font-size:13px }
+  #downloads .download-body :is(button,.play) { padding:5px 8px; font-size:14px }
+}
+@media (max-width:391px) {
+  #downloadList li:has(.remove:not([hidden])) img { display:none }
+  #savedCount { display:none }
+  .shortcuts { gap:10px }
+}
+@media (max-width:340px) {
+  #downloadList img { display:none }
+}
