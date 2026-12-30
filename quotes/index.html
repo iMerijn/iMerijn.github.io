@@ -11,1044 +11,113 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/assets/base.css?v=dev">
-    <link rel="stylesheet" href="/assets/nav.css?v=dev">
-    <script src="/assets/theme.js?v=dev"></script>
+    <link rel="stylesheet" href="/assets/pages.css?v=dev">
+    <link rel="stylesheet" href="/assets/pages-nav.css?v=dev">
+    <script src="/assets/pages-theme.js?v=dev"></script>
     <link rel="stylesheet" href="/assets/winter.css?v=dev">
     <script src="/assets/winter.js?v=dev" defer></script>
-    <title>Quotes — DNSSEC</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>💬</text></svg>">
-
-    <!-- Firebase -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-
-    <style>
-        /* Kleuren komen uit /assets/base.css */
-        :root {
-            --bg-color: var(--bg);
-            --text-color: var(--text);
-            --input-border: var(--border);
-            --vote-active-up: var(--green);
-            --vote-active-down: var(--red);
-            --vote-neutral: var(--neutral);
-        }
-
-
-        body {
-            margin: 0;
-            height: 100vh;
-            overflow: hidden;
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background-color: var(--bg-color);
-            color: var(--text-color);
-            transition: background-color 0.3s, color 0.3s;
-            box-sizing: border-box;
-        }
-
-        /* ── Quote + controls ── */
-        .quote-area {
-            position: fixed;
-            top: 60px;
-            bottom: 42%;
-            left: 0;
-            right: 0;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 0 32px;
-            text-align: center;
-            overflow: hidden;
-        }
-
-        #crown {
-            font-size: 2rem;
-            display: none;
-            margin-bottom: 8px;
-            line-height: 1;
-        }
-
-        h1#quote-text {
-            font-size: 2.5rem;
-            line-height: 1.3;
-            margin: 0;
-            font-weight: bold;
-            max-width: 620px;
-        }
-
-        .controls-area {
-            position: fixed;
-            top: 58%;
-            left: 50%;
-            transform: translate(-50%, -50%);
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 20px;
-            z-index: 5;
-        }
-
-        .vote-row {
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 16px;
-        }
-
-        .vote-col {
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            gap: 4px;
-        }
-
-        .vote-count {
-            font-size: 0.72rem;
-            color: var(--text-muted);
-            min-width: 40px;
-            text-align: center;
-        }
-
-        .vote-btn {
-            background: none;
-            border: 2px solid var(--vote-neutral);
-            border-radius: 50%;
-            width: 52px;
-            height: 52px;
-            font-size: 1.4rem;
-            cursor: pointer;
-            transition: border-color 0.15s, transform 0.1s;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-        }
-
-        .vote-btn:hover { transform: scale(1.12); }
-        .vote-btn.active-up   { border-color: var(--vote-active-up);   }
-        .vote-btn.active-down { border-color: var(--vote-active-down); }
-
-        #score-display {
-            font-size: 1.6rem;
-            font-weight: bold;
-            min-width: 40px;
-            text-align: center;
-            color: var(--text-color);
-        }
-
-        #score-display.positive { color: var(--vote-active-up);   }
-        #score-display.negative { color: var(--vote-active-down); }
-
-        /* Regenboogrand komt uit .rainbow-border (/assets/base.css), zelfde als Klantparels */
-        button#next-btn { padding: 10px 24px; }
-
-        /* ── Bottom buttons ── */
-        .bottom-btns {
-            position: fixed;
-            bottom: 20px;
-            left: 50%;
-            transform: translateX(-50%);
-            display: flex;
-            gap: 8px;
-            z-index: 10;
-        }
-
-        /* Mijlpaal-feest: confetti over de hele pagina, klikken gaat er gewoon doorheen */
-        .confetti-canvas {
-            position: fixed;
-            inset: 0;
-            width: 100%;
-            height: 100%;
-            pointer-events: none;
-            z-index: 150;
-        }
-
-        @keyframes mijlpaal-pop {
-            0%   { transform: scale(1); }
-            30%  { transform: scale(1.35); color: var(--text); font-weight: 700; }
-            100% { transform: scale(1); }
-        }
-        .quote-counter.mijlpaal { animation: mijlpaal-pop 1.2s ease; }
-
-        /* Gecentreerd boven de knoppenrij */
-        .quote-counter {
-            position: absolute;
-            bottom: calc(100% + 6px);
-            left: 0;
-            right: 0;
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 0.9rem;
-            white-space: nowrap;
-        }
-
-        @media (max-width: 640px) {
-            .bottom-btns {
-                bottom: 14px;
-                gap: 8px;
-                flex-wrap: wrap;
-                justify-content: center;
-                width: calc(100% - 28px);
-            }
-            .quote-counter { font-size: 0.8rem; }
-            .bottom-btns #info-tooltip { left: 0; right: 0; width: auto; }
-        }
-
-        /* ── Shared modal styles ── */
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: var(--overlay);
-            z-index: 100;
-            justify-content: center;
-            align-items: center;
-        }
-
-        .modal-overlay.open { display: flex; }
-
-        .modal {
-            background: var(--bg);
-            border: var(--border-width) solid var(--border);
-            border-radius: var(--radius-box);
-            padding: 28px 24px 32px;
-            max-width: 520px;
-            width: 90%;
-            position: relative;
-            max-height: 90vh;
-            overflow-y: auto;
-        }
-
-        .modal h2 {
-            margin: 0 0 20px;
-            font-size: 1.3rem;
-            font-weight: 700;
-            text-align: center;
-        }
-
-        .modal-close:hover { color: var(--text); }
-
-        /* Op mobiel schuift de modal van onderen in (zelfde als Klantparels) */
-        @media (max-width: 640px) {
-            .modal-overlay { align-items: flex-end; }
-            .modal {
-                width: 100%;
-                border-radius: var(--radius-box) var(--radius-box) 0 0;
-            }
-        }
-
-        .modal-close {
-            position: absolute;
-            top: 14px;
-            right: 16px;
-            background: none;
-            border: none;
-            font-size: 1.3rem;
-            cursor: pointer;
-            color: var(--text-muted);
-            line-height: 1;
-        }
-
-        /* ── Scoreboard ── */
-        .sb-section-title {
-            font-size: 0.8rem;
-            font-weight: bold;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--text-muted);
-            margin: 20px 0 4px;
-        }
-
-        .scoreboard-row {
-            display: flex;
-            align-items: baseline;
-            gap: 12px;
-            padding: 10px 0;
-            border-bottom: 1px solid var(--input-border);
-        }
-
-        .scoreboard-row:last-child { border-bottom: none; }
-
-        .sb-rank { font-size: 1.1rem; font-weight: bold; min-width: 28px; color: var(--text-muted); }
-        .sb-rank.gold   { color: #f1c40f; }
-        .sb-rank.silver { color: #95a5a6; }
-        .sb-rank.bronze { color: #cd7f32; }
-
-        .sb-quote { flex: 1; font-size: 0.95rem; line-height: 1.4; }
-
-        .sb-score { font-weight: bold; font-size: 1rem; color: var(--vote-active-up); min-width: 32px; text-align: right; }
-        .sb-score.negative { color: var(--vote-active-down); }
-
-        /* ── Add quote modal ── */
-        #add-quote-textarea {
-            width: 100%;
-            min-height: 100px;
-            padding: 12px;
-            font-size: 1rem;
-            font-family: inherit;
-            border: var(--border-width) solid var(--input-border);
-            border-radius: var(--radius-control);
-            background: var(--bg-color);
-            color: var(--text-color);
-            resize: vertical;
-            box-sizing: border-box;
-            margin-bottom: 12px;
-            transition: border-color 0.2s;
-        }
-
-        #add-quote-textarea:focus { outline: none; border-color: var(--text-muted); }
-
-        #duplicate-warning {
-            background: var(--warning-bg);
-            border: 1px solid var(--warning-border);
-            border-radius: var(--radius-control);
-            padding: 10px 14px;
-            margin-bottom: 12px;
-            font-size: 0.88rem;
-            color: var(--warning-text);
-            display: none;
-        }
-
-        #add-result {
-            border-radius: var(--radius-control);
-            padding: 10px 14px;
-            margin-bottom: 12px;
-            font-size: 0.9rem;
-            text-align: center;
-            display: none;
-        }
-
-        #add-result.success { background: var(--success-bg); color: var(--success-text); }
-        #add-result.error   { background: var(--error-bg); color: var(--error-text); }
-
-        .modal-footer { display: flex; }
-        button#submit-quote-btn { width: 100%; padding: 13px; }
-
-        /* ── Info knopje ── */
-        /* Tooltip positioneert t.o.v. .bottom-btns, zodat hij ook op mobiel in beeld blijft */
-        #info-wrap {
-            position: static;
-        }
-
-        #info-tooltip {
-            position: absolute;
-            bottom: calc(100% + 8px);
-            right: 0;
-            background: var(--bg-color);
-            border: var(--border-width) solid var(--border);
-            border-radius: var(--radius-box);
-            padding: 12px 14px;
-            font-size: 0.8rem;
-            line-height: 1.55;
-            width: 260px;
-            color: var(--text-color);
-            box-shadow: 0 8px 24px var(--shadow);
-            opacity: 0;
-            pointer-events: none;
-            transition: opacity 0.15s;
-        }
-
-        #info-tooltip strong {
-            display: block;
-            margin-bottom: 6px;
-            font-size: 0.78rem;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--text-muted);
-        }
-
-        #info-wrap:hover #info-tooltip,
-        #info-tooltip.visible {
-            opacity: 1;
-            pointer-events: auto;
-        }
-
-        /* ── Nieuwe quotes toast ── */
-        #new-quotes-toast {
-            position: fixed;
-            top: 70px;
-            left: 50%;
-            transform: translateX(-50%);
-            /* Regenboogrand + schaduw komen uit .rainbow-border (/assets/base.css) */
-            border-radius: var(--radius-pill);
-            padding: 8px 14px 8px 16px;
-            font-size: 0.85rem;
-            z-index: 20;
-            display: none;
-            align-items: center;
-            gap: 10px;
-            max-width: calc(100vw - 40px);
-            white-space: nowrap;
-            animation: toastIn 0.3s ease, regenboog-rand 10s linear infinite;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            #new-quotes-toast { animation: none; }
-        }
-
-
-        #new-quotes-toast.visible { display: flex; }
-
-        /* Uitfaden (na 8 seconden of via het kruisje) */
-        #new-quotes-toast.hiding {
-            opacity: 0;
-            transform: translateX(-50%) translateY(-8px);
-            transition: opacity 0.3s ease, transform 0.3s ease;
-        }
-
-        @keyframes toastIn {
-            from { opacity: 0; transform: translateX(-50%) translateY(-8px); }
-            to   { opacity: 1; transform: translateX(-50%) translateY(0); }
-        }
-
-        #new-quotes-toast .toast-close {
-            background: none;
-            border: none;
-            cursor: pointer;
-            color: var(--text-muted);
-            font-size: 0.85rem;
-            padding: 0;
-            line-height: 1;
-            flex-shrink: 0;
-        }
-
-        #new-quotes-toast .toast-close:hover { color: var(--text-color); }
-
-        /* ── Mobile ── */
-        @media (max-width: 640px) {
-            h1#quote-text {
-                font-size: 1.6rem;
-                line-height: 1.35;
-            }
-
-            .quote-area {
-                padding: 0 20px;
-                overflow-y: auto;
-                /* Verberg scrollbar maar houd scrollfunctie */
-                -ms-overflow-style: none;
-                scrollbar-width: none;
-            }
-
-            .quote-area::-webkit-scrollbar { display: none; }
-
-            .controls-area {
-                gap: 14px;
-            }
-
-            .vote-btn {
-                width: 46px;
-                height: 46px;
-                font-size: 1.2rem;
-            }
-        }
-    </style>
+    <title>Quotes · DNSSEC</title>
+    <meta name="description" content="De quotes van EXIT Toys. Blader, stem, bewaar je favorieten of stuur zelf een uitspraak in.">
+    <link rel="icon" href="/assets/rocket.svg?v=dev" type="image/svg+xml">
+    <link rel="stylesheet" href="./quotes.css?v=dev">
+    <script src="/assets/site.js?v=dev" defer></script>
+    <script type="importmap">{"imports":{"./collectie.js":"./collectie.js?v=dev","./feest.js":"./feest.js?v=dev"}}</script>
+    <script type="module" src="./quotes.js?v=dev"></script>
 </head>
 <body>
-
-    <nav class="site-topbar">
+    <nav class="site-topbar" aria-label="Hoofdnavigatie">
         <div class="site-topbar-left">
-            <a href="/" class="site-btn back-link">← Terug</a>
+            <a class="site-brand" href="/" aria-label="DNSSEC startpagina"><img src="/assets/rocket.svg?v=dev" width="39" height="39" alt="">DNSSEC</a>
+            <a href="/" class="site-btn back-link"><svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg>Terug</a>
         </div>
         <div class="site-topbar-right">
-            <a href="/overzicht/" class="site-btn" title="Overzicht" aria-label="Overzicht">🧭<span class="nav-label"> Overzicht</span></a>
-            <a href="/admin/" class="site-btn">🔐 Beheer</a>
-            <button id="theme-toggle" class="site-btn" onclick="toggleTheme()" aria-label="Dark mode"></button>
+            <a href="/overzicht/" class="site-btn" aria-label="Overzicht" title="Overzicht"><svg class="sc-icon sc-grid" aria-hidden="true"><use href="/assets/icons.svg?v=dev#grid"/></svg><span class="nav-label">Overzicht</span></a>
+            <a href="/admin/" class="site-btn admin-link" aria-label="Beheer" title="Beheer"><svg class="sc-icon sc-lock" aria-hidden="true"><use href="/assets/icons.svg?v=dev#lock"/></svg><span class="nav-label">Beheer</span></a>
+            <button type="button" id="theme-toggle" class="site-btn" onclick="toggleTheme()" aria-label="Donker thema"><svg class="sc-icon sc-sun" aria-hidden="true"><use href="/assets/icons.svg?v=dev#sun"/></svg><svg class="sc-icon sc-moon" aria-hidden="true"><use href="/assets/icons.svg?v=dev#moon"/></svg></button>
         </div>
     </nav>
-
-    <div id="new-quotes-toast" class="rainbow-border">
-        <span id="new-quotes-msg"></span>
-        <button class="toast-close" onclick="hideNewQuotesToast()" title="Sluiten">✕</button>
-    </div>
-
-    <!-- Bottom buttons -->
-    <div class="bottom-btns">
-        <span id="quote-counter" class="quote-counter" title="Aantal quotes in de database"></span>
-        <button class="site-btn" onclick="openScoreboard()">🏆 Scoreboard</button>
-        <button class="site-btn" onclick="openAddQuote()">📝 Quote toevoegen</button>
-        <div id="info-wrap">
-            <button id="info-btn" class="site-btn" onclick="toggleInfo(event)">⚠️ Belangrijk</button>
-            <div id="info-tooltip">
-                <strong>Belangrijk</strong>
-                Deze website is absoluut niet bedoeld om iets of iemand belachelijk te maken of slecht te zetten. Het is een uit de hand gelopen geintje die vooral ook grappig moet blijven. Zodra ook maar iets of iemand hier onprettige of negatieve gevoelens bij heeft gaat het direct offline.
+    <div class="site-topbar-spacer"></div>
+    <main>
+        <header>
+            <div class="heading">
+                <svg class="bubble" aria-hidden="true"><use href="/assets/badges.svg?v=dev#quotes"/></svg>
+                <div><h1>Quotes</h1><p id="quote-counter"></p></div>
             </div>
-        </div>
-    </div>
-
-    <!-- Scoreboard modal -->
-    <div id="scoreboard-overlay" class="modal-overlay" onclick="closeScoreboardOnOverlay(event)">
-        <div class="modal">
-            <div class="modal-handle"></div>
-            <button class="modal-close" onclick="closeScoreboard()">✕</button>
-            <h2>🏆 Top 5 quotes</h2>
-            <div id="scoreboard-content"><div style="text-align:center;color:var(--text-muted);font-style:italic;padding:16px 0">Laden...</div></div>
-        </div>
-    </div>
-
-    <!-- Add quote modal -->
-    <div id="add-quote-overlay" class="modal-overlay" onclick="closeAddOnOverlay(event)">
-        <div class="modal">
-            <div class="modal-handle"></div>
-            <button class="modal-close" onclick="closeAddQuote()">✕</button>
-            <h2>📝 Quote toevoegen</h2>
-            <textarea id="add-quote-textarea" placeholder="Typ hier je quote..." oninput="onQuoteInput()"></textarea>
-            <div id="duplicate-warning"></div>
-            <div id="add-result"></div>
-            <div class="modal-footer">
-                <button id="submit-quote-btn" class="btn-rainbow-border rainbow-border" onclick="submitQuote()">Indienen</button>
+            <div class="tools">
+                <button class="site-btn" id="today-btn" disabled>Dagquote</button>
+                <button class="site-btn" id="library-btn" disabled><svg class="sc-icon sc-search" aria-hidden="true"><use href="/assets/icons.svg?v=dev#search"/></svg> Alle quotes</button>
+                <button class="site-btn" id="add-btn" disabled>+ Quote toevoegen</button>
             </div>
-        </div>
-    </div>
-
-    <div class="quote-area">
-        <div id="crown">👑</div>
-        <h1 id="quote-text">Laden...</h1>
-    </div>
-
-    <div class="controls-area">
-        <div class="vote-row">
-            <div class="vote-col">
-                <button class="vote-btn" id="upvote-btn" onclick="vote(1)" title="Upvote">🚀</button>
-                <span class="vote-count" id="up-count">0</span>
+        </header>
+        <article class="quote-area">
+            <div class="meta">
+                <span id="source">EXIT Toys</span>
+                <span id="crown" hidden title="Meeste positieve stemmen" aria-label="Meeste positieve stemmen">👑</span>
+                <div class="tools">
+                    <button class="tool" id="copy-btn" disabled><svg class="sc-icon sc-link" aria-hidden="true"><use href="/assets/icons.svg?v=dev#link"/></svg> Link</button>
+                    <button class="tool" id="save-btn" aria-pressed="false" disabled><svg class="sc-icon sc-bookmark" aria-hidden="true"><use href="/assets/icons.svg?v=dev#bookmark"/></svg> <span>Bewaar</span></button>
+                </div>
             </div>
-            <span id="score-display">–</span>
-            <div class="vote-col">
-                <button class="vote-btn" id="downvote-btn" onclick="vote(-1)" title="Downvote">📉</button>
-                <span class="vote-count" id="down-count">0</span>
+            <div class="saying">
+                <blockquote id="quote-text" aria-live="polite">Quotes ophalen…</blockquote>
+                <button class="site-btn" id="retry" hidden>Opnieuw laden</button>
             </div>
+            <div class="vote-row">
+                <button class="vote-btn" id="upvote-btn" aria-label="Positief stemmen" aria-pressed="false" disabled>🚀 <span id="up-count">–</span></button>
+                <span id="score-display" aria-label="Score">–</span>
+                <button class="vote-btn" id="downvote-btn" aria-label="Negatief stemmen" aria-pressed="false" disabled>📉 <span id="down-count">–</span></button>
+            </div>
+        </article>
+        <nav class="step" aria-label="Door de quotes bladeren">
+            <button class="site-btn" id="previous-btn" disabled title="Vorige quote (pijl naar links)"><svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg> Vorige</button>
+            <button class="btn-rainbow-border rainbow-border" id="next-btn" disabled title="Volgende quote (pijl naar rechts)">Volgende quote <svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></button>
+        </nav>
+        <p id="notice" role="status"></p>
+        <div class="tools footer">
+            <button class="site-btn" id="saved-btn" disabled><svg class="sc-icon sc-bookmark" aria-hidden="true"><use href="/assets/icons.svg?v=dev#bookmark"/></svg> Bewaard <span id="saved-count"></span></button>
+            <button class="site-btn" id="scoreboard-btn" disabled>🏆 Scoreboard</button>
+            <button class="site-btn" id="info-btn">Belangrijk</button>
         </div>
-        <button id="next-btn" class="btn-rainbow-border rainbow-border" onclick="showNextQuote()">Volgende quote</button>
-    </div>
-
-    <script>
-        // Via het overzicht binnengekomen? Dan gaat Terug daar ook weer heen.
-        try {
-            const ref = new URL(document.referrer);
-            if (ref.origin === location.origin && ref.pathname.startsWith('/overzicht')) {
-                document.querySelector('a.back-link').href = '/overzicht/';
-            }
-        } catch (e) {}
-    </script>
-
-    <script>
-        const FIREBASE_CONFIG = {
-            apiKey:            "AIzaSyDeH8CLVTQBedgLrKNU3cvrpjs7J2eAL4o",
-            authDomain:        "dnssec-quotes.firebaseapp.com",
-            databaseURL:       "https://dnssec-quotes-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId:         "dnssec-quotes",
-            storageBucket:     "dnssec-quotes.firebasestorage.app",
-            messagingSenderId: "40756484574",
-            appId:             "1:40756484574:web:95655704564cfac23d654f",
-            measurementId:     "G-LJWYY51TGL",
-        };
-
-        firebase.initializeApp(FIREBASE_CONFIG);
-        const db = firebase.database();
-
-        let quotes = [];
-        let currentIndex = -1;
-        let currentScoreRef = null;
-        let topQuoteKey = null;   // key met meeste ups
-
-        // ── Playlist shuffle ──────────────────────────────────────────────────
-        // Alle quotes worden precies één keer getoond per ronde (Fisher-Yates shuffle).
-        // Pas bij de volgende ronde worden ze opnieuw geshuffeld — zo geen herhalingen.
-
-        let playlist      = [];   // geschuffelde indices
-        let playlistIndex = 0;    // huidige positie in playlist
-
-        function shuffleIndices(length) {
-            const arr = Array.from({ length }, (_, i) => i);
-            for (let i = arr.length - 1; i > 0; i--) {
-                const j = Math.floor(Math.random() * (i + 1));
-                [arr[i], arr[j]] = [arr[j], arr[i]];
-            }
-            return arr;
-        }
-
-        function nextFromPlaylist() {
-            if (playlistIndex >= playlist.length) {
-                // Nieuwe ronde: hershuffle — zorg dat de eerste quote ≠ laatste van vorige ronde
-                const lastIndex = playlist.length > 0 ? playlist[playlist.length - 1] : -1;
-                playlist = shuffleIndices(quotes.length);
-                if (playlist[0] === lastIndex && playlist.length > 1) {
-                    // Wissel eerste met willekeurige andere positie
-                    const swap = Math.floor(Math.random() * (playlist.length - 1)) + 1;
-                    [playlist[0], playlist[swap]] = [playlist[swap], playlist[0]];
-                }
-                playlistIndex = 0;
-            }
-            return playlist[playlistIndex++];
-        }
-
-        // ── Voting ───────────────────────────────────────────────────────────
-
-        function quoteKey(text) {
-            return text.trim().substring(0, 60).replace(/[.#$\/\[\]\s]/g, '_');
-        }
-
-        function loadMyVotes() { return JSON.parse(localStorage.getItem('my_votes') || '{}'); }
-        function saveMyVotes(v) { localStorage.setItem('my_votes', JSON.stringify(v)); }
-
-        function renderScore(score, ups, downs) {
-            const el = document.getElementById('score-display');
-            el.textContent = score;
-            el.className = score > 0 ? 'positive' : score < 0 ? 'negative' : '';
-            document.getElementById('up-count').textContent   = ups;
-            document.getElementById('down-count').textContent = downs;
-        }
-
-        function renderButtons(myVote) {
-            document.getElementById('upvote-btn').className   = 'vote-btn' + (myVote ===  1 ? ' active-up'   : '');
-            document.getElementById('downvote-btn').className = 'vote-btn' + (myVote === -1 ? ' active-down' : '');
-        }
-
-        function watchScore(key) {
-            if (currentScoreRef) currentScoreRef.off();
-            currentScoreRef = db.ref('votes/' + key);
-            currentScoreRef.on('value', snap => {
-                const d = snap.val() || {};
-                renderScore(d.total || 0, d.ups || 0, d.downs || 0);
-            });
-        }
-
-        async function vote(value) {
-            const key = quoteKey(quotes[currentIndex]);
-            const myVotes = loadMyVotes();
-            const prev = (myVotes[key] || {}).myVote || 0;
-            const newVote = prev === value ? 0 : value;
-            myVotes[key] = { myVote: newVote };
-            saveMyVotes(myVotes);
-            renderButtons(newVote);
-
-            await db.ref('votes/' + key).transaction(current => {
-                // Lees huidige waarden (altijd expliciete getallen, nooit undefined)
-                let ups   = (current && current.ups   != null) ? current.ups   : 0;
-                let downs = (current && current.downs != null) ? current.downs : 0;
-                let total = (current && current.total != null) ? current.total : 0;
-
-                // Verwijder oude stem
-                if (prev ===  1) ups   = Math.max(0, ups - 1);
-                if (prev === -1) downs = Math.max(0, downs - 1);
-
-                // Voeg nieuwe stem toe
-                if (newVote ===  1) ups   += 1;
-                if (newVote === -1) downs += 1;
-
-                total = total + (newVote - prev);
-
-                // Altijd alle drie velden teruggeven zodat Firebase ze altijd opslaat
-                return { total, ups, downs };
-            });
-        }
-
-        // ── Quotes loader ─────────────────────────────────────────────────────
-
-        // Haalt quotes.md op. 'no-cache' = altijd bij de server checken of er een
-        // nieuwe versie is, in plaats van tot 10 minuten een oude uit de cache.
-        async function fetchQuotes() {
-            const response = await fetch('/quotes/quotes.md', { cache: 'no-cache' });
-            if (!response.ok) throw new Error('quotes.md niet bereikbaar');
-            const text = await response.text();
-            return text
-                .split(/\n---\n/)
-                .map(b => b.trim()).filter(b => b.length > 0)
-                .map(b => b.split('\n').map(l => l.trim()).filter(l => l).join(' '))
-                .filter(t => t.length > 0);
-        }
-
-        function updateQuoteCounter() {
-            document.getElementById('quote-counter').textContent =
-                `${quotes.length} quote${quotes.length === 1 ? '' : 's'}`;
-        }
-
-        async function loadQuotes() {
-            quotes = await fetchQuotes();
-            updateQuoteCounter();
-        }
-
-        // ── Mijlpaal-feest 🎉 ────────────────────────────────────────────────
-        // Staat de teller precies op een mijlpaal (100, 200, 300...), dan schiet er
-        // bij binnenkomst confetti vanaf de counter naar het midden van het scherm,
-        // met daar vuurwerk. Bij 101 dus niet meer. Gaat de teller tijdens een
-        // bezoek over een mijlpaal heen, dan gebeurt het ook.
-        const MIJLPAAL = 100;
-        const isMijlpaal = n => n > 0 && n % MIJLPAAL === 0;
-
-        function celebrateFromCounter() {
-            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
-            const counter = document.getElementById('quote-counter');
-            const rect = counter.getBoundingClientRect();
-            const ox = rect.left + rect.width / 2;
-            const oy = rect.top + rect.height / 2;
-
-            counter.classList.remove('mijlpaal');
-            void counter.offsetWidth;            // animatie opnieuw laten starten
-            counter.classList.add('mijlpaal');
-
-            const canvas = document.createElement('canvas');
-            canvas.className = 'confetti-canvas';
-            document.body.appendChild(canvas);
-            const ctx = canvas.getContext('2d');
-            const dpr = window.devicePixelRatio || 1;
-            const W = window.innerWidth, H = window.innerHeight;
-            canvas.width = W * dpr; canvas.height = H * dpr;
-            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-            // Regenboogkleuren van de site
-            const kleuren = ['#f42525', '#f3f316', '#17cf17', '#11d4d4', '#3d3df5', '#f425f4', '#ff9f1c'];
-            const kleur = () => kleuren[Math.floor(Math.random() * kleuren.length)];
-            const rnd = (a, b) => a + Math.random() * (b - a);
-            const G = 0.15;                     // zwaartekracht (px per frame²)
-            const cx = W / 2, cy = H / 2;
-            const deeltjes = [];
-
-            // 1. Fontein: confetti vliegt van de counter naar (rond) het midden
-            for (let i = 0; i < 150; i++) {
-                const T  = rnd(38, 60);          // frames tot aankomst bij het doel
-                const tx = cx + rnd(-0.28, 0.28) * W;
-                const ty = cy + rnd(-0.18, 0.12) * H;
-                deeltjes.push({
-                    soort: 'confetti', x: ox + rnd(-10, 10), y: oy,
-                    vx: (tx - ox) / T, vy: (ty - oy) / T - 0.5 * G * T,
-                    aankomst: T, w: rnd(6, 10), h: rnd(10, 16),
-                    hoek: rnd(0, Math.PI), draai: rnd(-0.25, 0.25),
-                    zwaai: rnd(0, Math.PI * 2), kleur: kleur(), leeftijd: 0, alpha: 1,
-                    start: Math.floor(rnd(0, 18)) // niet alles tegelijk
-                });
-            }
-
-            // 2. Vuurwerk: een paar knallen in het midden zodra de confetti aankomt
-            function knal(x, y, wanneer) {
-                const k = kleur(), n = 46;
-                for (let i = 0; i < n; i++) {
-                    const a = (i / n) * Math.PI * 2, v = rnd(2.5, 5.5);
-                    deeltjes.push({
-                        soort: 'vonk', x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v,
-                        r: rnd(1.8, 3), kleur: Math.random() < 0.8 ? k : '#ffffff',
-                        leeftijd: 0, alpha: 1, start: wanneer
-                    });
-                }
-            }
-            knal(cx, cy - H * 0.08, 45);
-            knal(cx - W * 0.2, cy - H * 0.16, 62);
-            knal(cx + W * 0.2, cy - H * 0.12, 78);
-
-            // Natuurkunde in vaste stappen van 1/60 s, zodat de animatie op een
-            // 60 Hz- en een 120 Hz-scherm even lang duurt.
-            const STAP = 1000 / 60;
-            let frame = 0, vorige = null, opgespaard = 0;
-
-            function stap() {
-                frame++;
-                for (const d of deeltjes) {
-                    if (frame < d.start || d.alpha <= 0) continue;
-                    d.leeftijd++;
-                    if (d.soort === 'confetti') {
-                        if (d.leeftijd < d.aankomst) {
-                            d.vy += G;                       // vliegt in een boog naar het doel
-                        } else {
-                            d.vx *= 0.96;                    // daarna rustig naar beneden dwarrelen
-                            d.vy = Math.min(d.vy + 0.05, 2.2);
-                            d.x += Math.sin(d.zwaai + d.leeftijd / 9) * 0.9;
-                            if (d.leeftijd > d.aankomst + 130) d.alpha -= 0.012;
-                        }
-                        d.x += d.vx; d.y += d.vy; d.hoek += d.draai;
-                    } else {
-                        d.vx *= 0.955; d.vy = d.vy * 0.955 + 0.05;
-                        d.x += d.vx; d.y += d.vy;
-                        d.alpha -= 0.014;
-                    }
-                    if (d.y > H + 40) d.alpha = 0;
-                }
-            }
-
-            function teken() {
-                ctx.clearRect(0, 0, W, H);
-                let levend = 0;
-                for (const d of deeltjes) {
-                    if (d.alpha <= 0) continue;
-                    levend++;
-                    if (frame < d.start) continue;
-                    if (d.soort === 'confetti') {
-                        ctx.save();
-                        ctx.globalAlpha = Math.max(d.alpha, 0);
-                        ctx.translate(d.x, d.y); ctx.rotate(d.hoek);
-                        ctx.scale(1, Math.cos(d.hoek * 1.7)); // kanteleffect
-                        ctx.fillStyle = d.kleur;
-                        ctx.fillRect(-d.w / 2, -d.h / 2, d.w, d.h);
-                        ctx.restore();
-                    } else {
-                        ctx.globalAlpha = Math.max(d.alpha, 0);
-                        ctx.fillStyle = d.kleur;
-                        ctx.beginPath(); ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2); ctx.fill();
-                        ctx.globalAlpha = 1;
-                    }
-                }
-                return levend;
-            }
-
-            function tick(nu) {
-                if (vorige === null) vorige = nu;
-                opgespaard += Math.min(nu - vorige, 100);   // tabblad even weg? niet inhalen
-                vorige = nu;
-                while (opgespaard >= STAP) { stap(); opgespaard -= STAP; }
-                const levend = teken();
-                if (levend > 0 && frame < 720) requestAnimationFrame(tick);
-                else canvas.remove();
-            }
-            requestAnimationFrame(tick);
-        }
-
-        // ── Quotes live bijhouden ─────────────────────────────────────────────
-        // Komt er een quote bij of gaat er een af in quotes.md, dan lopen de counter
-        // en de rotatie automatisch mee, zonder dat je de pagina hoeft te verversen.
-        async function refreshQuotes() {
-            let fresh;
-            try { fresh = await fetchQuotes(); } catch { return; }
-            if (fresh.length === quotes.length && fresh.every((q, i) => q === quotes[i])) return;
-
-            const currentText = currentIndex >= 0 ? quotes[currentIndex] : null;
-            const nieuwHonderdtal = fresh.length >= MIJLPAAL &&
-                Math.floor(fresh.length / MIJLPAAL) > Math.floor(quotes.length / MIJLPAAL);
-            quotes = fresh;
-            currentIndex = currentText !== null ? quotes.indexOf(currentText) : -1;
-            playlist = [];          // nieuwe ronde met de bijgewerkte lijst
-            playlistIndex = 0;
-            updateQuoteCounter();
-            updateCrown();
-            if (nieuwHonderdtal) celebrateFromCounter();
-        }
-
-        const QUOTES_POLL_MS = 60 * 1000;   // elke minuut controleren
-        setInterval(() => { if (!document.hidden) refreshQuotes(); }, QUOTES_POLL_MS);
-        document.addEventListener('visibilitychange', () => { if (!document.hidden) refreshQuotes(); });
-
-        // Net een quote goedgekeurd in Beheer? Dan staat hij na de deploy (± 1 min)
-        // in quotes.md. Even een paar keer extra kijken zodat de counter snel bijwerkt.
-        function watchApprovals() {
-            let initial = true;
-            db.ref('approved_quotes').limitToLast(1).on('child_added', () => {
-                if (initial) return;
-                [30, 60, 90, 120].forEach(sec => setTimeout(refreshQuotes, sec * 1000));
-            });
-            db.ref('approved_quotes').limitToLast(1).once('value', () => { initial = false; });
-        }
-
-        function updateCrown() {
-            const crown = document.getElementById('crown');
-            if (currentIndex < 0 || !topQuoteKey) { crown.style.display = 'none'; return; }
-            crown.style.display = quoteKey(quotes[currentIndex]) === topQuoteKey ? 'block' : 'none';
-        }
-
-        function showNextQuote() {
-            if (quotes.length === 0) { document.getElementById('quote-text').textContent = 'Geen quotes gevonden.'; return; }
-            currentIndex = nextFromPlaylist();
-            document.getElementById('quote-text').textContent = quotes[currentIndex];
-            const key = quoteKey(quotes[currentIndex]);
-            renderButtons((loadMyVotes()[key] || {}).myVote || 0);
-            watchScore(key);
-            updateCrown();
-        }
-
-        // Luister real-time naar alle stemmen om de quote met meeste ups bij te houden
-        function startWatchingTopQuote() {
-            db.ref('votes').on('value', snap => {
-                const allVotes = snap.val() || {};
-                let bestKey = null;
-                let bestUps = 0;
-                for (const [k, v] of Object.entries(allVotes)) {
-                    if ((v.ups || 0) > bestUps) {
-                        bestUps = v.ups;
-                        bestKey = k;
-                    }
-                }
-                topQuoteKey = bestUps > 0 ? bestKey : null;
-                updateCrown();
-            });
-        }
-
-        // ── Scoreboard ────────────────────────────────────────────────────────
-
-        function renderRows(items, rankFn) {
-            return items.map((item, i) => `
-                <div class="scoreboard-row">
-                    <span class="sb-rank ${rankFn(i)}">#${i + 1}</span>
-                    <span class="sb-quote">${item.text}</span>
-                    <span class="sb-score ${item.score < 0 ? 'negative' : ''}">${item.score > 0 ? '+' : ''}${item.score}</span>
-                </div>`).join('');
-        }
-
-        async function openScoreboard() {
-            document.getElementById('scoreboard-overlay').classList.add('open');
-            document.getElementById('scoreboard-content').innerHTML = '<div style="text-align:center;color:var(--text-muted);font-style:italic;padding:16px 0">Laden...</div>';
-            const snap = await db.ref('votes').once('value');
-            const allVotes = snap.val() || {};
-            const scored = quotes.map(q => ({ text: q, score: (allVotes[quoteKey(q)] || {}).total || 0 }));
-            const top5    = [...scored].sort((a, b) => b.score - a.score).slice(0, 5);
-            const bottom5 = [...scored].sort((a, b) => a.score - b.score).slice(0, 5);
-            document.getElementById('scoreboard-content').innerHTML = `
-                <div class="sb-section-title">⬆️ Beste quotes</div>
-                ${renderRows(top5, i => ['gold','silver','bronze','',''][i])}
-                <div class="sb-section-title" style="margin-top:24px">⬇️ Slechtste quotes</div>
-                ${renderRows(bottom5, () => '')}`;
-        }
-
-        function closeScoreboard() { document.getElementById('scoreboard-overlay').classList.remove('open'); }
-        function closeScoreboardOnOverlay(e) { if (e.target === document.getElementById('scoreboard-overlay')) closeScoreboard(); }
-
-        // ── Quote toevoegen ───────────────────────────────────────────────────
-
-        function jaccardSimilarity(a, b) {
-            const wordsA = new Set(a.toLowerCase().match(/\w+/g) || []);
-            const wordsB = new Set(b.toLowerCase().match(/\w+/g) || []);
-            const intersection = [...wordsA].filter(w => wordsB.has(w)).length;
-            const union = new Set([...wordsA, ...wordsB]).size;
-            return union === 0 ? 0 : intersection / union;
-        }
-
-        function findSimilar(text) {
-            return quotes.find(q => jaccardSimilarity(text, q) >= 0.5);
-        }
-
-        function onQuoteInput() {
-            const text = document.getElementById('add-quote-textarea').value.trim();
-            const warnEl = document.getElementById('duplicate-warning');
-            const similar = text.length > 8 ? findSimilar(text) : null;
-            if (similar) {
-                warnEl.innerHTML = `⚠️ Er staat al iets vergelijkbaars in de lijst:<br><em>"${similar}"</em>`;
-                warnEl.style.display = 'block';
-            } else {
-                warnEl.style.display = 'none';
-            }
-        }
-
-        async function submitQuote() {
-            const text = document.getElementById('add-quote-textarea').value.trim();
-            const resultEl = document.getElementById('add-result');
-            const btn = document.getElementById('submit-quote-btn');
-
-            if (!text) return;
-
-            if (findSimilar(text)) {
-                resultEl.textContent = 'Pas je quote aan — er staat al iets te vergelijkbaars in de lijst.';
-                resultEl.className = 'error';
-                resultEl.style.display = 'block';
-                return;
-            }
-
-            btn.disabled = true;
-            btn.textContent = 'Bezig...';
-            resultEl.style.display = 'none';
-
-            try {
-                await db.ref('pending_quotes').push({
-                    text,
-                    submitted_at: Date.now(),
-                    status: 'pending',
-                });
-                resultEl.textContent = '✓ Quote ingediend! Hij wordt beoordeeld voordat hij verschijnt.';
-                resultEl.className = 'success';
-                resultEl.style.display = 'block';
-                document.getElementById('add-quote-textarea').value = '';
-                document.getElementById('duplicate-warning').style.display = 'none';
-                btn.textContent = 'Verzonden ✓';
-            } catch (e) {
-                resultEl.textContent = 'Er ging iets mis. Probeer opnieuw.';
-                resultEl.className = 'error';
-                resultEl.style.display = 'block';
-                btn.disabled = false;
-                btn.textContent = 'Indienen';
-            }
-        }
-
-        function openAddQuote() {
-            document.getElementById('add-quote-overlay').classList.add('open');
-            document.getElementById('add-quote-textarea').value = '';
-            document.getElementById('duplicate-warning').style.display = 'none';
-            document.getElementById('add-result').style.display = 'none';
-            const btn = document.getElementById('submit-quote-btn');
-            btn.disabled = false;
-            btn.textContent = 'Indienen';
-        }
-
-        function closeAddQuote() { document.getElementById('add-quote-overlay').classList.remove('open'); }
-        function closeAddOnOverlay(e) { if (e.target === document.getElementById('add-quote-overlay')) closeAddQuote(); }
-
-        // ── Nieuwe quotes melding ─────────────────────────────────────────────
-
-        async function checkNewQuotes() {
-            const cutoff = Date.now() - 48 * 60 * 60 * 1000; // 48 uur geleden
-            const snap = await db.ref('approved_quotes').once('value');
-            let count = 0;
-            snap.forEach(child => {
-                if ((child.val().approved_at || 0) >= cutoff) count++;
-            });
-            if (count > 0) {
-                document.getElementById('new-quotes-msg').textContent =
-                    `✨ ${count} nieuwe quote${count === 1 ? '' : 's'} toegevoegd in de afgelopen 48 uur`;
-                showNewQuotesToast();
-            }
-        }
-
-        // Melding verdwijnt vanzelf na 8 seconden. Met de muis erboven blijft hij
-        // staan; na wegbewegen nog 3 seconden. Na een refresh komt hij gewoon terug.
-        const TOAST_DUUR      = 8000;
-        const TOAST_NA_HOVER  = 3000;
-        let   toastTimer      = null;
-
-        function showNewQuotesToast() {
-            const toast = document.getElementById('new-quotes-toast');
-            toast.classList.remove('hiding');
-            toast.classList.add('visible');
-            toastTimer = setTimeout(hideNewQuotesToast, TOAST_DUUR);
-            toast.onmouseenter = () => clearTimeout(toastTimer);
-            toast.onmouseleave = () => {
-                clearTimeout(toastTimer);
-                toastTimer = setTimeout(hideNewQuotesToast, TOAST_NA_HOVER);
-            };
-        }
-
-        function hideNewQuotesToast() {
-            clearTimeout(toastTimer);
-            const toast = document.getElementById('new-quotes-toast');
-            if (!toast.classList.contains('visible')) return;
-            toast.classList.add('hiding');
-            setTimeout(() => toast.classList.remove('visible', 'hiding'), 300);
-        }
-
-        // ── Info tooltip (voor mobiel tap) ───────────────────────────────────
-        function toggleInfo(e) {
-            e.stopPropagation();
-            document.getElementById('info-tooltip').classList.toggle('visible');
-        }
-        document.addEventListener('click', () => {
-            document.getElementById('info-tooltip').classList.remove('visible');
-        });
-
-        // Wis stale localStorage als Firebase votes gereset zijn
-        async function syncResetTimestamp() {
-            const snap = await db.ref('metadata/votes_reset_at').once('value');
-            const serverTs = snap.val() || 0;
-            const localTs  = parseInt(localStorage.getItem('votes_reset_at') || '0');
-            if (serverTs > localTs) {
-                localStorage.removeItem('my_votes');
-                localStorage.setItem('votes_reset_at', serverTs);
-            }
-        }
-
-        syncResetTimestamp()
-            .then(() => loadQuotes())
-            .then(() => {
-                startWatchingTopQuote();
-                watchApprovals();
-                showNextQuote();
-                if (isMijlpaal(quotes.length)) setTimeout(celebrateFromCounter, 500);
-                checkNewQuotes(); // los van de rest — mislukt stil als Firebase traag is
-            })
-            .catch(() => {
-                document.getElementById('quote-text').textContent = 'Kon quotes niet laden.';
-            });
-    </script>
+        <p id="connection" role="status"></p>
+        <noscript>Schakel JavaScript in of <a href="./quotes.md">lees de lijst</a>.</noscript>
+    </main>
+    <aside id="new-quotes-toast" class="rainbow-border" hidden>
+        <span id="new-quotes-msg" role="status"></span>
+        <button class="tool" aria-label="Melding sluiten"><svg class="sc-icon sc-close" aria-hidden="true"><use href="/assets/icons.svg?v=dev#close"/></svg></button>
+    </aside>
+    <dialog id="library" aria-labelledby="library-title">
+        <form method="dialog" class="dismiss"><button aria-label="Sluiten"><svg class="sc-icon sc-close" aria-hidden="true"><use href="/assets/icons.svg?v=dev#close"/></svg></button></form>
+        <h2 id="library-title">Alle quotes</h2>
+        <label class="site-search"><svg class="sc-icon sc-search" aria-hidden="true"><use href="/assets/icons.svg?v=dev#search"/></svg><input type="search" autofocus id="find" placeholder="Zoek in de quotes…" aria-label="Zoek in de quotes" maxlength="150"></label>
+        <div class="sc-tabs" id="library-tabs" role="group" aria-label="Quotes tonen">
+            <button data-filter="all" aria-pressed="true">Alles</button>
+            <button data-filter="saved" aria-pressed="false">Bewaard</button>
+            <button data-filter="liked" aria-pressed="false">Mijn 🚀</button>
+        </div>
+        <p id="matches" role="status"></p>
+        <div id="results"></div>
+    </dialog>
+    <dialog id="scoreboard-overlay" aria-labelledby="score-title">
+        <form method="dialog" class="dismiss"><button aria-label="Sluiten"><svg class="sc-icon sc-close" aria-hidden="true"><use href="/assets/icons.svg?v=dev#close"/></svg></button></form>
+        <h2 id="score-title">🏆 Scoreboard</h2>
+        <div id="scoreboard-content"></div>
+    </dialog>
+    <dialog id="add-quote-overlay" aria-labelledby="add-title">
+        <form method="dialog" class="dismiss"><button aria-label="Sluiten"><svg class="sc-icon sc-close" aria-hidden="true"><use href="/assets/icons.svg?v=dev#close"/></svg></button></form>
+        <h2 id="add-title">Quote toevoegen</h2>
+        <form id="add-form">
+            <label for="add-quote-textarea">Wat werd er gezegd?</label>
+            <textarea id="add-quote-textarea" placeholder="Typ hier je quote…" maxlength="1000" required autofocus></textarea>
+            <p class="hint">Laat persoonlijke gegevens weg. Een beheerder leest mee voor publicatie.</p>
+            <p id="duplicate-warning" role="status"></p>
+            <p id="add-result" role="status"></p>
+            <button id="submit-quote-btn" class="btn-rainbow-border rainbow-border">Indienen</button>
+        </form>
+    </dialog>
+    <dialog id="info" aria-labelledby="info-title">
+        <form method="dialog" class="dismiss"><button aria-label="Sluiten"><svg class="sc-icon sc-close" aria-hidden="true"><use href="/assets/icons.svg?v=dev#close"/></svg></button></form>
+        <h2 id="info-title">Belangrijk</h2>
+        <p>Deze website is een uit de hand gelopen geintje. We willen niemand belachelijk maken of in een kwaad daglicht zetten. Voelt iemand zich hier onprettig bij? Geef het aan bij de beheerders. Dan gaat het direct offline.</p>
+    </dialog>
 </body>
 </html>
