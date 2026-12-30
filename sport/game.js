@@ -1,6 +1,9 @@
 import { OfflineGame } from '../game/offline.js'
 import { day, ids, sports, Scores, medal, medalNames, matchLink, newSeries } from './series.js'
 import { events, cupLink, cupSeed, cupMenu, stars, starCount } from './beker.js'
+import {
+  circuits, count, complete, canRetry, relayRoute, readRelay, storeRelay, assignment, prepareLeg, scoreLeg, advanceRelay,
+} from './estafette.js'
 import { attempts, exercises, coach } from './review.js'
 import { Trampoline } from './trampoline.js'
 import { Penalties } from './voetbal.js'
@@ -21,7 +24,7 @@ const stage = new Stage()
 const input = controls(stage, active, refresh, pause)
 const offline = new OfflineGame(syncDownload, 'exit-sportdag.offline.')
 let id, game, mode, player, first, date, challenge
-let recap
+let recap, relay
 let frame,
   previous,
   remaining = 0
@@ -38,6 +41,8 @@ function setSound() {
 
 function homeScores() {
   const total = scores.cupTotal()
+  const best = circuits.reduce((sum, _, i) => sum + (readRelay(scores, i + 1).best || 0), 0)
+  byId('relayStat').textContent = best ? best + ' / 12 ★' : '3 circuits'
   byId('cupStat').textContent = total ? total + ' / 36 ★' : '12 levels'
   const summary = scores.summary(day())
   for (const row of summary.rows) {
@@ -76,8 +81,8 @@ function display(next) {
   byId('match').hidden = home || cup
   byId('feedback').hidden = true
   byId('back').hidden = next === 'playing'
-  byId('back').href = home ? '/games/' : game?.level ? '#beker' : '#sportdag'
-  byId('back').querySelector('span').textContent = home ? 'Arcade' : game?.level ? 'Beker' : 'Sportdag'
+  byId('back').href = home ? '/games/' : relay ? '#estafette' : game?.level ? '#beker' : '#sportdag'
+  byId('back').querySelector('span').textContent = home ? 'Arcade' : relay ? 'Estafette' : game?.level ? 'Beker' : 'Sportdag'
   byId('pause').hidden = next !== 'playing'
   byId('title').classList.toggle('sr', !intro)
   byId('hud').hidden = next !== 'playing'
@@ -90,11 +95,14 @@ function display(next) {
   else if (intro) {
     byId('title').textContent = sports[id].title
     byId('levels').hidden = !!game.level
+    byId('duel').hidden = !!relay
     const tip = byId('tip')
     tip.textContent = description()
     if (game.level || challenge.seed) {
       const badge = document.createElement('b')
-      badge.textContent = game.level
+      badge.textContent = relay
+        ? circuits[relay.level - 1] + ' · Estafette ' + (assignment(relay).stage + 1) + ' / 4'
+        : game.level
         ? 'Beker ' + game.level + ' · ' + events[id][game.level - 1][0]
         : challenge.target == null
           ? 'Vrije reeks'
@@ -120,6 +128,9 @@ function route() {
   if (panel.open) panel.close()
   const from = id
   const level = game?.level
+  relay = null
+  const circuit = relayRoute(location.hash)
+  if (circuit) return openLeg(readRelay(scores, circuit))
   challenge = matchLink(location.hash)
   id = challenge.id
   const cup = location.hash === '#beker'
@@ -131,6 +142,10 @@ function route() {
   remaining = 0
   window.scrollTo(0, 0)
   display(id ? 'intro' : cup ? 'cup' : 'home')
+  if (location.hash === '#estafette') {
+    document.title = 'Estafette · EXIT Sportdag'
+    relayMenu()
+  }
   if (cup && from) document.querySelector('#events a[href="' + cupLink(from, level || 1) + '"]').focus()
 }
 
@@ -142,12 +157,14 @@ function start(who = 0) {
   player = who
   remaining = 0
   game = new models[id](date, notify, challenge.level)
+  if (relay) prepareLeg(relay, game)
   status.textContent = sports[id].title + '. ' + description() + ' ' + sports[id].keys
   display('playing')
   input.focus()
 }
 
 function scoreboard(g) {
+  if (relay) return relayHud(g)
   byId('turnCount').textContent = sports[id].unit + ' ' + g.number + ' / ' + g.stages
   const track = byId('progress')
   track.hidden = g.practice
@@ -434,7 +451,8 @@ function help() {
     }
     byId('content').append(list)
     text(info.keys)
-    if (game.practice) text('Oefen zo vaak je wilt. Je uitslag blijft hetzelfde.')
+    if (relay) text('Eén poging per sport. Samen heb je één herkansing om een gemiste ster terug te pakken.')
+    else if (game.practice) text('Oefen zo vaak je wilt. Je uitslag blijft hetzelfde.')
     else if (!cup) {
       if (challenge.seed && challenge.seed !== day())
         text('Deze reeks telt alleen voor je eigen record. Speel de dagreeks voor de vierkamp.')
@@ -447,11 +465,11 @@ function help() {
     )
     text('Brons is één ster, zilver is twee en goud is drie. Kun je alle twaalf sterren halen?')
   }
-  if (cup)
+  if (cup && !relay)
     text(
       'Drie pogingen per level. Elke geslaagde opdracht levert één ster op. Je beste soloronde telt. Verzamel 36 sterren voor de EXIT Beker.',
     )
-  text(
+  if (!relay) text(
     'Speel een duel om de beurt op één scherm. Beide spelers krijgen dezelfde reeks. Alleen soloscores worden bewaard.',
   )
   text('P of Esc pauzeert. Met M schakel je het geluid in of uit.')
@@ -479,6 +497,12 @@ function pause() {
   if (player) text('Speler ' + player + ' is aan de beurt.')
   action('Verder spelen', closePanel, true)
   action('Spelregels', help)
+  if (relay) {
+    text('Estafette · ' + count(relay) + '/4 sterren. Na elke etappe wordt je voortgang bewaard.')
+    action('Naar Estafette', '#estafette')
+    showPanel()
+    return
+  }
   if (game.practice) {
     action('Poging opnieuw', () => practice(game.index))
     action('Kies een andere poging', chooseAttempt)
@@ -608,6 +632,98 @@ function practiceResult() {
   showPanel()
 }
 
+function relayMenu() {
+  openPanel('Estafette')
+  byId('panelClose').setAttribute('aria-label', 'Naar alle spellen')
+  text('Speel alleen of geef het scherm door. Vier sporten, één poging per sport en één herkansing voor het hele team.')
+  text('De opdrachten wisselen elke dag. Je beste volledige ronde per circuit telt apart van de beker en de vierkamp.')
+  circuits.forEach((name, i) => {
+    const level = i + 1
+    const state = readRelay(scores, level)
+    const progress = state.hits.length && !complete(state)
+      ? 'Verder · ' + state.hits.length + '/4 gespeeld'
+      : state.best !== null ? 'Vandaag · ' + state.best + '/4 ★' : 'Niveau ' + level
+    const a = action(name, '#estafette/' + level, i === 0)
+    a.classList.add('relay-choice')
+    const b = document.createElement('span')
+    b.textContent = progress
+    a.append(b)
+  })
+  action('Alle spellen', '#sportdag')
+  showPanel()
+}
+
+function openLeg(state) {
+  input.stop()
+  if (panel.open) panel.close()
+  relay = state
+  const task = assignment(relay)
+  challenge = { id: task.id, level: task.level }
+  id = task.id
+  player = remaining = 0
+  game = prepareLeg(relay, new models[id](task.seed, undefined, task.level))
+  document.title = sports[id].title + ' · EXIT Estafette'
+  status.textContent = 'Estafette · ' + sports[id].title + ' · etappe ' + (task.stage + 1)
+  display('intro')
+  if (state.review) relayResult()
+}
+
+function relayHud(g) {
+  const stage = assignment(relay).stage
+  byId('turnCount').textContent = 'Etappe ' + (stage + 1) + ' / 4'
+  const track = byId('progress')
+  track.hidden = false
+  if (track.childElementCount !== ids.length)
+    track.replaceChildren(...ids.map(() => document.createElement('i')))
+  for (let i = 0; i < ids.length; i++) {
+    const hit = i === stage ? g.results[0] : relay.hits[i]
+    track.children[i].className = hit != null ? (hit ? 'hit' : 'miss') : i === stage ? 'now' : ''
+  }
+  byId('score').querySelector('b').textContent = (count(relay) + g.score) + ' / 4'
+  byId('unit').textContent = ' ★'
+  byId('goal').hidden = false
+  byId('goal').textContent = relay.retry ? '1 herkansing' : '0 herkansingen'
+}
+
+function relayResult() {
+  mode = body.dataset.mode = 'result'
+  const done = complete(relay)
+  const hit = relay.hits.at(-1)
+  const total = count(relay)
+  const name = circuits[relay.level - 1]
+  const scoringDay = relay.date
+  const atFinish = total === 4 ? 'Foutloos!' : 'Estafette voltooid'
+  openPanel(done ? atFinish : hit ? 'Ster verdiend!' : 'Ster gemist')
+  byId('panelClose').setAttribute('aria-label', 'Naar Estafette')
+  const row = stars(total, ids.length)
+  row.classList.add('resultStars')
+  byId('content').append(row)
+  text(name + ' · ' + relay.hits.length + ' van 4 gespeeld', 'levelName')
+  values(ids.map((sport, i) => [sports[sport].title, relay.hits[i] === 1 ? '★ Gelukt' : relay.hits[i] === 0 ? 'Gemist' : 'Nog te spelen']))
+  if (!hit) text(events[id][relay.level - 1][2])
+  const resume = retry => {
+    const state = advanceRelay(relay, retry)
+    if (done && !retry && scoringDay !== day()) return openLeg(readRelay(scores, relay.level))
+    openLeg(storeRelay(scores, state))
+  }
+  if (canRetry(relay)) action('Herkansing inzetten', () => resume(true), true)
+  if (done) {
+    text('Beste van ' + scoringDay + ' · ' + relay.best + ' van 4 sterren')
+    action(scoringDay === day() ? 'Opnieuw spelen' : 'Nieuwe estafette', () => resume(false), !canRetry(relay))
+    copyButton([
+      'EXIT Estafette · ' + name + ' · ' + scoringDay,
+      total + '/4 sterren · ' + (relay.retry ? 'zonder herkansing' : 'herkansing ingezet'),
+      location.origin + '/sport/#estafette/' + relay.level
+    ].join('\n'), 'Kopieer uitslag')
+  } else {
+    const next = sports[ids[relay.hits.length]].title
+    text('Geef het scherm door of speel zelf verder met ' + next + '.')
+    action('Naar ' + next, () => resume(false), !canRetry(relay))
+  }
+  action('Alle circuits', '#estafette')
+  showPanel()
+}
+
 function cupResult() {
   const { level, score } = game
   const newStars = recap.award
@@ -655,6 +771,10 @@ function cupResult() {
 
 function endRound() {
   byId('feedback').hidden = true
+  if (relay) {
+    relay = storeRelay(scores, scoreLeg(relay, game.score))
+    return relayResult()
+  }
   if (game.practice) return practiceResult()
   // Eén keer bewaren, alleen bij het afronden van de echte soloronde.
   if (!player) {
@@ -801,6 +921,8 @@ byId('ranking').onclick = () => ranking()
 byId('panelClose').onclick = panel.oncancel = (e) => {
   e.preventDefault()
   if (mode === 'review') resultPanel()
+  else if (location.hash === '#estafette') location.hash = 'sportdag'
+  else if (relay && mode === 'result') location.hash = 'estafette'
   else if (mode === 'result') location.hash = game.level ? 'beker' : 'sportdag'
   else closePanel()
 }
@@ -818,7 +940,7 @@ document.addEventListener('keydown', (e) => {
     if (active()) {
       e.preventDefault()
       pause()
-    } else if (mode === 'intro' || mode === 'cup') location.hash = game?.level ? 'beker' : 'sportdag'
+    } else if (mode === 'intro' || mode === 'cup') location.hash = relay ? 'estafette' : game?.level ? 'beker' : 'sportdag'
   }
   if (mode === 'intro' && (e.code === 'Space' || e.code === 'Enter') && !e.target.closest('button,a')) {
     e.preventDefault()

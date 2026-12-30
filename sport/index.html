@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#102547">
-  <meta name="description" content="Speel Salto Show, Doelstrijd, Basket Blitz en Waterwissel. Haal goud in de dagelijkse vierkamp of verover alle 36 sterren in de EXIT Beker. Alleen of samen op één scherm.">
+  <meta name="description" content="Speel Salto Show, Doelstrijd, Basket Blitz en Waterwissel. Haal goud in de dagelijkse vierkamp of verover alle 36 sterren in de EXIT Beker. Speel de estafette alleen of samen op één scherm.">
   <title>EXIT Sportdag · DNSSEC Arcade</title>
   <link rel="icon" href="/subway/exit-toys.svg">
   <link rel="preload" href="/subway/vendor/lilita.woff2" as="font" type="font/woff2" crossorigin>
@@ -14,6 +14,7 @@
     {"imports":{
       "../game/offline.js":"../game/offline.js?v=dev",
       "./series.js":"./series.js?v=dev",
+      "./estafette.js":"./estafette.js?v=dev",
       "./beker.js":"./beker.js?v=dev",
       "./review.js":"./review.js?v=dev",
       "./trampoline.js":"./trampoline.js?v=dev",
@@ -94,6 +95,7 @@
         <svg aria-hidden="true"><use href="#cup"/></svg>
         <div><h2>Vierkamp van vandaag</h2><p id="standing">Haal goud in alle vier de spellen.</p></div>
         <button id="ranking" class="green">Mijn scores</button>
+        <a id="relayLink" class="action" href="#estafette">Estafette<small id="relayStat">3 circuits</small></a>
         <a id="cupLink" class="gold action" href="#beker"><svg aria-hidden="true"><use href="#trophy"/></svg><span>EXIT Beker<small id="cupStat">12 levels</small></span></a>
       </div>
       <noscript>Zet JavaScript aan om mee te spelen.</noscript>

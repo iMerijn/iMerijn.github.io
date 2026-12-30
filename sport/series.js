@@ -166,7 +166,7 @@ export class Round {
     if (this.phase !== 'feedback') return
     this.wait -= dt
     if (this.wait > 0) return
-    if (this.practice || this.number === this.stages) {
+    if (this.practice || this.relay || this.number === this.stages) {
       this.phase = 'done'
       return
     }

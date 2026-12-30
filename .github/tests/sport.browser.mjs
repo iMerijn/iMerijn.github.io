@@ -2,6 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { engines, localPage, site, serveGames } from './local-page.mjs'
 import { ids, sports, key } from '../../sport/series.js'
+import { relay, assignment } from '../../sport/estafette.js'
 import { Penalties, flight, wallDepth } from '../../sport/voetbal.js'
 import { Hoops, origin, gravity } from '../../sport/basketbal.js'
 import { Pool, adjustment } from '../../sport/zwembad.js'
@@ -683,4 +684,54 @@ for (const engine of engines) {
       assert.match(await p.innerText('#advice'), /2 op rij/)
     },
   )
+}
+
+for (const engine of engines) {
+  test(engine.name() + ' · alle drie de estafettes uitspelen, een herkansing en hervatten zonder bekersterren', async t => {
+    const p = await player(t, engine)
+    await p.goto(sport)
+    await p.tap('#relayLink')
+    await p.waitForSelector('.relay-choice')
+    for (const level of [1, 2, 3]) {
+      await p.tap(`#actions [href$="#estafette/${level}"]`)
+      for (const [i, play] of [cupJump, cupGoal, cupBasket, cupWater].entries()) {
+        const { index } = assignment({ ...relay(level, date), hits: Array(i).fill(1) })
+        await p.waitForSelector(`body[data-id=${ids[i]}] #start:visible`)
+        assert.match(await p.innerText('#tip'), new RegExp('Estafette ' + (i + 1) + ' / 4'))
+        assert.ok(await p.isHidden('#duel'))
+        assert.ok(await p.isHidden('#levels'))
+        await p.tap('#start')
+        if (i === 0 && level === 1) {
+          await shot(p, '[data-spin].green', 130)
+          await nextAttempt(p)
+          assert.equal(await p.innerText('#heading'), 'Ster gemist')
+          await p.reload()
+          await p.getByRole('button', { name: 'Herkansing inzetten' }).click()
+          await p.tap('#start')
+          assert.equal(await p.innerText('#goal'), '0 herkansingen')
+        }
+        assert.equal(await p.innerText('#turnCount'), 'Etappe ' + (i + 1) + ' / 4')
+        await play(p, level, index)
+        await nextAttempt(p)
+        await p.waitForSelector('#panel[open]')
+        assert.equal(await p.innerText('#heading'), i === 3 ? 'Foutloos!' : 'Ster verdiend!',
+          ids[i] + ' ' + level + ' ' + index + ' ' + await p.innerText('#content'))
+        assert.equal(await p.locator('#content .values span').filter({ hasText: 'Gelukt' }).count(), i + 1)
+        if (i < 3) await p.tap('#actions .green')
+      }
+      await p.tap('#actions [href$="#estafette"]')
+      await p.waitForSelector('.relay-choice')
+      assert.equal(await p.innerText(`.relay-choice:nth-child(${level}) span`), 'Vandaag · 4/4 ★')
+    }
+    await p.tap('#panelClose')
+    await p.waitForURL(sport + '#sportdag')
+    assert.match(await p.innerText('#relayStat'), /12 \/ 12/)
+    assert.equal(await p.innerText('#cupStat'), '12 levels')
+    assert.equal(await p.locator('#library .played').count(), 0)
+    await p.tap('#library [href="#basketbal"]')
+    await p.waitForSelector('#duel:visible')
+    assert.ok(await p.isVisible('#levels'))
+    await p.tap('#start')
+    assert.equal(await p.innerText('#turnCount'), 'Worp 1 / 7')
+  })
 }

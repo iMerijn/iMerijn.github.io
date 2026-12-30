@@ -613,3 +613,62 @@ body[data-mode=cup] { overflow:auto; overscroll-behavior:auto }
   .exercises button span:last-child { padding:5px }
   .attempts:has(.who) li { min-width:0; padding:5px 4px; font-size:13px }
 }
+
+/* Estafette en de drie snelle routes op de Sportdag. */
+#relayLink {
+  flex-direction:column;
+  gap:2px;
+  min-height:59px;
+  padding:6px 16px 10px;
+  font-size:22px;
+  background:#91e7ff;
+  box-shadow:inset 0 3px #d4f7ff,inset 0 -7px #45acde,0 5px var(--ink);
+}
+#relayLink small { font:750 14px/1 Outfit,system-ui,sans-serif; }
+#actions .relay-choice { justify-content:space-between; padding-inline:16px; }
+.relay-choice span { font:750 15px/1.16 Outfit,system-ui,sans-serif; text-align:right; }
+#panel:has(.relay-choice) #actions { gap:11px; }
+#panel:has(.relay-choice) p { text-wrap:pretty; }
+
+@media (max-width: 930px) {
+  .today > svg { display:none; }
+  .today { gap:8px; padding:10px 12px 12px; }
+  #relayLink, #cupLink, .today button { padding-inline:10px; min-height:54px; font-size:18px; margin:0; }
+  #relayLink small { font-size:13px; }
+  .today h2 { font-size:21px; }
+  .today p { font-size:15px; }
+}
+@media (max-width: 735px) {
+  .today {
+    width:min(475px,100%); display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
+    gap:7px; text-align:center;
+  }
+  .today > div { grid-column:1 / -1; }
+  #cupLink svg { display:none; }
+  #cupLink span { text-align:center; }
+  .today h2 { font-size:18px; margin-bottom:2px; }
+  .today p { font-size:14px; }
+  #relayLink, #cupLink, .today button {
+    min-height:51px; padding:4px 3px 8px; line-height:1; border-radius:15px;
+    font-size:clamp(15px,4vw,18px);
+  }
+  #relayLink small, #cupLink small { font-size:12px; }
+}
+@media (max-width: 355px) {
+  .today { padding:8px 6px 12px; gap:4px; }
+  #relayLink, #cupLink, .today button { font-size:14px; padding-inline:1px; min-height:48px; }
+  #actions .relay-choice { padding-inline:10px; font-size:19px; }
+  .relay-choice span { font-size:13px; }
+}
+@media (max-height:530px) and (orientation:landscape) {
+  .today { width:auto; display:flex; text-align:left; padding:5px 8px 8px; }
+  #relayLink small,#cupLink small, #cupLink svg { display:none; }
+  #relayLink, #cupLink, .today button { padding-inline:8px; min-height:44px; font-size:16px; }
+  .today h2 { font-size:16px; }
+  .today p { font-size:13px; }
+}
+@media (max-width: 575px) and (max-height:530px) and (orientation:landscape) {
+  .today { gap:4px; }
+  .today h2 { font-size:14px; }
+  #relayLink, #cupLink, .today button { padding-inline:5px; font-size:14px; }
+}
