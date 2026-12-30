@@ -156,7 +156,25 @@
 
     </main>
 
-    <!-- ── Bewerk Klantparel modal ── -->
+    <!-- Inzending redigeren vóór goedkeuring -->
+    <dialog class="modal-overlay" id="review-modal" aria-labelledby="review-title">
+        <form class="edit-modal">
+            <h2 id="review-title">Inzending bewerken</h2>
+            <p class="edit-help">Na het opslaan blijft de inzending op dezelfde lijst. Je kunt de quote daarna apart goedkeuren.</p>
+            <div class="edit-field">
+                <label for="review-input">Quote</label>
+                <textarea id="review-input" maxlength="1000" required autofocus rows="5"></textarea>
+            </div>
+            <div id="review-privacy" hidden></div>
+            <p id="review-message" role="status"></p>
+            <div class="review-actions">
+                <button class="btn-primary btn-rainbow-border rainbow-border" type="submit" id="review-save">Opslaan</button>
+                <button class="btn-cancel" type="button">Annuleren</button>
+            </div>
+        </form>
+    </dialog>
+
+    <!-- Klantparel bewerken -->
     <dialog class="modal-overlay" aria-label="Klantparel bewerken" id="edit-modal" onclick="onEditOverlayClick(event)">
         <div class="edit-modal" id="edit-modal-inner">
             <div class="modal-handle"></div>

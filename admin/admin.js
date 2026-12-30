@@ -250,11 +250,14 @@ function renderQuotesView() {
     listEl.innerHTML = filtered.map(q => {
         const id = escHtml(q.id);
         const label = quotesView === 'pending' ? '✓ Goedkeuren' : '↩ Alsnog goedkeuren';
+        const privacy = PublicText.check(q.text).labels.length > 0;
         return `<div class="item-card" id="qcard-${id}" data-key="${id}">
             <p class="quote-text">"${escHtml(q.text)}"</p>
             <div class="item-meta">${new Date(q.submitted_at).toLocaleString('nl-NL')}</div>
+            ${privacy ? '<p class="review-warning">Controleer de contactgegevens vóór publicatie.</p>' : ''}
             <div class="item-actions">
                 <button class="btn-approve" id="approve-${id}">${label}</button>
+                <button class="btn-edit" id="revise-${id}">Bewerken</button>
                 ${quotesView === 'pending' ? `<button class="btn-reject" id="reject-${id}">✗ Afwijzen</button>` : ''}
             </div>
             <div class="card-status" role="status" id="qstatus-${id}"></div>
@@ -267,6 +270,7 @@ document.getElementById('quotes-list').addEventListener('click', event => {
     const button = event.target.closest('button');
     if (!button) return;
     const id = button.closest('.item-card').dataset.key;
+    if (button.classList.contains('btn-edit')) editSubmission(id);
     if (button.classList.contains('btn-approve')) approveQuote(id);
     if (button.classList.contains('btn-reject')) rejectQuote(id);
 });
@@ -274,7 +278,7 @@ document.getElementById('quotes-list').addEventListener('click', event => {
 function setQuotesBusy(id, busy) {
     if (busy) quotesBusy.add(id);
     else quotesBusy.delete(id);
-    ['approve','reject'].forEach(t => {
+    ['approve','reject','revise'].forEach(t => {
         const el = document.getElementById(`${t}-${id}`);
         if (el) el.disabled = busy;
     });
@@ -288,6 +292,7 @@ async function moderateQuote(id, approve) {
     if (!quote || quotesBusy.has(id)) return;
     const status = () => document.getElementById(`qstatus-${id}`);
     setQuotesBusy(id, true);
+    status().className = 'card-status';
     status().textContent = 'Bezig…';
     try {
         if (approve) {
@@ -318,8 +323,87 @@ async function moderateQuote(id, approve) {
     }
 }
 
+// Bewerken laat een inzending in dezelfde wachtrij staan. De tekst komt
+// uitsluitend via de afzonderlijke goedkeuring in het openbare quotebestand.
+const reviewDialog = document.getElementById('review-modal');
+const reviewInput = document.getElementById('review-input');
+const reviewSave = document.getElementById('review-save');
+const reviewMessage = document.getElementById('review-message');
+const reviewCheck = PublicText.bind(document.getElementById('review-privacy'), reviewInput);
+let reviewOriginal = null;
+
+function editSubmission(id) {
+    const current = allQuotes.find(q => q.id === id);
+    if (!current || quotesBusy.has(id)) return;
+    reviewOriginal = { id, text: current.text, status: current.status };
+    reviewInput.value = current.text || '';
+    reviewInput.disabled = reviewSave.disabled = false;
+    reviewMessage.textContent = '';
+    reviewCheck();
+    reviewDialog.showModal();
+}
+
+reviewDialog.addEventListener('close', () => {
+    if (reviewDialog.open) return;
+    reviewInput.value = '';
+    reviewCheck();
+    reviewOriginal = null;
+});
+reviewDialog.querySelector('.btn-cancel').onclick = () => reviewDialog.close();
+reviewDialog.addEventListener('click', event => { if (event.target === reviewDialog) reviewDialog.close(); });
+reviewDialog.querySelector('form').onsubmit = async event => {
+    event.preventDefault();
+    const original = reviewOriginal;
+    if (!original || reviewSave.disabled) return;
+    const { id } = original;
+    const text = reviewInput.value.trim();
+    if (!validQuote(text)) {
+        reviewMessage.textContent = 'Vul één quote in zonder losse scheidingsregels (---).';
+        reviewInput.focus();
+        return;
+    }
+    if (text === original.text) return reviewDialog.close();
+    setQuotesBusy(id, true);
+    reviewInput.disabled = reviewSave.disabled = true;
+    reviewMessage.textContent = 'Wijziging opslaan…';
+    try {
+        const { committed } = await rtdb.ref('pending_quotes/' + id).transaction(current => {
+            if (!current || current.text !== original.text || current.status !== original.status) return;
+            return { ...current, text };
+        }, undefined, false);
+        if (!committed) {
+            if (original === reviewOriginal) reviewMessage.textContent =
+                'Iemand heeft deze inzending intussen gewijzigd of beoordeeld. Kopieer zo nodig je tekst en open de inzending opnieuw.';
+            return;
+        }
+        const item = allQuotes.find(q => q.id === id);
+        if (item && item.text === original.text) item.text = text;
+        clearTimeout(quotesRenderTimer);
+        quotesBusy.delete(id);
+        renderQuotesView();
+        if (original === reviewOriginal) {
+            reviewDialog.close();
+            const status = document.getElementById('qstatus-' + id);
+            if (status) {
+                status.textContent = 'Opgeslagen. De beoordeling is ongewijzigd.';
+                status.className = 'card-status ok';
+            }
+            document.getElementById('revise-' + id)?.focus();
+        }
+    } catch {
+        if (original === reviewOriginal) reviewMessage.textContent = 'Opslaan is niet gelukt. Controleer je verbinding en probeer het opnieuw.';
+    } finally {
+        setQuotesBusy(id, false);
+        if (original === reviewOriginal) reviewInput.disabled = reviewSave.disabled = false;
+    }
+};
+
+function validQuote(text) {
+    return !!text && text.length <= 1000 && !/^\s*---\s*$/m.test(text);
+}
+
 async function addToQuotesMd(quoteText) {
-    if (!quoteText || quoteText.length > 1000 || /^\s*---\s*$/m.test(quoteText)) {
+    if (!validQuote(quoteText)) {
         throw new Error('Vul één quote in zonder losse scheidingsregels (---).');
     }
     // GitHub kan al klaar zijn terwijl het bijwerken van Firebase mislukte.

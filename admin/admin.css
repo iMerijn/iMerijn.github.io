@@ -586,3 +586,8 @@ summary { cursor: pointer; font-weight: 600; }
 .edit-help { display:block; font-size:.86rem; line-height:1.4; color:var(--text-muted); margin:8px 0; }
 #edit-current-media audio { max-width:100%; }
 #edit-new-filename { overflow-wrap:anywhere; }
+.review-actions { display:flex; gap:10px; }
+.review-warning { font-weight:600; color:var(--red); margin:0 0 12px; }
+#review-modal .edit-help { margin:9px 0 20px; }
+#review-message { color:var(--red); margin:12px 0; }
+body:has(#review-modal[open]) { overflow:hidden; }

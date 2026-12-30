@@ -37,7 +37,15 @@ async function admin(t, engine, { conflict = false } = {}) {
                                 { text: 'Eerste\n---\nTweede', submitted_at: 9 }
                             ]
                             : [{ titel: 'Fictieve titel', artiest: 'Muzikant', genre: 'Jazz', status: 'pending', submitted_at: 1 }]
+                        if (path === 'pending_quotes') mock.pending = items
                         fn({ forEach: cb => items.forEach((value, i) => cb({ key: i ? 'nr' + i : "a 'b'", val: () => value })) })
+                    },
+                    async transaction(change, _, local) {
+                        if (mock.fail || local !== false) throw Error('Teststoring')
+                        const index = Number(path.split('/nr')[1]) || 0
+                        const next = change(mock.pending[index])
+                        if (next) mock.pending[index] = next
+                        return { committed: !!next }
                     },
                     async update(value) {
                         if (mock.fail) throw new Error('Teststoring')
@@ -223,5 +231,39 @@ for (const engine of engines) {
         await p.click('#edit-save-btn')
         await p.waitForSelector('#edit-modal', { state: 'hidden' })
         assert.equal(await p.evaluate(() => mock.edits[1].timestamp), '2025-03-30T12:00:00.000Z')
+    })
+
+    test(engine.name() + ' · redactie laat de beoordeling staan en bewaakt gelijktijdige wijzigingen', async t => {
+        const { p, signIn, calls, getFile } = await admin(t, engine)
+        await signIn()
+        await p.click('#revise-nr1')
+        await p.fill('#review-input', 'Onzin\n --- \nLosse quote')
+        await p.click('#review-save')
+        assert.match(await p.textContent('#review-message'), /scheidingsregels/)
+        await p.fill('#review-input', 'Deze vraag is van demo@example.invalid')
+        await p.click('#review-privacy button')
+        assert.equal(await p.inputValue('#review-input'), 'Deze vraag is van […]')
+        await p.evaluate(() => { mock.fail = true })
+        await p.click('#review-save')
+        assert.match(await p.textContent('#review-message'), /niet gelukt/)
+        await p.evaluate(() => { mock.fail = false })
+        await p.click('#review-save')
+        await p.waitForSelector('#review-modal', { state: 'hidden' })
+        assert.equal(calls.filter(c => c.write).length, 0)
+        assert.match(await p.textContent('#qcard-nr1'), /vraag is van \[…\]/)
+        assert.deepEqual(await p.evaluate(() => mock.pending[1]), { text: 'Deze vraag is van […]', submitted_at: 7 })
+        await p.click('#revise-nr1')
+        await p.fill('#review-input', 'Nieuw concept')
+        await p.evaluate(() => { mock.pending[1].status = 'approved' })
+        await p.click('#review-save')
+        assert.match(await p.textContent('#review-message'), /intussen/)
+        assert.equal(await p.inputValue('#review-input'), 'Nieuw concept')
+        assert.equal(await p.evaluate(() => mock.pending[1].text), 'Deze vraag is van […]')
+        await p.keyboard.press('Escape')
+        await p.evaluate(() => { delete mock.pending[1].status })
+        await p.click('#approve-nr1')
+        await p.waitForSelector('#qstatus-nr1.ok')
+        assert.match(getFile(), /vraag is van \[…\]/)
+        assert.doesNotMatch(getFile(), /example|Tweede inzending|Nieuw concept/)
     })
 }
