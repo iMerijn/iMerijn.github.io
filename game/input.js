@@ -97,6 +97,7 @@ export class Input {
     else if (key === 'KeyF') this.command('full');
     else if (key === 'KeyP' && (moving(mode)||mode==='pause'||mode==='lesson-pause'||mode==='ring-pause'||mode==='race-pause')) this.command('pause');
     else if (key === 'KeyR' && mode==='pause') this.command('retry');
+    else if (mode==='post-game' && /^(Digit|Numpad)[1-6]$/.test(key)) this.command('post-row',Number(key.at(-1)));
     else if (mode==='quiz' && /^(Digit|Numpad)[1-3]$/.test(key)) this.command('answer',Number(key.at(-1))-1);
     else if (mode==='home' && (key==='Space'||key==='Enter') && !e.target.closest('button,a')) {
       e.preventDefault();

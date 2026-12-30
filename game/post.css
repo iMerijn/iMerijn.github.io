@@ -1,0 +1,112 @@
+/* De postkamer gebruikt dezelfde knoppen en spelvensters als de arena. */
+.post-link {
+  display:flex; align-items:center; gap:16px; width:100%; padding:14px 18px; margin-top:14px;
+  border:3px solid #8764bf; border-radius:11px; text-align:left;
+  background:linear-gradient(95deg,#4a2d80,#25204e); color:#ffdd79;
+}
+.post-link span { flex:1 }
+.post-link b { font:700 23px/1.1 Pixel,monospace }
+.post-link small { display:block; font-size:15px; color:#f7ecff; margin-top:4px }
+.post-link .i-letter { width:52px; height:52px; transform:rotate(-8deg) }
+.post-link .i-right { width:15px; height:15px }
+.post-link:is(:hover,:focus-visible) { border-color:#ffdc63 }
+#panel:is([data-mode="post"],[data-mode="post-game"],[data-mode="post-end"]) { width:min(580px,95vw) }
+#panel:is([data-mode="post"],[data-mode="post-game"]) header { margin-bottom:13px }
+.post-art {
+  display:flex; align-items:center; justify-content:center;
+  height:clamp(72px,16dvh,126px); margin-bottom:14px; border:3px solid var(--ink); border-radius:10px;
+  background:linear-gradient(#19113d2b,#27175cbc),url(./art/depot.webp) center 46% / cover;
+}
+.post-art .icon { width:min(88px,12dvh); height:100%; filter:drop-shadow(0 5px #1f153a); transform:rotate(-12deg) }
+.post-art .i-quote { width:50px; margin:0 12px; transform:translateY(-8%) }
+.post-art .icon:last-child { transform:rotate(12deg) }
+.post-intro { margin:13px auto 16px; color:#f3edff; text-wrap:pretty; line-height:1.35 }
+#panel .post-choice { border:2px solid #6952a1; padding:10px 15px; gap:10px }
+.post-choice strong { font:700 22px/1.2 Pixel,monospace; color:var(--mint) }
+.post-choice small { margin-top:4px; color:#f8ebff }
+.post-choice .icon { color:#ffda69 }
+.post-choice:hover { background:#463379 }
+.post-number { font:700 clamp(17px,4vw,25px)/1 Pixel,monospace; color:var(--gold); white-space:nowrap }
+.post-state,.post-action,.envelope { display:flex; align-items:center; justify-content:center }
+.post-state {
+  justify-content:space-between; gap:10px; background:#171237; border-radius:9px; padding:7px 10px;
+  font-size:16px; line-height:1.24; min-height:62px;
+}
+.post-state>b { font:700 20px/1.15 Pixel,monospace; color:var(--mint); white-space:nowrap }
+.post-action { gap:12px; text-wrap:balance }
+.post-action b { font-size:15px }
+.post-action .pixel-btn { font-size:17px; padding:4px 11px 6px; min-height:44px; height:auto }
+.post-action .icon { width:17px; height:17px }
+.post-grid {
+  display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+  margin-top:10px; font:700 20px/1.1 Pixel,monospace;
+}
+.post-grid b:first-child { color:#95ffee }
+.post-grid b:nth-child(2) { color:#ffc1df }
+.envelope {
+  --border:#55dac6; --bg:#1e686d; --edge:#153955;
+  position:relative; isolation:isolate; min-width:0; min-height:clamp(51px,8.35dvh,84px);
+  gap:12px; padding:2px 6px 5px; border:3px solid var(--border); border-radius:10px; color:#fff9ed;
+  background:var(--bg); box-shadow:inset 0 -4px var(--edge),0 3px #100c2b;
+  font:700 clamp(22px,6vw,29px)/1 Pixel,monospace; text-shadow:0 2px var(--edge);
+}
+.envelope:nth-child(even) { --border:#ec89cb; --bg:#814777; --edge:#4d2c68 }
+.envelope .icon { width:1.45em; height:1.45em }
+.envelope:enabled:is(:hover,:focus-visible) { border-color:#ffdb58; background-color:var(--edge) }
+.envelope:enabled:active { transform:translateY(2px) }
+.envelope:disabled { cursor:default; opacity:1; filter:none; -webkit-text-fill-color:currentColor }
+.envelope:disabled:not(.open,.sent) { opacity:.62 }
+.envelope.open {
+  background:#fff4d4; color:#321a40; border-color:#ffca44; font:700 clamp(14px,3vw,17px)/1.16 Outfit,sans-serif;
+  text-shadow:none; box-shadow:inset 0 -3px #edd6b5; overflow-wrap:anywhere; text-wrap:balance; hyphens:auto;
+}
+.envelope.right { background:#c9ffe3; border-color:#39d899; box-shadow:inset 0 -3px #90dcb1 }
+.envelope.wrong { background:#ffe0dc; border-color:#ff7f8e; box-shadow:inset 0 -3px #efb4b1 }
+.envelope.sent { color:#92f6db; border-color:#33526a; background:#1b2449; box-shadow:none; font-size:17px }
+.envelope.sent .icon { width:18px; height:18px }
+.post-sr { position:absolute; width:1px; height:1px; overflow:hidden; clip-path:inset(50%) }
+.post-list { padding:0; margin:14px 0; list-style:none; display:grid; gap:7px }
+.post-list li { display:flex; align-items:center; gap:12px; padding:9px 14px; background:#19113b; text-align:left; border-radius:9px }
+.post-list li :is(.icon,b) { flex-shrink:0; color:var(--mint) }
+.post-keys { color:#d5c9f6; font-size:14px; margin-top:13px }
+@media (pointer:coarse) {
+  .post-keys { display:none }
+}
+@media (max-width:510px) {
+  .post-link { gap:11px; padding:10px }
+  .post-link .i-letter { width:39px; height:39px }
+  .post-link small { font-size:14px }
+  #panel[data-mode="post-game"] { padding:13px 10px 17px }
+  #panel[data-mode="post-game"] header { gap:7px; margin-bottom:9px }
+  #panel[data-mode="post-game"] h2 { font-size:clamp(22px,6.6vw,27px) }
+  .post-state { min-height:60px; padding:6px; gap:7px; font-size:14px }
+  .post-state>b { font-size:16px; white-space:normal; flex:none; max-width:32% }
+  .post-action { gap:6px }
+  .post-action b { font-size:13px }
+  .post-action .pixel-btn { padding:3px 6px 6px; font-size:15px }
+  .post-action .icon { display:none }
+  .post-grid { gap:7px; font-size:17px }
+  .envelope { gap:7px; padding-inline:4px; min-height:clamp(57px,8.5dvh,75px) }
+  .envelope.open { font-size:14px }
+}
+@media (max-height:650px) {
+  #panel[data-mode="post-game"] { max-height:calc(100dvh - 16px) }
+  .post-grid { gap:5px; margin-top:7px }
+  .envelope { min-height:46px }
+  .post-art { height:63px }
+}
+@media (max-height:480px) and (min-width:540px) {
+  #panel[data-mode="post-game"][open] {
+    display:grid; grid-template-columns:30% 1fr; gap:5px 12px; align-items:start;
+    width:min(980px,97vw); padding:12px
+  }
+  #panel[data-mode="post-game"] header { margin:0; flex-wrap:wrap; gap:5px }
+  #panel[data-mode="post-game"] h2 { font-size:clamp(18px,3.3vw,26px) }
+  .post-play { display:contents }
+  .post-state { min-height:138px; flex-direction:column; justify-content:center; gap:12px }
+  .post-number { order:3; width:100%; font-size:17px }
+  .post-action { flex-direction:column }
+  .post-grid { grid-column:2; grid-row:1/5; margin:0; font-size:16px }
+  .envelope { min-height:44px; font-size:20px }
+  .envelope.open { font-size:14px }
+}

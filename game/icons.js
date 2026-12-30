@@ -30,6 +30,7 @@ const art = {
   empty: [star, '#554882', 'M3 8h5V6h1V4h2v5H3z', '#766599'],
   gem: ['M7 2h6v1h3v2h2v3h1v5h-2v2h-2v2h-2v1H7v-1H5v-2H3v-2H1V8h1V5h2V3h3z','#169de9','M6 4h7v1h3v5h-3v3H4V7h2z','#52f5ff','M7 5h4v2H8v2H5V7h2z','#fff'],
   heart: ['M3 3h5v2h4V3h5v2h2v6h-2v2h-2v2h-2v2h-2v2H9v-2H7v-2H5v-2H3v-2H1V5h2z','#ff365c','M3 5h4v1H5v2H3z','#fff2ef'],
+  letter: ['M1 3h18v14H1z','#24163a','M2 4h16v12H2z','#f39b45','M2 4h16v2h-2v2h-3v2h-2v2H9v-2H7V8H4V6H2z','#fff4ba','M2 7h2v2h3v2h2v2h2v-2h2V9h3V7h2v9H2z','#ffd976','M13 11h4v4h-4z','#e85962','M3 13h5v1H3z','#be5c44'],
   quote: ['M1 3h8v9H7v2H5v2H2v-3h2v-3H1zM11 3h8v9h-2v2h-2v2h-3v-3h2v-3h-3z','#ffc72b','M2 4h5v2H4v2H2zM12 4h5v2h-3v2h-2z','#fffdc6'],
   map: ['M1 5h3V4h3V3h1v13H5v1H2v1H1zM13 5h3V4h3v12h-2v1h-4z','#62e4cd','M8 3h2v1h3v13h-2v-1H8z','#32aeb4','M2 6h3V5h2v3H5v3H2zM15 10h3v4h-2v1h-2v-3h1z','#fff08d','M11 1h5v1h1v4h-1v2h-1v1h-1v2h-1V9h-1V8h-1V6h-1V2h1z','#ff586c','M12 3h3v2h-3z','#fff4d8'],
   book: ['M1 5h3V3h5v2h2V3h5v2h3v13h-7v1H8v-1H1z','#ffad35','M2 4h5v1h2v11H7v-1H2zM11 5h2V4h5v11h-5v1h-2z','#fff2bf','M3 7h4v1H3zM3 10h4v1H3zM13 7h4v1h-4zM13 10h4v1h-4z','#bc7448','M13 3h3v7h-1V9h-1v1h-1z','#ff4268'],

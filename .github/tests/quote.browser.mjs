@@ -1,5 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
+import { startPost, postKey } from '../../game/post.js'
 import { dayKey } from '../../game/storage.js'
 import { engines, localPage, site } from './local-page.mjs'
 
@@ -157,4 +158,60 @@ for (const engine of engines) {
       },
     )
   }
+}
+
+for (const engine of engines) {
+  test(engine.name()+' · Postkamer herstelt een duel en houdt oefenen en het dagrecord apart',async t=>{
+    const p=await localPage(t,engine,320,568)
+    await p.clock.setFixedTime(new Date('2026-03-29T10:00:00Z'))
+    await p.goto(site+'game/#arena')
+    const click=(action,n)=>button(p,action,n).click()
+    await click('post')
+    await click('post-mode',1)
+    await click('post-start',6)
+    const g=startPost('2026-03-29',6,true)
+    const mismatched=g.letters[0]===g.letters[1]?3:1
+    await p.keyboard.press('1')
+    await p.keyboard.press(String((mismatched+1)/2))
+    assert.equal(await p.locator('.envelope.wrong').count(),2)
+    await p.keyboard.press('Enter')
+    assert.match(await p.textContent('#dialog-title'),/Speler 2/)
+    await click('post-open',0)
+    await p.goto(site+'game/#postkamer')
+    await p.reload()
+    await click('post-mode',1)
+    assert.match(await button(p,'post-start',6).textContent(),/Verder/)
+    await click('post-start',6)
+    assert.match(await p.textContent('#dialog-title'),/Speler 2/)
+    assert.equal(await p.locator('.envelope.open').count(),1)
+    for(let i=0;i<g.letters.length;i+=2) {
+      if(i) await click('post-open',i)
+      await click('post-open',g.letters.findIndex((id,j)=>j%2&&id===g.letters[i]))
+      assert.equal(await p.locator('.envelope.right').count(),2)
+      assert.ok(await p.locator('#panel').evaluate(n=>n.scrollWidth<=n.clientWidth+1))
+      await click('post-send')
+    }
+    await panel(p,'post-end')
+    assert.match(await p.textContent('#dialog-title'),/Speler 2 wint/)
+    const read=()=>p.evaluate(key=>localStorage.getItem(key),postKey(6,true))
+    const saved=await read()
+    await click('post-practice')
+    assert.equal(await p.locator('.envelope').count(),4)
+    await p.keyboard.press('Escape')
+    await click('post-mode',0)
+    await click('post-start',3)
+    const solo=startPost('2026-03-29',3)
+    for(let i=0;i<6;i+=2) {
+      await click('post-open',i)
+      await click('post-open',solo.letters.findIndex((id,j)=>j%2 && id===solo.letters[i]))
+      await click('post-send')
+    }
+    assert.match(await p.textContent('#panel'),/Dagrecord · 3 beurten/)
+    assert.equal(await read(),saved)
+    await click('post-replay')
+    await p.clock.setFixedTime(new Date('2026-03-30T10:00:00Z'))
+    await click('post-open',0)
+    await panel(p,'post')
+    assert.match(await p.textContent('#panel'),/nieuwe post/)
+  })
 }

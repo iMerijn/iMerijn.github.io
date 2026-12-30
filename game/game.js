@@ -6,6 +6,7 @@ import { gemLesson, lessonDone, remaining } from './lessons.js';
 import { Hunt, huntWorlds, huntModes } from './hunt.js';
 import { Race, tracks, readRace } from './race.js';
 import { RaceView, racePanel, racePause, raceEnd } from './race-view.js';
+import { PostOffice } from './post-view.js';
 import { Match } from './match.js';
 import { Cup, circuits, cupSetup, cupBoard, cupPause } from './cup.js';
 import { Editor, invitePanel, marathonPanel, remixResult } from './studio.js';
@@ -36,6 +37,7 @@ const home=$('home'), stage=$('stage'), panel=$('panel'), screen=$('screen');
 let storage;
 try { storage=window.localStorage; } catch { /* Alleen de huidige sessie. */ }
 const profile = new Profile(storage,matchMedia('(prefers-reduced-motion: reduce)').matches);
+const post=new PostOffice(storage,show,copyText);
 const options = profile.options;
 const sound = new Sound(options);
 let mode='home', previous='home', page=0, day=null, currentDay=null;
@@ -274,6 +276,7 @@ function openChallenge() {
   if(location.hash==='#dagrun') return showDaily();
   if(location.hash==='#sterren') return command('stars',0);
   if(location.hash==='#levels') return showLevels(profile.next);
+  if(location.hash==='#postkamer') return post.menu();
   if(location.hash==='#pareljacht') return showHunt();
   if(location.hash==='#bazen') return showBattles();
   if(location.hash==='#studio') return showEditor();
@@ -637,6 +640,8 @@ function retry() {
 }
 
 function back() {
+  if(mode==='post') return command('arena');
+  if(mode==='post-game' || mode==='post-end') return post.menu();
   if(mode==='lesson-pause') return resume();
   if(mode==='lesson-end') return stopDemo();
   if(mode==='stars') return showLevels(page*4);
@@ -714,7 +719,7 @@ async function copyText(action,text) {
     const field=document.createElement('textarea');
     field.value=text;
     field.readOnly=true;
-    field.ariaLabel=action==='copy'?'Kopieer je score':'Kopieer de link';
+    field.ariaLabel=action==='copy'||action==='post-copy'?'Kopieer je score':'Kopieer de link';
     b.replaceWith(field);
     field.select();
   }
@@ -723,6 +728,8 @@ async function copyText(action,text) {
 function command(action,value) {
   if (action!=='blur' && action!=='focus') sound.unlock();
   if (['levels','page','world','collection','settings','tab','help','daily','option','skin','styles','style','crew','hero','random','seat','tour','hero-tour','hunt','hunt-stage','race','rush','race-world','race-course','pace'].includes(action)) sound.play('click');
+  if(action==='post') return post.menu();
+  if(action.startsWith('post-') && mode.startsWith('post')) return post.command(action,value);
   switch(action) {
     case 'crew':
       slot=value==='partner'?'partner':'hero';

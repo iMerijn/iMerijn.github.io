@@ -336,7 +336,9 @@ export function arenaPanel(profile,touch) {
       '27 banen · 3 snelheden · 1 of 2 spelers')+
     card('cup',8,'Arcadecup','Speel de quote-arena, Pareljacht en Sprint in één toernooi.',
       '3 bekers · Solo of duel')+
-    '</div>'+tagline('48 EXIT Toys-quotes. Je scores staan los van je avontuur.');
+    '</div><button class="post-link" data-action="post">'+icon('letter')+
+    '<span><b>Postkamer</b><small>Zoek de twee helften van elke quote. Solo of om de beurt op één scherm.</small></span>'+icon('right')+'</button>'+
+    tagline('48 EXIT Toys-quotes. Je scores staan los van je avontuur.');
 }
 
 export function matchPausePanel(match) {
