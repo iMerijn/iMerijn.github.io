@@ -249,3 +249,50 @@ button.k-boek:hover { text-decoration: underline; }
     #k-lijnen { font-size: .82rem; }
     .k-dier { margin: 6px auto; }
 }
+
+/* Dagtrio */
+#dagtrio:not(:empty) {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 22px;
+    padding: 18px;
+    border-radius: 22px;
+    background: var(--brand-tint);
+}
+.trio-kop, .trio-vervolg { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.trio-kop h2 { font-size: 1.35rem; margin: 0; }
+.trio-kop strong { color: var(--brand); font-size: 1.12rem; }
+.trio-keuze { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.trio-keuze button {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 10px 12px;
+    background: var(--paper);
+    border: 1.5px solid transparent;
+    color: var(--text);
+    font-weight: 650;
+    font-size: .96rem;
+    line-height: 1.15;
+    text-align: left;
+    border-radius: 14px;
+    cursor: pointer;
+}
+.trio-keuze button:hover { border-color: var(--brand); }
+.trio-keuze button.klaar { color: var(--green); border-color: var(--green); }
+.trio-keuze b { font-size: 1.35rem; }
+#dagtrio summary { font-weight: 600; cursor: pointer; font-size: .95rem; }
+#dagtrio details p { margin: 0; font-size: .86rem; line-height: 1.4; }
+.trio-week { display: grid; grid-template-columns: repeat(7, 1fr); padding: 0; margin: 14px 0; gap: 6px; list-style: none; }
+.trio-week li { background: var(--paper); text-align: center; border-radius: 10px; padding: 8px 0; font-size: .88rem; }
+.trio-week strong { display: block; font-size: .95rem; }
+.trio-week li[aria-current] { outline: 2px solid var(--brand); }
+.trio-week li.vol { background: var(--green); color: var(--paper); }
+.trio-vervolg { background: var(--brand-tint); padding: 12px; border-radius: 15px; font-size: .9rem; font-weight: 650; margin: 14px 0 0; }
+@media (max-width: 700px) {
+    #dagtrio:not(:empty) { padding: 14px; }
+    .trio-keuze { gap: 6px; }
+    .trio-keuze button { flex-direction: column; padding: 10px 3px; text-align: center; font-size: .86rem; overflow-wrap: anywhere; min-width: 0; }
+    .trio-week { gap: 4px; }
+    .trio-week strong { font-size: .82rem; }
+}

@@ -32,7 +32,10 @@ Slopify.module('raad', S => {
                 if (k === 'weer') return opnieuw();
                 S.sluitVenster();
             } });
-        if (!oefening) S.meld('score', id, score, max);
+        if (!oefening) {
+            S.meld('score', id, score, max);
+            S.trioVervolg?.(el, id === 'koebel' ? 'koebelheld' : id);
+        }
         el.querySelector('[data-k="weer"]').focus({ preventScroll: true });
     };
 
@@ -531,6 +534,7 @@ Slopify.module('bingo', S => {
             if (lijnen.length && !b.klaar && nieuwVak) {
                 b.klaar = true;
                 S.tel('bingo'); S.spelGedaan('bingo'); S.verdien(15, 'bingo gehaald'); S.confetti(); S.klank('applaus');
+                S.trioVervolg?.(el, 'bingo');
             }
             if (nieuwVak && b.aan.length === 16) S.confetti();
             vakjes.forEach((v, i) => {
@@ -630,6 +634,7 @@ Slopify.module('gotchi', S => {
                     g().geheugen = Math.max(record(), reeks.length);
                     g().laatst = Date.now();
                     if (!dagGeteld) { dagGeteld = true; S.spelGedaan('gotchi'); }
+                    S.trioVervolg?.(venster, 'gotchi');
                     S.opslaan();
                     S.ververs();
                     if (gewonnen) S.confetti();

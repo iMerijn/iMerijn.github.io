@@ -42,11 +42,13 @@ Slopify.module('kelder', S => {
     };
     S.spelGedaan = id => {
         S.staat.speldag = { datum: datum(), gespeeld: [...new Set([...gespeeld(), id])] };
+        S.meld('speeldag', S.staat.speldag.datum);
         S.tel('spel');
         S.ververs();
     };
     const spelStatus = () => {
         const klaar = gespeeld();
+        S.meld('spelstatus');
         document.querySelectorAll('.k-kaart[data-actie] .k-vandaag').forEach(stempel => {
             stempel.hidden = !klaar.includes(stempel.closest('button').dataset.actie.slice(2));
         });
@@ -55,13 +57,13 @@ Slopify.module('kelder', S => {
 
     S.PAGINAS.kelder = id => {
         const direct = /^spel\/(echt|gotchi)$/.exec(id);
-        const spellen = id === 'spel' || !!direct;
+        const spellen = id === 'spel' || id === 'spel/trio' || !!direct;
         $('inhoud').innerHTML = `
             <div class="k-kop"><h1>${spellen ? 'Spelletjes' : 'De Slopkelder'}</h1>
                 <p class="hero-sub">${spellen ? 'Drie quizzen, een koe, bingo en een hongerig huisdier.' : 'Hier staat alles wat we beter niet hadden kunnen bouwen. Pas op je hoofd.'}</p>
                 <div class="k-snel"><a href="#/kelder${spellen ? '' : '/spel'}">${spellen ? 'De hele Slopkelder' : 'Naar de spelletjes'}</a><a href="/games/">Alle games ↗</a></div>
             </div>
-            ${spellen ? '<p class="k-dag" id="k-speldag"></p>' : '<div class="k-blokken" id="k-blokken"></div>'}
+            ${spellen ? '<p class="k-dag" id="k-speldag"></p><section id="dagtrio" aria-label="Dagtrio"></section>' : '<div class="k-blokken" id="k-blokken"></div>'}
             ${GROEPEN.filter(([groep]) => !spellen || groep === 'spel').map(([groep, naam, uitleg]) => {
                 const lijst = S.functies.filter(f => f.groep === groep);
                 const kop = spellen ? '' : `<div class="kop"><h2>${naam}</h2><p>${uitleg}</p></div>`;
