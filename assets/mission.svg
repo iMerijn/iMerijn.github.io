@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 540 444" fill="none" stroke="#1b1933" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(15)">
+   <circle cx="4" cy="4" r="1.5" stroke="none" fill="#6554b8"/>
+  </pattern>
+  <path id="star" d="M0-18C3-5 5-3 15 0 5 3 3 5 0 18-3 5-5 3-15 0-5-3-3-5 0-18Z"/>
+  <clipPath id="world"><circle cx="259" cy="271" r="127"/></clipPath>
+ </defs>
+ <!-- Een paarse nachthemel, met een zeefdrukpatroon aan de rand -->
+ <path stroke="none" fill="#d8cdff" d="M97 361C2 268 83 126 222 69S490 50 494 171C502 339 209 466 97 361Z"/>
+ <path stroke="none" fill="url(#dots)" opacity=".55" d="M96 362C6 282 73 113 249 60c-73 47-105 91-107 171s31 117 67 161q-78 3-113-30M484 123c54 97-60 200-119 220 79-68 100-121 119-220"/>
+ <g stroke-width="3">
+  <path stroke-dasharray="7 12" d="M99 360C-9 418-3 225 220 123c183-84 325-85 292-3q-10 23-38 49"/>
+  <circle cx="499" cy="143" r="7" fill="#fa6657"/>
+  <circle cx="40" cy="337" r="8" fill="#ffcc47"/>
+  <g fill="#ffdb54"><use href="#star" x="204" y="61"/><use href="#star" x="459" y="302"/><use href="#star" x="52" y="220"/></g>
+  <g fill="#fffdf3"><use href="#star" x="412" y="221"/><use href="#star" x="142" y="186"/><use href="#star" x="318" y="405"/></g>
+  <path d="M506 224h15m-7-8v16M301 43h14m-7-7v14M84 395h14m-7-7v14"/>
+  <g fill="#1b1933" stroke="none"><circle cx="437" cy="134" r="4"/><circle cx="445" cy="246" r="4"/><circle cx="179" cy="134" r="4"/><circle cx="103" cy="202" r="3"/><circle cx="110" cy="249" r="5"/><circle cx="127" cy="390" r="3"/></g>
+ </g>
+ <!-- Kleine planeet met ringen -->
+ <g transform="translate(103 106) rotate(21)">
+  <circle r="39" fill="#ffce54"/>
+  <path d="M-32-21C-8-7 11-27 30-22M-23 27q24-9 46-2" stroke="#ef8842" stroke-width="8"/>
+  <path d="M-37-11C-93-8-76 17 0 17S91-7 37-11l2 9c28 4 5 9-39 9s-67-5-39-9Z" fill="#fff4e2"/>
+  <path d="M-20-20q6-6 13-7" stroke="#fff9db" stroke-width="5"/>
+ </g>
+ <!-- Aarde -->
+ <circle cx="263" cy="278" r="128" fill="#1b1933"/>
+ <g clip-path="url(#world)">
+  <circle cx="259" cy="271" r="127" fill="#73d9f6"/>
+  <g fill="#75d9a1" stroke-width="3.5">
+   <path d="M122 228l30-48 103-53-5 29q-2 11-17 14l-25 7-10 18q-3 6-14 3l-9-3q-14-2-9 18l7 7-8 12q-10 12 3 20l22 10 5 14 25 6 8 15-21 25-8 33-11 5-35-55-20-7Z"/>
+   <path d="M279 141l-16 30 18 2 4 11-19 7-20 1-4 18 10 6 26-9 19 10 21-2 4 14 25 12 7 28 26 15 9-19 7-77Z"/>
+   <path d="M337 293l24-12 30 25-38 96-48-15 15-15-6-10 13-21-9-12 10-13Z"/>
+   <path d="M239 371q4-7 18-8l13 7 18-1 10 17-11 14-50 2-9-16Z"/>
+  </g>
+  <path d="M137 252c17 100 177 170 244-25 29 62-17 192-126 180-98 8-149-71-118-155" stroke="none" fill="#352780" opacity=".18"/>
+  <path d="M164 213q19-39 66-52" stroke="white" opacity=".8" stroke-width="9"/>
+  <path d="m156 234 2-5" stroke="white" opacity=".8" stroke-width="8"/>
+ </g>
+ <circle cx="259" cy="271" r="127"/>
+ <g transform="rotate(-12 257 274)">
+  <g fill="#1b1933"><ellipse cx="227" cy="264" rx="6" ry="12"/><ellipse cx="300" cy="264" rx="6" ry="12"/></g>
+  <path d="M249 283q14 18 30-1" stroke-width="5"/>
+  <g fill="#ff8f87" stroke="none"><ellipse cx="209" cy="280" rx="13" ry="7"/><ellipse cx="316" cy="280" rx="13" ry="7"/></g>
+ </g>
+ <!-- Een baan loopt voor en achter de aarde langs -->
+ <path fill="#fff7df" d="M141 224C28 267 15 380 202 354c189-26 311-147 201-165l-3 15c66 29-78 116-203 130-127 15-124-44-61-89Z"/>
+ <path d="M91 343q18 9 44 10m278-139 1 4M365 317l18-11m-34 19 4-2" stroke-width="3"/>
+ <g transform="translate(386 285) rotate(-35)"><path d="M-36 0h72"/><rect width="25" height="22" x="-54" y="-11" fill="#9781fa"/><rect width="25" height="22" x="29" y="-11" fill="#9781fa"/><path d="M-42-9V9M42-9V9" stroke-width="2"/><rect width="30" height="34" x="-15" y="-17" rx="6" fill="#fffdf3"/><path d="M-13 6h25M0-17v-8"/><circle cy="-27" r="4" fill="#fa6657" stroke-width="3"/></g>
+</svg>

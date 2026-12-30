@@ -4,7 +4,7 @@
 // De nummers zelf staan in IndexedDB, zie bieb.js. Hoezen van bewaarde nummers staan in
 // 'slopify-hoezen'.
 const SCHIL = 'slopify-schil-1', HOEZEN = 'slopify-hoezen';
-const hoortErbij = u => u.origin === location.origin && /^\/(muziek\/|assets\/)/.test(u.pathname) && !/\.(m4a|mp3|mp4|webm)$/.test(u.pathname);
+const hoortErbij = u => u.origin === location.origin && /^\/(muziek\/|assets\/|game\/fonts\/outfit\.woff2$)/.test(u.pathname) && !/\.(m4a|mp3|mp4|webm)$/.test(u.pathname);
 
 async function bewaar(verzoek, antwoord) {
     const c = await caches.open(SCHIL), pad = new URL(verzoek.url || verzoek, location.origin).pathname;
@@ -19,9 +19,9 @@ self.addEventListener('install', e => {
         const r = await fetch('/muziek/');
         if (!r.ok) return;
         const html = await r.clone().text();
-        const bij = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css)(?:\?[^"]*)?)"/g)].map(m => m[1]).concat('/muziek/nummers.json', '/muziek/artiesten.json');
+        const bij = [...html.matchAll(/(?:src|href)="(\/[^"]+\.(?:js|css|svg)(?:\?[^"]*)?)"/g)].map(m => m[1]).concat('/muziek/nummers.json', '/muziek/artiesten.json', '/game/fonts/outfit.woff2');
         await bewaar('/muziek/', r);
-        await Promise.all(bij.filter(u => hoortErbij(new URL(u, location.origin))).map(u => fetch(u).then(x => x.ok && bewaar(u, x)).catch(() => {})));
+        await Promise.all([...new Set(bij.map(u => u.split('#')[0]))].filter(u => hoortErbij(new URL(u, location.origin))).map(u => fetch(u).then(x => x.ok && bewaar(u, x)).catch(() => {})));
     })().catch(() => {}));
 });
 

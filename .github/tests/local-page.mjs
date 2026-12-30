@@ -19,7 +19,8 @@ const types = {
     jpg: 'image/jpeg',
     webp: 'image/webp',
     webmanifest: 'application/manifest+json',
-    json: 'application/json'
+    json: 'application/json',
+    md: 'text/markdown; charset=utf-8'
 }
 
 // Service workers require a real local origin. Limit it to self-contained games.
@@ -78,9 +79,9 @@ export async function localPage(t, engine, width = 390, height = 844) {
         const ext = file.split('.').at(-1)
         if (file === '/klantparels/config.js') return r.fulfill({ contentType: types.js, body: '' })
         if (
-            !/^\/(?:gokken|game|games|subway|sport|muziek|assets|overzicht)\/[\w./-]+$/.test(file) ||
+            !/^\/(?:404\.html|(?:gokken|game|games|subway|sport|muziek|assets|overzicht|admin|quotes|klantparels)\/(?:[\w-]+\/)*[\w.-]+)$/.test(file) ||
             !Object.hasOwn(types, ext) ||
-            file === '/muziek/nummers.json'
+            file === '/muziek/nummers.json' || file.startsWith('/muziek/nummers/')
         )
             return r.abort()
         try {

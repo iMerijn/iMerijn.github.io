@@ -11,273 +11,155 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/assets/base.css?v=dev">
-    <link rel="stylesheet" href="/assets/nav.css?v=dev">
-    <script src="/assets/theme.js?v=dev"></script>
+    <link rel="stylesheet" href="/assets/pages.css?v=dev">
+    <link rel="stylesheet" href="/assets/pages-nav.css?v=dev">
+    <script src="/assets/pages-theme.js?v=dev"></script>
     <link rel="stylesheet" href="/assets/winter.css?v=dev">
     <script src="/assets/winter.js?v=dev" defer></script>
-    <title>Overzicht — DNSSEC</title>
-    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🧭</text></svg>">
-    <style>
-        /* Kleuren komen uit /assets/base.css */
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: var(--bg);
-            color: var(--text);
-            transition: background 0.3s, color 0.3s;
-            min-height: 100vh;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* ── Inhoud ── */
-        main {
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            padding: 24px 20px 72px;
-        }
-
-        .intro { text-align: center; margin-bottom: 36px; }
-
-        h1 { font-size: 2.5rem; margin-bottom: 8px; }
-
-        .intro p { font-size: 1.2rem; color: var(--text-muted); }
-
-        .intro .arcade {
-            display: inline-flex; align-items: center; gap: 9px; color: var(--text);
-            border: var(--border-width) solid var(--border); border-radius: var(--radius-pill);
-            padding: 9px 16px; margin-top: 16px; text-decoration: none; font-weight: 650;
-            background: var(--surface);
-        }
-        .intro .arcade:hover { border-color: var(--text); }
-
-        .grid {
-            display: grid;
-            grid-template-columns: repeat(2, minmax(0, 1fr));
-            gap: 16px;
-            width: 100%;
-            max-width: 760px;
-        }
-
-        a.card {
-            display: flex;
-            flex-direction: column;
-            gap: 14px;
-            padding: 20px;
-            border: 2px solid var(--border);
-            border-radius: var(--radius-box);
-            background: var(--surface);
-            color: var(--text);
-            text-decoration: none;
-            transition: transform 0.15s ease, box-shadow 0.15s ease;
-        }
-
-        a.card:hover, a.card:focus-visible {
-            border-color: transparent;
-            background:
-                linear-gradient(var(--surface), var(--surface)) padding-box,
-                var(--rainbow) border-box;
-            background-size: auto, 600px 100%;
-            background-repeat: no-repeat, repeat-x;
-            animation: regenboog-rand 10s linear infinite;
-            transform: translateY(-3px);
-            box-shadow: 0 8px 24px var(--shadow);
-            outline: none;
-        }
-
-        /* Oneven aantal kaarten: de laatste vult de hele rij */
-        @media (min-width: 641px) {
-            a.card:last-child:nth-child(odd) { grid-column: 1 / -1; }
-        }
-
-        .card-top { display: flex; align-items: center; gap: 16px; }
-
-        .card-emoji { font-size: 2.4rem; line-height: 1; flex-shrink: 0; }
-        .blackjack-icon { flex-shrink: 0; border-radius: 10px; image-rendering: pixelated; }
-
-        .card-body { flex: 1; min-width: 0; }
-
-        .card-title { font-size: 1.2rem; font-weight: bold; margin-bottom: 2px; }
-
-        .card-desc { font-size: 0.95rem; color: var(--text-muted); }
-
-        .card-url {
-            margin-top: auto;
-            padding-top: 12px;
-            border-top: 1px solid var(--border);
-            font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
-            font-size: 0.8rem;
-            color: var(--text-muted);
-            overflow-wrap: anywhere;
-            transition: color 0.15s ease;
-        }
-
-        a.card:hover .card-url, a.card:focus-visible .card-url { color: var(--text); }
-
-        .card-arrow {
-            font-size: 1.3rem;
-            color: var(--text-muted);
-            flex-shrink: 0;
-            transition: transform 0.15s ease, color 0.15s ease;
-        }
-
-        a.card:hover .card-arrow, a.card:focus-visible .card-arrow {
-            transform: translateX(4px);
-            color: var(--text);
-        }
-
-        @media (max-width: 640px) {
-            main { justify-content: flex-start; padding-top: 16px; }
-
-            h1 { font-size: 2rem; }
-
-            .intro p { font-size: 1rem; }
-
-            .grid { grid-template-columns: 1fr; }
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-            a.card, .card-arrow, .card-url { transition: none; }
-            a.card:hover, a.card:focus-visible { animation: none; transform: none; }
-        }
-    </style>
+    <title>Overzicht · DNSSEC</title>
+    <meta name="description" content="Vind de games, quotes, klantparels en muziek van DNSSEC en bewaar je favoriete pagina’s op dit apparaat.">
+    <link rel="icon" type="image/svg+xml" href="/assets/rocket.svg?v=dev">
+    <link rel="stylesheet" href="/overzicht/overzicht.css?v=dev">
+    <script defer src="/assets/site.js?v=dev"></script>
+    <script defer src="/overzicht/overzicht.js?v=dev"></script>
 </head>
 <body>
-
-    <nav class="site-topbar">
+    <nav class="site-topbar" aria-label="Hoofdnavigatie">
         <div class="site-topbar-left">
-            <a href="/" class="site-btn back-link">← Terug</a>
+            <a class="site-brand" href="/" aria-label="DNSSEC startpagina"><img src="/assets/rocket.svg?v=dev" width="39" height="39" alt="">DNSSEC</a>
+            <a href="/" class="site-btn back-link"><svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg>Terug</a>
         </div>
         <div class="site-topbar-right">
-            <a href="/overzicht/" class="site-btn" title="Overzicht" aria-label="Overzicht" aria-current="page">🧭<span class="nav-label"> Overzicht</span></a>
-            <a href="/admin/" class="site-btn">🔐 Beheer</a>
-            <button id="theme-toggle" class="site-btn" onclick="toggleTheme()" aria-label="Dark mode"></button>
+            <a href="/overzicht/" class="site-btn" aria-label="Overzicht" title="Overzicht" aria-current="page"><svg class="sc-icon sc-grid" aria-hidden="true"><use href="/assets/icons.svg?v=dev#grid"/></svg><span class="nav-label">Overzicht</span></a>
+            <a href="/admin/" class="site-btn admin-link" aria-label="Beheer" title="Beheer"><svg class="sc-icon sc-lock" aria-hidden="true"><use href="/assets/icons.svg?v=dev#lock"/></svg><span class="nav-label">Beheer</span></a>
+            <button type="button" id="theme-toggle" class="site-btn" onclick="toggleTheme()" aria-label="Donker thema"><svg class="sc-icon sc-sun" aria-hidden="true"><use href="/assets/icons.svg?v=dev#sun"/></svg><svg class="sc-icon sc-moon" aria-hidden="true"><use href="/assets/icons.svg?v=dev#moon"/></svg></button>
         </div>
     </nav>
     <div class="site-topbar-spacer"></div>
-
     <main>
-        <div class="intro">
-            <h1>Overzicht</h1>
-            <p>Alles op een rij. Kijk maar ff.</p>
-            <a class="arcade" href="/games/"><img src="/games/icon.svg?v=dev" alt="" width="31" height="24">Alle games en dagkaart →</a>
+        <header>
+            <div>
+                <h1>Overzicht<span>.</span></h1>
+                <p>Waar heb je zin in?</p>
+            </div>
+            <label class="site-search" hidden>
+                <svg class="sc-icon sc-search" aria-hidden="true"><use href="/assets/icons.svg?v=dev#search"/></svg><span class="sr-only">Zoek in het overzicht</span>
+                <input type="search" id="query" placeholder="Zoek een pagina of spel…" autocomplete="off" maxlength="100">
+                <kbd>/</kbd>
+            </label>
+        </header>
+        <div class="bar" hidden>
+            <div class="sc-tabs" role="group" aria-label="Toon pagina’s">
+                <button aria-pressed="true" data-group="">Alles</button>
+                <button aria-pressed="false" data-group="Games">Games</button>
+                <button aria-pressed="false" data-group="Kantoor">Kantoor</button>
+                <button aria-pressed="false" data-group="Muziek">Muziek</button>
+                <button aria-pressed="false" data-group="bewaard"><svg class="sc-icon sc-bookmark" aria-hidden="true"><use href="/assets/icons.svg?v=dev#bookmark"/></svg> Bewaard <span id="saved-count"></span></button>
+            </div>
+            <p id="count" role="status"></p>
         </div>
-
+        <p id="storage-note" hidden>Bewaren werkt nu alleen zolang je deze pagina openhoudt.</p>
         <div class="grid">
-            <a class="card" href="/">
-                <div class="card-top">
-                    <span class="card-emoji">🚀</span>
-                    <div class="card-body">
-                        <div class="card-title">DNSSEC-check</div>
-                        <div class="card-desc">Doet de DNSSEC het nog wel?</div>
-                    </div>
-                    <span class="card-arrow">→</span>
-                </div>
-                <div class="card-url">doetdednssechetnogwel.nl</div>
-            </a>
+            <article data-id="quotes" data-group="Kantoor" data-hint="quote dagquote stemmen favoriet">
+                <a class="card" href="/quotes/">
+                    <div class="art" aria-hidden="true"><svg aria-hidden="true"><use href="/assets/badges.svg?v=dev#quotes"/></svg></div>
+                    <div><h2>Quotes</h2><p>De beste uitspraken van collega’s bij EXIT Toys.</p></div>
+                    <span class="url">/quotes/<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
+                <div class="direct"><a href="/quotes/#vandaag">Dagquote</a><a href="/quotes/#collectie">Alle quotes</a></div>
+            </article>
+            <article data-id="pearls" data-group="Kantoor" data-hint="klantenservice reacties video foto audio">
+                <a class="card" href="/klantparels/">
+                    <div class="art" aria-hidden="true"><svg aria-hidden="true"><use href="/assets/badges.svg?v=dev#pearls"/></svg></div>
+                    <div><h2>Klantparels</h2><p>Onvergetelijke vragen van onze klanten.</p></div>
+                    <span class="url">/klantparels/<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
+                <div class="direct"><a href="/klantparels/#bewaard">Bewaard</a><a href="/klantparels/#toevoegen">Insturen</a></div>
+            </article>
+            <article data-id="music" data-group="Muziek" data-hint="playlist nummer karaoke">
+                <a class="card" href="/muziek/">
+                    <div class="art" aria-hidden="true"><svg aria-hidden="true"><use href="/assets/badges.svg?v=dev#music"/></svg></div>
+                    <div><h2>Slopify</h2><p>AI-muziek waar niemand om vroeg.</p></div>
+                    <span class="url">/muziek/<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
+                <div class="direct"><a href="/muziek/#/lijst/top">Top 50</a><a href="/muziek/#/lijst/recent">Recent</a></div>
+            </article>
+            <article data-id="arcade" data-group="Games" data-hint="spelletjes dagkaart uitdaging dagspel">
+                <a class="card" href="/games/">
+                    <div class="art" aria-hidden="true"><svg aria-hidden="true"><use href="/assets/badges.svg?v=dev#games"/></svg></div>
+                    <div><h2>DNSSEC Arcade</h2><p>Alle games en de opdrachten van vandaag.</p></div>
+                    <span class="url">/games/<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
+                <div class="direct"><a href="/games/#dagkaart">Dagkaart</a><a href="/games/#sportdag">Sportdag</a></div>
+            </article>
+            <article data-id="rush" data-group="Games" data-hint="multiplayer samen avontuur levels sterren sprint studio">
+                <a class="card" href="/game/">
+                    <div class="art" aria-hidden="true"><img width="58" height="58" alt="" src="/game/art/icon-512.png?v=dev"></div>
+                    <div><h2>Quote Rush</h2><p>Spring over de daken en red 36 quotes.</p></div>
+                    <span class="url">/game/<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
+                <div class="direct"><a href="/game/#dagrun">Dagrun</a><a href="/game/#tour">Tour</a><a href="/game/#studio">Levelstudio</a></div>
+            </article>
+            <article data-id="park" data-group="Games" data-hint="runner rennen tung records">
+                <a class="card" href="/subway/">
+                    <div class="art" aria-hidden="true"><img width="58" height="58" alt="" src="/games/park.jpg?v=dev"></div>
+                    <div><h2>EXIT Park Run</h2><p>Sprint door het park en blijf Tobi voor.</p></div>
+                    <span class="url">/subway/<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
+                <div class="direct"><a href="/subway/#dagrit">Dagrit</a><a href="/subway/#oefenen">Oefenbaan</a></div>
+            </article>
+            <article data-id="sport" data-group="Games" data-hint="voetbal doelstrijd zwembad trampoline salto show basket blitz duel waterwissel">
+                <a class="card" href="/sport/">
+                    <div class="art" aria-hidden="true"><img width="58" height="58" alt="" src="/sport/trampoline.webp?v=dev"></div>
+                    <div><h2>EXIT Sportdag</h2><p>Salto’s, penalty’s, basketbal en waterpuzzels.</p></div>
+                    <span class="url">/sport/<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
+                <div class="direct"><a href="/sport/#beker">Beker</a><a href="/sport/#scores">Vierkamp</a></div>
+            </article>
+            <article data-id="blackjack" data-group="Games" data-hint="stapel sprint kaarten robot 21 multiplayer">
+                <a class="card" href="/gokken/">
+                    <div class="art" aria-hidden="true"><img width="58" height="58" alt="" src="/gokken/icon-192.png?v=dev"></div>
+                    <div><h2>Brainrot Blackjack</h2><p>Speel met nepcoins, solo of met vrienden.</p></div>
+                    <span class="url">/gokken/<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
+                <div class="direct"><a href="/gokken/#dagdeal">Dagdeal</a><a href="/gokken/#kaartles">Kaartles</a><a href="/gokken/#tour">Tour</a></div>
+            </article>
+            <article data-id="cellar" data-group="Muziek Games" data-hint="dierenrij gotchi koebelheld">
+                <a class="card" href="/muziek/#/kelder">
+                    <div class="art" aria-hidden="true"><img width="58" height="58" alt="" src="/games/slop.svg?v=dev"></div>
+                    <div><h2>Slopkelder</h2><p>Quizzen, bingo en een muzikaal huisdier.</p></div>
+                    <span class="url">/muziek/#/kelder<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
+                <div class="direct"><a href="/muziek/#/kelder/spel">Spelletjes</a><a href="/muziek/#/kelder/spel/gotchi">Slopgotchi</a></div>
+            </article>
+            <article data-id="dns" data-group="Kantoor" data-hint="url ipv4 ipv6 website">
+                <a class="card" href="/">
+                    <div class="art" aria-hidden="true"><img width="58" height="58" alt="" src="/assets/rocket.svg?v=dev"></div>
+                    <div><h2>DNSSEC-check</h2><p>Controleer de DNS-antwoorden voor een domein.</p></div>
+                    <span class="url">doetdednssechetnogwel.nl<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
 
-            <a class="card" href="/quotes/">
-                <div class="card-top">
-                    <span class="card-emoji">💬</span>
-                    <div class="card-body">
-                        <div class="card-title">Quotes</div>
-                        <div class="card-desc">De beste EXIT Toys quotes.</div>
-                    </div>
-                    <span class="card-arrow">→</span>
-                </div>
-                <div class="card-url">doetdednssechetnogwel.nl<wbr>/quotes</div>
-            </a>
+            </article>
+            <article data-id="friday" data-group="Kantoor" data-hint="geoguessr poll lunch ranglijst">
+                <a class="card" href="https://vrijdag.doetdednssechetnogwel.nl">
+                    <div class="art" aria-hidden="true">🌍</div>
+                    <div><h2>Vrijdagmiddag</h2><p>Broodjes bestellen en de wereld rond.</p></div>
+                    <span class="url">vrijdag.doetdednssechetnogwel.nl<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
 
-            <a class="card" href="/klantparels/">
-                <div class="card-top">
-                    <span class="card-emoji">💎</span>
-                    <div class="card-body">
-                        <div class="card-title">Klantparels</div>
-                        <div class="card-desc">De beste uitspraken van klanten.</div>
-                    </div>
-                    <span class="card-arrow">→</span>
-                </div>
-                <div class="card-url">doetdednssechetnogwel.nl<wbr>/klantparels</div>
-            </a>
+            </article>
+            <article data-id="admin" data-group="Kantoor" data-hint="beheerder moderatie goedkeuren">
+                <a class="card" href="/admin/">
+                    <div class="art" aria-hidden="true">🔐</div>
+                    <div><h2>Beheer</h2><p>Bekijk en beoordeel nieuwe inzendingen.</p></div>
+                    <span class="url">/admin/<svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg></span>
+                </a>
 
-            <a class="card" href="/muziek/">
-                <div class="card-top">
-                    <span class="card-emoji">🎧</span>
-                    <div class="card-body">
-                        <div class="card-title">Slopify</div>
-                        <div class="card-desc">AI-muziek waar niemand om vroeg.</div>
-                    </div>
-                    <span class="card-arrow">→</span>
-                </div>
-                <div class="card-url">doetdednssechetnogwel.nl<wbr>/muziek</div>
-            </a>
-
-            <a class="card" href="/game/">
-                <div class="card-top">
-                    <span class="card-emoji">🎮</span>
-                    <div class="card-body">
-                        <div class="card-title">Quote Rush</div>
-                        <div class="card-desc">Kies uit acht helden en red 36 quotes. Speel solo of samen.</div>
-                    </div>
-                    <span class="card-arrow">→</span>
-                </div>
-                <div class="card-url">doetdednssechetnogwel.nl<wbr>/game</div>
-            </a>
-
-            <a class="card" href="/subway/">
-                <div class="card-top">
-                    <img src="/subway/exit-toys.svg?v=dev" width="56" height="42" alt="">
-                    <div class="card-body">
-                        <div class="card-title">EXIT Park Run</div>
-                        <div class="card-desc">Sprint met Tung door het EXIT Toys-park. Blijf jij Tobi voor?</div>
-                    </div>
-                    <span class="card-arrow">→</span>
-                </div>
-                <div class="card-url">doetdednssechetnogwel.nl<wbr>/subway</div>
-            </a>
-
-            <a class="card" href="/sport/">
-                <div class="card-top">
-                    <span class="card-emoji">🏆</span>
-                    <div class="card-body">
-                        <div class="card-title">EXIT Sportdag</div>
-                        <div class="card-desc">Spring, schiet, gooi en puzzel voor vier keer goud. Speel solo of met z’n tweeën.</div>
-                    </div>
-                    <span class="card-arrow">→</span>
-                </div>
-                <div class="card-url">doetdednssechetnogwel.nl<wbr>/sport</div>
-            </a>
-
-            <a class="card" href="/gokken/">
-                <div class="card-top">
-                    <img class="blackjack-icon" src="/gokken/icon-192.png?v=dev" width="44" height="44" alt="">
-                    <div class="card-body">
-                        <div class="card-title">Brainrot Blackjack</div>
-                        <div class="card-desc">Tien spelstanden met de EXIT Toys-robot. Haal 54 sterren of win de beker. Alleen nepcoins.</div>
-                    </div>
-                    <span class="card-arrow">→</span>
-                </div>
-                <div class="card-url">doetdednssechetnogwel.nl<wbr>/gokken</div>
-            </a>
-
-            <a class="card" href="https://vrijdag.doetdednssechetnogwel.nl">
-                <div class="card-top">
-                    <span class="card-emoji">🎉</span>
-                    <div class="card-body">
-                        <div class="card-title">Vrijdag</div>
-                        <div class="card-desc">Vrijdag. That's it.</div>
-                    </div>
-                    <span class="card-arrow">→</span>
-                </div>
-                <div class="card-url">vrijdag.<wbr>doetdednssechetnogwel.nl</div>
-            </a>
+            </article>
+        </div>
+        <div id="empty" hidden>
+            <p></p><button class="site-btn" id="reset">Alle pagina’s tonen</button>
         </div>
     </main>
-
 </body>
 </html>

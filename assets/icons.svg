@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+  <symbol id="lock" viewBox="0 0 24 24"><rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v1.5"/></symbol>
+  <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14.2a9 9 0 0 1-11-11 9 9 0 1 0 11 11Z"/></symbol>
+  <symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.3"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+  <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+  <symbol id="search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></symbol>
+  <symbol id="star" viewBox="0 0 24 24"><path d="m12 2 3.2 6.5 7.1 1-5.15 5.05L18.4 22 12 18.5 5.6 22l1.25-7.45L1.7 9.5l7.1-1Z"/></symbol>
+  <symbol id="bookmark" viewBox="0 0 24 24"><path d="M5 21V5q0-2 2-2h10q2 0 2 2v16l-7-4.5Z"/></symbol>
+  <symbol id="link" viewBox="0 0 24 24"><path d="m10 14 4-4M7 10l-2.5 2.5a5 5 0 0 0 7 7L14 17M10 7l2.5-2.5a5 5 0 0 1 7 7L17 14"/></symbol>
+  <symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="13" height="13" rx="3"/><path d="M4 16q-1 0-1-2V5q0-2 2-2h9q2 0 2 1"/></symbol>
+  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14m-14 0L19 5"/></symbol>
+  <symbol id="globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M3 12h18M12 2.5a15 15 0 0 0 0 19 15 15 0 0 0 0-19Z"/></symbol>
+</svg>

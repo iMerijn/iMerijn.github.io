@@ -12,8 +12,9 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/assets/base.css?v=dev">
-    <link rel="stylesheet" href="/assets/nav.css?v=dev">
-    <script src="/assets/theme.js?v=dev"></script>
+    <link rel="stylesheet" href="/assets/pages.css?v=dev">
+    <link rel="stylesheet" href="/assets/pages-nav.css?v=dev">
+    <script src="/assets/pages-theme.js?v=dev"></script>
     <link rel="stylesheet" href="/assets/winter.css?v=dev">
     <script src="/assets/winter.js?v=dev" defer></script>
     <title>Beheer — DNSSEC</title>
@@ -39,7 +40,7 @@
         * { box-sizing: border-box; margin: 0; padding: 0; }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            font-family: var(--font);
             background: var(--bg);
             color: var(--text);
             min-height: 100vh;
@@ -553,14 +554,15 @@
 </head>
 <body>
 
-    <nav class="site-topbar">
+    <nav class="site-topbar" aria-label="Hoofdnavigatie">
         <div class="site-topbar-left">
-            <a href="/" class="site-btn back-link">← Terug</a>
+            <a class="site-brand" href="/" aria-label="DNSSEC startpagina"><img src="/assets/rocket.svg?v=dev" width="39" height="39" alt="">DNSSEC</a>
+            <a href="/" class="site-btn back-link"><svg class="sc-icon sc-arrow" aria-hidden="true"><use href="/assets/icons.svg?v=dev#arrow"/></svg>Terug</a>
         </div>
         <div class="site-topbar-right">
-            <a href="/overzicht/" class="site-btn" title="Overzicht" aria-label="Overzicht">🧭<span class="nav-label"> Overzicht</span></a>
-            <a href="/admin/" class="site-btn" aria-current="page">🔐 Beheer</a>
-            <button id="theme-toggle" class="site-btn" onclick="toggleTheme()" aria-label="Dark mode"></button>
+            <a href="/overzicht/" class="site-btn" aria-label="Overzicht" title="Overzicht"><svg class="sc-icon sc-grid" aria-hidden="true"><use href="/assets/icons.svg?v=dev#grid"/></svg><span class="nav-label">Overzicht</span></a>
+            <a href="/admin/" class="site-btn admin-link" aria-label="Beheer" title="Beheer" aria-current="page"><svg class="sc-icon sc-lock" aria-hidden="true"><use href="/assets/icons.svg?v=dev#lock"/></svg><span class="nav-label">Beheer</span></a>
+            <button type="button" id="theme-toggle" class="site-btn" onclick="toggleTheme()" aria-label="Donker thema"><svg class="sc-icon sc-sun" aria-hidden="true"><use href="/assets/icons.svg?v=dev#sun"/></svg><svg class="sc-icon sc-moon" aria-hidden="true"><use href="/assets/icons.svg?v=dev#moon"/></svg></button>
         </div>
     </nav>
     <div class="site-topbar-spacer"></div>

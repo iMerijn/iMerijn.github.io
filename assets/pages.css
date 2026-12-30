@@ -1,0 +1,126 @@
+/* Aanvulling op base.css voor de subpagina’s. De startpagina gebruikt alleen de oorspronkelijke huisstijl. */
+@font-face {
+    font-family: Outfit;
+    src: url(/game/fonts/outfit.woff2) format("woff2");
+    font-weight: 100 900;
+    font-display: swap;
+}
+
+:root {
+    color-scheme: light;
+    --bg:         #fcfaf4;
+    --paper:      #ffffff;
+    --surface:    #f3f1ea;
+    --text:       #1c1a32;
+    --text-muted: #5e5c70;
+    --border:     #d7d4df;
+    --brand:      #6240ce;
+    --brand-tint: #ede8ff;
+    --sunny:      #ffd454;
+    --neutral:    #77748a;
+    --shadow:     rgba(35,25,74,0.12);
+    --overlay:    rgba(16,12,39,0.62);
+    --green:      #137b55;
+    --red:        #bc3036;
+    --font: Outfit, system-ui, sans-serif;
+}
+
+[data-theme="dark"] {
+    color-scheme: dark;
+    --bg:         #131226;
+    --paper:      #211f37;
+    --surface:    #292640;
+    --text:       #fffaf0;
+    --text-muted: #bbb8d1;
+    --border:     #474460;
+    --brand:      #bca7ff;
+    --brand-tint: #362962;
+    --neutral:    #9c99b4;
+    --shadow:     rgba(0,0,0,0.4);
+    --red:        #ff9083;
+    --green:      #66e4ba;
+}
+
+.sc-icon {
+    width: 1.2em;
+    height: 1.2em;
+    flex-shrink: 0;
+    vertical-align: middle;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linejoin: round;
+    stroke-linecap: round;
+}
+[aria-pressed="true"] .sc-icon:is(.sc-bookmark,.sc-star) { fill: currentColor; }
+:where(button, input, select, textarea) { font-family: inherit; }
+:focus-visible { outline: 3px solid var(--brand); outline-offset: 3px; }
+::selection { background: #d7caff; color: #221941; }
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    white-space: nowrap;
+    clip-path: inset(50%);
+}
+@media (prefers-reduced-motion: reduce) {
+    body { transition: none !important; }
+}
+
+.site-copy {
+    color: var(--text);
+    background: var(--paper);
+    border: 2px solid var(--border);
+    border-radius: var(--radius-box);
+    width: min(420px, 90vw);
+    padding: 20px;
+    box-sizing: border-box;
+    font-weight: 650;
+}
+.site-copy::backdrop { background: var(--overlay); }
+.site-copy textarea { display: block; width: 100%; box-sizing: border-box; padding: 10px; margin: 12px 0; font-size: 1rem; height: 7em; }
+.site-search {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    line-height: 1.4;
+    font-size: 1rem;
+    border: 1.5px solid var(--border);
+    border-radius: 15px;
+    padding: 0 16px;
+    color: var(--text-muted);
+    background: var(--paper);
+}
+.site-search:focus-within { border-color: var(--brand); outline: 2px solid var(--brand); }
+.site-search input[type=search] {
+    flex: 1;
+    width: 0;
+    min-width: 0;
+    border: 0;
+    outline: none;
+    padding: 14px 0;
+    font: inherit;
+    color: var(--text);
+    background: transparent;
+}
+.site-search input::placeholder { opacity: 1; color: var(--text-muted); }
+.site-search kbd { border: 1px solid var(--border); border-radius: 6px; padding: 2px 7px; font-size: .85rem; }
+.sc-tabs { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+.sc-tabs button {
+    border: 1.5px solid var(--border);
+    color: var(--text);
+    background: var(--paper);
+    border-radius: 22px;
+    padding: 9px 16px;
+    font: 570 .96rem/1.3 var(--font);
+    cursor: pointer;
+    white-space: nowrap;
+}
+.sc-tabs button:hover { border-color: var(--text); }
+.sc-tabs button[aria-pressed="true"] { background: var(--text); color: var(--bg); border-color: var(--text); }
+@media (max-width: 640px) {
+    .sc-tabs { gap: 6px; }
+    .sc-tabs button { font-size: .88rem; padding: 8px 12px; }
+}
+@media (pointer: coarse) { .site-search kbd { display: none; } }

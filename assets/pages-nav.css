@@ -1,0 +1,97 @@
+/* Iedere subpagina gebruikt dezelfde bovenbalk. Spellen hebben een eigen speelveld. */
+.site-topbar {
+    box-sizing: border-box;
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    margin-inline: auto;
+    max-width: 1200px;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 21px 36px;
+    font-family: var(--font);
+    pointer-events: none;
+}
+.site-topbar-left, .site-topbar-right {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    pointer-events: auto;
+}
+.site-topbar-spacer { height: 86px; flex-shrink: 0; }
+.site-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    font-weight: 900;
+    font-size: 1.48rem;
+    letter-spacing: -.055em;
+    color: var(--text);
+    text-decoration: none;
+    margin-right: 14px;
+}
+.site-brand img { width: 39px; height: 39px; }
+.site-btn {
+    box-sizing: border-box;
+    display: inline-block;
+    margin: 0;
+    background: none;
+    border: 2px solid var(--border);
+    color: var(--text);
+    padding: 8px 12px;
+    border-radius: 20px;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: .9rem;
+    font-weight: 550;
+    line-height: 1.25;
+    text-decoration: none;
+    white-space: nowrap;
+}
+.site-btn:hover { border-color: var(--text-muted); }
+.site-topbar .site-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 7px;
+    height: 42px;
+    padding: 0 15px;
+    background: var(--paper);
+    border-radius: 24px;
+    border: 1px solid var(--border);
+    font-size: .95rem;
+    font-weight: 620;
+}
+.site-topbar .site-btn:hover, .site-topbar .site-btn:focus-visible { border-color: var(--text); }
+.site-topbar .back-link .sc-icon { transform: rotate(180deg); }
+.site-topbar .site-btn[aria-current="page"] { color: var(--bg); background: var(--text); border-color: var(--text); }
+#theme-toggle { width: 42px; padding: 0; }
+#theme-toggle .sc-sun, [data-theme="dark"] #theme-toggle .sc-moon { display: none; }
+[data-theme="dark"] #theme-toggle .sc-sun { display: block; }
+html { scrollbar-gutter: stable; }
+@media (max-width: 720px) {
+    .site-topbar { padding: 14px 18px; }
+    .site-topbar-spacer { height: 70px; }
+    .site-topbar-left, .site-topbar-right { gap: 6px; }
+    .site-topbar .site-btn { padding: 0 11px; height: 39px; gap: 5px; font-size: .85rem; }
+    #theme-toggle { width: 39px; }
+    .site-topbar .site-brand:not(:only-child) { display: none; }
+    .site-brand { font-size: 1.14rem; gap: 5px; margin-right: 0; }
+    .site-brand img { width: 31px; height: 31px; }
+}
+@media (max-width: 440px) {
+    .site-topbar { padding-inline: 14px; }
+    .site-topbar .admin-link { width: 39px; padding: 0; }
+    .admin-link .nav-label { display: none; }
+}
+@media (max-width: 359px) {
+    .site-btn .nav-label { display: none; }
+    .site-topbar .site-btn:not(.back-link) { width: 39px; padding: 0; }
+}
+@media (max-width: 295px) {
+    .site-topbar { gap: 9px; flex-wrap: wrap; }
+    .site-topbar-spacer { height: 116px; }
+}
