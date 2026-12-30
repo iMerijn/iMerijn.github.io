@@ -1,0 +1,158 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { engines, localPage, site } from './local-page.mjs'
+
+const fakeStore = () => {
+    const timestamp = { toMillis: () => Date.now() - 300000, toDate: () => new Date() }
+    const rows = window.rows = {
+        alpha: { quote: 'Stuitert het ook?', category: 'sport', customerName: 'Café-bal', votes: 4, timestamp },
+        beta: { quote: 'Een losse buis', category: 'onderdelen', votes: 3, timestamp },
+        photo: { quote: 'Bijlage', category: 'overig', imageUrl: 'https://res.cloudinary.com/demo/image/upload/foto.jpg', mediaType: 'image', blurFaces: true, timestamp },
+        sound: { quote: 'Voicemail', category: 'overig', imageUrl: 'https://res.cloudinary.com/demo/video/upload/test.mp3', mediaType: 'audio', timestamp },
+        hidden: { quote: 'Niet tonen', category: 'sport', votes: 999, active: false, timestamp }
+    }
+    const doc = id => ({ id, data: () => rows[id], exists: !!rows[id] })
+    const messages = {}
+    window.reads = 0
+    const db = {
+        collection() { return this },
+        orderBy() { return this },
+        limit(n) { this.n = n; return this },
+        async add(data) { window.added = data },
+        onSnapshot(fn) {
+            window.update = () => fn({ docs: Object.keys(rows).slice(0, this.n).map(doc) })
+            window.update()
+            return () => {}
+        },
+        doc(id) {
+            return {
+                id,
+                onSnapshot(fn) { window.update = () => fn(doc(id)); window.update(); return () => {} },
+                collection() {
+                    const list = messages[id] ??= []
+                    return {
+                        orderBy() { return this },
+                        async get() { window.reads++; return { docs: [...list], size: list.length } },
+                        async add(data) { list.push({ data: () => ({ ...data, timestamp }) }) }
+                    }
+                }
+            }
+        },
+        async runTransaction(fn) {
+            const changes = []
+            await fn({
+                get: async ref => doc(ref.id),
+                update(ref, data) { changes.push({ id: ref.id, data }) }
+            })
+            if (window.fail) throw new Error('Afgebroken')
+            for (const change of changes) Object.assign(rows[change.id], change.data)
+            window.update()
+        }
+    }
+    const firestore = () => db
+    firestore.Timestamp = { fromDate: () => timestamp }
+    firestore.FieldValue = { serverTimestamp: () => timestamp }
+    window.firebase = { initializeApp() {}, firestore }
+}
+
+async function setup(p) {
+    await p.addInitScript(fakeStore)
+    await p.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async url => { window.copied = url } } }))
+}
+
+for (const engine of engines) {
+    test(engine.name() + ' · klantparels houden de reactie vast en verplaatsen één ster als geheel', async t => {
+        const p = await localPage(t, engine, 390, 844)
+        await setup(p)
+        await p.goto(site + 'klantparels/')
+        await p.waitForSelector('.card')
+        assert.equal(await p.locator('.card').count(), 4)
+        assert.equal(await p.locator('.top-voted').getAttribute('data-id'), 'alpha')
+        await p.click('#ctoggle-alpha')
+        await p.fill('#ctext-alpha', 'Nog niet klaar')
+        await p.evaluate(() => { window.rows.alpha.votes++; window.update() })
+        assert.equal(await p.inputValue('#ctext-alpha'), 'Nog niet klaar')
+        await p.fill('#search', 'buis')
+        assert.equal(await p.locator('.card').count(), 1)
+        await p.fill('#search', 'cafe sport')
+        assert.equal(await p.inputValue('#ctext-alpha'), 'Nog niet klaar')
+        await p.tap('#filter-toggle')
+        await p.tap('#chip-category-onderdelen')
+        assert.equal(await p.locator('.card').count(), 0)
+        await p.tap('#clear')
+        await p.fill('#cname-alpha', 'Proef')
+        await p.press('#ctext-alpha', 'Enter')
+        await p.waitForSelector('#comments-alpha .comment-item')
+        assert.match(await p.innerText('#comments-alpha'), /Nog niet klaar/)
+        await p.click('[data-id=alpha] .vote-btn')
+        assert.equal(await p.getAttribute('[data-id=alpha] .vote-btn','aria-pressed'), 'true')
+        await p.evaluate(() => { window.fail = true })
+        await p.tap('[data-id=beta] .vote-btn')
+        assert.deepEqual(await p.evaluate(() => [window.rows.alpha.votes, window.rows.beta.votes]), [6,3])
+        await p.evaluate(() => { window.fail = false })
+        await p.tap('[data-id=beta] .vote-btn')
+        assert.deepEqual(await p.evaluate(() => [window.rows.alpha.votes, window.rows.beta.votes]), [5,4])
+        await p.tap('[data-id=beta] .vote-btn')
+        assert.equal(await p.evaluate(() => localStorage.getItem('klantparels_vote')), null)
+        await p.tap('[data-id=alpha] .save')
+        await p.reload()
+        await p.tap('#saved-toggle')
+        assert.equal(await p.locator('.card').count(), 1)
+        await p.tap('.card .share')
+        assert.equal(await p.evaluate(() => window.copied), site + 'klantparels/#parel=alpha')
+        await p.goto(site + 'klantparels/#parel=beta')
+        await p.waitForSelector('[data-id=beta]')
+        assert.equal(await p.locator('.card').count(), 1)
+        await p.tap('#clear')
+        assert.equal(await p.locator('.card').count(), 4)
+        await p.goto(site + 'klantparels/#parel=hidden')
+        await p.waitForSelector('.empty-state')
+        assert.doesNotMatch(await p.innerText('body'), /Niet tonen/)
+    })
+
+    test(engine.name() + ' · geen terugval naar ongeblurde beelden, geen autoplay en formulier blijft bruikbaar', async t => {
+        const p = await localPage(t, engine, 320, 568)
+        await setup(p)
+        const requested = []
+        await p.route('https://res.cloudinary.com/**', r => { requested.push(r.request().url()); return r.fulfill({ status:404 }) })
+        await p.goto(site + 'klantparels/')
+        await p.locator('[data-id=photo]').scrollIntoViewIfNeeded()
+        await p.waitForSelector('[data-id=photo] .unavailable')
+        assert.ok(requested.some(url => url.includes('/t_blur_faces/')))
+        assert.ok(requested.every(url => !url.endsWith('foto.jpg') || url.includes('/t_blur_faces/')))
+        assert.equal(await p.locator('.card audio').evaluate(a => a.autoplay), false)
+        await p.tap('#filter-toggle')
+        for (const width of [320, 359, 390, 560, 641, 721, 980, 1000, 1440]) {
+            await p.setViewportSize({ width, height: 640 })
+            assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), '' + width)
+        }
+        await p.goto(site + 'klantparels/#toevoegen')
+        await p.waitForSelector('#add-modal[open]')
+        await p.fill('#input-quote','Een testvraag')
+        await p.click('#submit-btn')
+        assert.match(await p.innerText('#form-msg'), /categorie/)
+        await p.selectOption('#input-category','trampolines')
+        await p.keyboard.press('Escape')
+        await p.tap('#submit-open')
+        assert.equal(await p.inputValue('#input-quote'), 'Een testvraag')
+        await p.tap('#submit-btn')
+        await p.waitForSelector('#add-modal', { state:'hidden' })
+        assert.equal(await p.evaluate(() => window.added.category), 'trampolines')
+    })
+
+    test(engine.name() + ' · de wand laadt alleen reacties dicht bij het scherm en vermijdt dubbel werk', async t => {
+        const p = await localPage(t, engine, 390, 800)
+        await setup(p)
+        await p.goto(site + 'klantparels/')
+        await p.evaluate(() => {
+            for (let i=0; i<215; i++) window.rows['q'+i] = { ...window.rows.beta, quote:'Een vraag '+i }
+            window.update()
+        })
+        await p.waitForSelector('#older:visible')
+        assert.ok(await p.evaluate(() => window.reads < 20))
+        await p.tap('#older')
+        assert.equal(await p.locator('.card').count(), 219)
+        const count = await p.evaluate(() => { window.update(); return window.reads })
+        assert.ok(count < 30)
+    })
+}
