@@ -2,7 +2,8 @@
 // installed in the test environment. No live tables or remote services.
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {engines,serveGames} from './local-page.mjs'
+import {solution,startTrio} from '../../gokken/trio.js'
+import {engines,serveGames,site,localPage} from './local-page.mjs'
 
 const localServer=async t=>(await serveGames(t)).url+'gokken/'
 
@@ -62,7 +63,7 @@ for(const engine of engines) test(engine.name()+' · fiches, animatie, split, he
     assert.equal(await p.textContent('#money'),'1.000')
 
     await click('#modes')
-    assert.equal(await p.locator('.modeGrid button').count(),10)
+    assert.equal(await p.locator('.modeGrid button').count(),11)
     await click('[data-kind=tour]')
     await click('.stage:first-of-type')
     await click('#deal')
@@ -175,4 +176,48 @@ for(const engine of engines) test(engine.name()+' · coach, sprint en Dagstapel 
         assert.ok(await p.locator('#body').evaluate(n=>[n,...n.querySelectorAll('.tabs,.mission,.badgeGrid')].every(e=>e.scrollWidth<=e.clientWidth+1)))
     }
     assert.deepEqual(errors,[])
+})
+
+for(const engine of engines) test(engine.name()+' · Trio 21 op mobiel, toetsen, herstel, vastlopen en dagrecord',async t=>{
+    const p=await localPage(t,engine,320,568)
+    await p.clock.setFixedTime(new Date('2026-01-01T14:00:00Z'))
+    await p.addInitScript(()=>localStorage.setItem('bj-money','4321'))
+    const url=site+'gokken/'
+    await p.goto(url+'#trio21')
+    const pick=async i=>p.locator('[data-index="'+i+'"]').click()
+    const play=async indices=>{for(const i of indices) await pick(i)}
+    const storage=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('bj-trio-5')))
+    const click=name=>p.getByRole('button',{name,exact:true}).click()
+    await p.click('[data-trio="5"]')
+    assert.ok(await p.locator('#body').evaluate(n=>n.scrollWidth<=n.clientWidth+1))
+    assert.ok(await p.locator('.trioBoard button').evaluateAll(bs=>bs.every(b=>b.offsetWidth>=44)))
+    await p.locator('[data-index="0"]').focus()
+    await p.keyboard.press('ArrowRight')
+    await p.keyboard.press('Enter')
+    assert.deepEqual((await storage()).chosen,[1])
+    await click('Wis keuze')
+    await play([0,2,5])
+    assert.match(await p.textContent('.trioStatus'),/niet leegmaken/)
+    await p.reload()
+    await p.click('#modes')
+    await p.click('[data-kind="trio"].saved')
+    await p.click('[data-trio="5"]')
+    assert.equal((await storage()).groups.length,1)
+    await p.keyboard.press('z')
+    assert.equal((await storage()).groups.length,0)
+    await click('Hint')
+    assert.equal(await p.locator('.suggested').count(),3)
+    const g=startTrio(5,'2026-01-01')
+    await play(solution(g).flat())
+    assert.equal((await storage()).best,1)
+    await click('Speel opnieuw')
+    await play(solution(g).flat())
+    assert.equal((await storage()).best,3)
+    await click('Alle puzzels')
+    assert.match(await p.textContent('.trio'),/3 \/ 9 sterren/)
+    await p.click('[data-trio="4"]')
+    await p.clock.setFixedTime(new Date('2026-01-02T00:05:00Z'))
+    await pick(1)
+    assert.match(await p.textContent('.trio'),/nieuwe dag/)
+    assert.equal(await p.evaluate(()=>localStorage.getItem('bj-money')),'4321')
 })

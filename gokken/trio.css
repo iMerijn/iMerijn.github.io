@@ -1,0 +1,42 @@
+.trio .example {font-size:clamp(42px,min(14vw,8dvh),72px);gap:0;margin:13px auto 20px}
+.trio .example .card:first-child {transform:translateY(6%) rotate(-12deg)}
+.trio .example .card:last-child {transform:translateY(6%) rotate(12deg)}
+.trio .example .card:nth-child(2) {transform:translateY(-7%);z-index:1}
+.trio .tile {justify-content:space-between}
+.trio.playing section {height:auto;display:block}
+.trio.playing {background:radial-gradient(ellipse at 50% 30%,#156556,#1b203e 85%)}
+.trio.playing .row:first-child {font:700 clamp(18px,5.2vw,24px)/1 Pixel,monospace;margin:0}
+.trioBoard {
+    --size:clamp(44px,min(calc((94vw - 83px)/var(--cols)),10.6dvh),88px);
+    display:grid;grid-template-columns:repeat(var(--cols),var(--size));
+    gap:clamp(8px,1.4dvh,15px) clamp(6px,1.9vw,11px);justify-content:center;margin:18px auto
+}
+.trioBoard button {
+    border-radius:.11em;font-size:var(--size);background:#141a3899;
+    line-height:1;box-shadow:inset 0 0 0 2px #cbd9ff36
+}
+.trioBoard button:focus-visible {outline:3px solid white;outline-offset:1px}
+.trioBoard button:disabled .card {visibility:hidden}
+.trioBoard button[aria-pressed=true] .card {
+    transform:translateY(-.06em);background:#fff69d;outline:3px solid #ffcc26;
+    box-shadow:inset 0 -.05em #e49935,0 .085em #7a4223
+}
+.trioBoard button.miss .card {background:#ffcadd;outline-color:#ff6493}
+.trioBoard button.suggested .card {outline:3px dashed #7defff;background:#bef6ff}
+.trioStatus {font-weight:600;min-height:2.6em;line-height:1.3;text-align:center;margin:0;color:#a6ffe5}
+.trioStatus.problem,.trioWarning {color:#ffd2bf}
+.trio.playing .row:has(button) {gap:5px;margin:6px 0 12px}
+.trio.playing .row button {padding-inline:3px;font-size:clamp(15px,4.4vw,19px);height:46px}
+.trio.complete .stars {margin:16px auto;display:flex;justify-content:center;font-size:52px}
+@media (max-height:640px) {
+    .trioBoard {--size:clamp(44px,min(calc((95vw - 83px)/var(--cols)),9dvh),54px);margin:12px auto}
+    .trio.playing .trioStatus {font-size:14px}
+    .trio.playing .row:has(button) {margin:2px 0 8px}
+}
+@media (max-height:510px) and (min-width:566px) {
+    #panel:has(.trioBoard) {width:min(720px,95vw)}
+    .trio.playing section {display:grid;grid-template-columns:1.3fr 1fr;gap:6px 20px;align-items:center}
+    .trioBoard {grid-column:1;grid-row:1/5;margin:3px auto}
+    .trio.playing section>:not(.trioBoard) {grid-column:2}
+    .trio.playing section details {grid-column:1/-1}
+}

@@ -81,7 +81,7 @@ export const lives=6
 export const seriesRules=['classic','soft','five','hard','classic']
 export const modes={
     free:'Vrij spel',tour:'De tour',daily:'Dagdeal',duel:'Vriendenduel',
-    boss:'Boss Rush',practice:'Oefentafel',cup:'Bekertoernooi',party:'Samen spelen',sprint:'21 Sprint',stacks:'Stapel 21'
+    boss:'Boss Rush',practice:'Oefentafel',cup:'Bekertoernooi',party:'Samen spelen',sprint:'21 Sprint',stacks:'Stapel 21',trio:'Trio 21'
 }
 
 export function today(date=new Date()) {

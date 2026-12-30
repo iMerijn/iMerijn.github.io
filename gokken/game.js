@@ -270,7 +270,7 @@ window.addEventListener('pageshow',e=>{
 free()
 checkOffline()
 const shared={
-    DAGDEAL:menus.daily,SPRINT21:menus.sprint,STAPEL21:menus.stacks,DAGSTAPEL:menus.dayStack,BOSSRUSH:menus.boss,TOUR:menus.tour,
+    DAGDEAL:menus.daily,SPRINT21:menus.sprint,STAPEL21:menus.stacks,TRIO21:menus.trio,DAGSTAPEL:menus.dayStack,BOSSRUSH:menus.boss,TOUR:menus.tour,
     SPELSTANDEN:menus.modes,KAARTLES:menus.school,OEFENEN:menus.practice,BEKER:menus.cup
 }
 function openInvite() {

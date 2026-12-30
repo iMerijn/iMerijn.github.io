@@ -8,6 +8,7 @@ import {scenery,bossArt} from './art.js'
 import {club,settings,rewards} from './club.js'
 import {openSprint} from './sprint.js'
 import {coach} from './coach.js'
+import {openTrio,savedTrio} from './trio-game.js'
 import {openStacks,savedStacks} from './stack-game.js'
 import {lessons,lessonOptions,lessonStep} from './training.js'
 import {$,el,button,icon,meter,row,fmt,delta,options,starRow,labeled,copy} from './ui.js'
@@ -81,12 +82,13 @@ export function createMenus(app) {
             ['party','Met 2 tot 4 online of op één scherm.',app.friends],
             ['duel','Speel dezelfde vijf handen via een link, op je eigen tijd.',()=>duel()],
             ['sprint','Maak zo vaak mogelijk 21 in 60 seconden.',sprint],
+            ['trio','Verdeel de kaarten in groepjes van 21. Drie nieuwe puzzels per dag.',trio],
             ['stacks','Vier stapels, 52 kaarten. Kies vrij spel of de Dagstapel.',stacks],
             ['practice','Kies je eigen kaarten en probeer elke zet.',()=>practice()]
         ]
         for(const [kind,sub,fn] of entries) {
             const b=tile(kind,modes[kind],sub,fn)
-            if(kind==='stacks'?savedStacks():resume(kind)) b.classList.add('saved')
+            if(kind==='trio'?savedTrio():kind==='stacks'?savedStacks():resume(kind)) b.classList.add('saved')
             grid.append(b)
         }
         body.append(grid,hint('Een gele stip betekent dat je een partij kunt hervatten. Alleen Vrij spel gebruikt je vaste solosaldo.'))
@@ -329,6 +331,7 @@ export function createMenus(app) {
     }
 
     function sprint() {openSprint(app,page,showModes)}
+    function trio() {openTrio(page,showModes)}
     function stacks() {openStacks(app,page,showModes)}
     function dayStack() {openStacks(app,page,showModes,true)}
     function result() {
@@ -499,6 +502,6 @@ export function createMenus(app) {
         }
         body.append(button('Begrepen!','gold',close))
     }
-    return {modes:showModes,tour:showTour,daily,duel,sprint,stacks,dayStack,boss,practice,school,lessonResult,tourHint,tourResult,result,details,fold,stake,pause,rules,startCup,
+    return {modes:showModes,tour:showTour,daily,duel,sprint,trio,stacks,dayStack,boss,practice,school,lessonResult,tourHint,tourResult,result,details,fold,stake,pause,rules,startCup,
         club:()=>club(app,page),settings:()=>settings(app,page),rewards:()=>rewards(app,page)}
 }
