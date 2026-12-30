@@ -75,6 +75,17 @@ Bij **Kantoorduel** en **Pareljacht** loopt speler 1 met A en D en springt met W
 
 In **Sprint** ren je automatisch. Speler 1 gebruikt A voor kracht, W voor springen en D voor dash. Speler 2 gebruikt daarvoor ←, ↑ en →. De computer volgt de voorbeeldroute op drie snelheden. **Deel jouw race** maakt een link met baan, personage, tijd en stuurcommando’s. De ontvanger speelt tegen de opgenomen rit. Een erg lange invoerreeks past soms niet in een link.
 
+## [Postkamer](https://doetdednssechetnogwel.nl/game/#postkamer)
+
+Kies **Solo** of **Twee spelers** en een stapel van drie, vier of zes quotes. Elke dag heeft iedere speler dezelfde drie stapels. De dertien quotes van die dag komen uit de 36 levels.
+
+1. Open een envelop in **Begin** en een in **Einde**. Je mag ook met het einde beginnen. Met **1** tot en met **6** kies je de rij voor de volgende helft.
+2. Lees de zin en bevestig met **Enter** of de knop. Een goed paar gaat op de post. Is de combinatie fout, dan gaan beide enveloppen weer dicht.
+3. Probeer solo je record in zo min mogelijk beurten te verbeteren. In een duel gaat de beurt alleen na een fout naar de ander. Wie de meeste quotes bezorgt wint.
+4. Bekijk alle zinnen, kopieer je score of oefen de gemiste quotes. De oefenronde verandert je dagrecord niet.
+
+De voortgang staat per stapel en speelvorm onder `quote-rush.post.v1.<grootte>.solo` of `.duo`. Kies dezelfde stapel om verder te spelen. Om middernacht in Nederland ligt er nieuwe post klaar. De Postkamer staat los van de sterren en de export van levelrecords.
+
 ## Nog meer spelen
 
 - De [Dagrun](https://doetdednssechetnogwel.nl/game/#dagrun) kiest dagelijks drie levels uit verschillende werelden, inclusief een eindbaas. Na de eerste en tweede ronde kun je later op dezelfde dag verder. De tussenstand staat in `quote-rush.v1.day`. Om middernacht in Nederland wisselt de route. Een voltooide Dagrun telt mee op je [dagkaart](https://doetdednssechetnogwel.nl/games/#dagkaart).
@@ -116,6 +127,7 @@ Gebruik een apart browserprofiel voor tests met een lege spelstand. Controleer a
 
 ## Aanpassen
 
+- `post.js` bepaalt de dagselectie, bewaart de zetten en speelt ze bij hervatten opnieuw af. `post-view.js` maakt de enveloppen, knoppen en uitslag.
 - In `data.js` staan de werelden, quotes en outfits van Jekko. In `crew.js` staan de helden met hun kleuren, in `sprites.js` hun tekenfuncties en in `powers.js` de krachten. `match.js` voegt twaalf korte quotes toe.
 - Een regel van `courses.js` beschrijft een route van links naar rechts. De legenda staat bovenaan. Bewaar per level twee quotedelen, drie parels en een tussenpunt. Houd de volgorde van bestaande levels stabiel vanwege opgeslagen resultaten en deellinks.
 - `motion.js`, `run.js`, `hazards.js` en `arena.js` simuleren steeds 1/120 seconde. De reeksen in `guides.js` bevatten de stappen waarop een held springt of dasht en paren van stap en nieuwe richting. De beginsituatie is naar rechts met de springknop vast. Test na wijzigingen ook de voorbeelden en raceherhalingen.

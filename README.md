@@ -2,63 +2,68 @@
 
 Doet de DNSSEC het nog wel? Wie zal het zeggen. No cap, de belangrijkste website van het internet.
 
-## Belangrijk
-Deze website is absoluut niet bedoeld om iets of iemand belachelijk te maken of slecht te zetten. Het is een uit de hand gelopen geintje die vooral ook grappig moet blijven. Zodra ook maar iets of iemand hier onprettige of negatieve gevoelens bij heeft gaat het direct offline.
+[Overzicht](https://doetdednssechetnogwel.nl/overzicht/) · [Dagquote](https://doetdednssechetnogwel.nl/quotes/#vandaag) · [Klantparels](https://doetdednssechetnogwel.nl/klantparels/) · [Slopify](https://doetdednssechetnogwel.nl/muziek/) · [Arcade](https://doetdednssechetnogwel.nl/games/) · [Beheer](https://doetdednssechetnogwel.nl/admin/)
 
-## ❄️ Winter
-Van 1 december t/m februari krijgt de hele site een winters laagje. Cozy season unlocked.
-- **Sneeuw:** Heel subtiel op de achtergrond. Vibes, geen sneeuwstorm.
-- **Sneeuwkapjes:** Op de knoppen. Klik erop en de sneeuw valt eraf, daarna groeit hij langzaam terug. Oddly satisfying.
+**Even serieus.** Dit is een uit de hand gelopen geintje. Het moet voor iedereen leuk blijven. Voelt iemand zich er onprettig bij? Geef het aan bij de beheerders. Dan gaat het direct offline.
+
+## Vijf minuten over?
+
+[![De DNSSEC Arcade met de Spelzoeker, vijf nieuwe spelstanden en de vier sporten](docs/arcade.jpg)](https://doetdednssechetnogwel.nl/games/)
+
+| Zin in | Open | Zo speel je |
+|---|---|---|
+| Geheugentraining | [Postkamer](https://doetdednssechetnogwel.nl/game/#postkamer) | Zoek het begin en het einde van een quote. Alleen of met z’n tweeën. |
+| Een race met een collega | [Parkduel](https://doetdednssechetnogwel.nl/subway/#parkduel) | Ren na elkaar over dezelfde baan. Wissel van startspeler in het toernooi. |
+| Een teamopdracht | [Estafette](https://doetdednssechetnogwel.nl/sport/#estafette) | Speel vier sporten met één gezamenlijke herkansing. |
+| Een kaartpuzzel | [Trio 21](https://doetdednssechetnogwel.nl/gokken/#trio21) | Maak de tafel leeg met drietallen van precies 21 punten. Geen inzet, geen tijdsdruk. |
+| Een langere pauze | [Dagtrio](https://doetdednssechetnogwel.nl/muziek/#/kelder/spel/trio) | Speel de drie keldergames van vandaag en kijk hoe je week verloopt. |
+
+Meer keuze? Zoek in de [Spelzoeker](https://doetdednssechetnogwel.nl/games/#spelzoeker) op tijdsduur, spel of aantal spelers. Met de ster zet je een favoriet bij **Bewaard**.
 
 ## DNSSEC-check
-Vul een domein in en druk op **Yusu?**. Weet je niet wat DNSSEC is? Klik op "Wat is DNSSEC?". **Als je kan.**
 
-- 🚀 DNSSEC werkt? Raket de lucht in. We're so back.
-- 🧭 Overzicht, 🔐 Beheer en 🌙 Dark staan rechtsboven, op élke pagina exact op dezelfde plek. Pixel perfect, no cap.
-- 🌙 Light of dark kiezen? Geldt meteen op alle pagina's. Nog niks gekozen? Dan doen we wat je apparaat doet. Light mode is niet de vibe, maar we judgen niet.
+Vul op de [startpagina](https://doetdednssechetnogwel.nl/) een domein in en druk op **Yusu?**. Weet je niet wat DNSSEC is? Klik op “Wat is DNSSEC?”. **Als je kan.** 🚀
 
-## Overzicht
-### doetdednssechetnogwel.nl/overzicht: alle pagina's op één plek
-Kwijt? Geen paniek. Hier staan alle URL's netjes op een rij. Understood the assignment.
-- **🧭 Overzicht-knop:** Rechtsboven op elke pagina, ook in het beheer. Ook op je telefoon gewoon met tekst. Alleen op hele kleine schermpjes blijft het icoontje over. Bestie, je vindt hem wel.
-- **← Terug:** Kom je via het overzicht? Dan brengt Terug je daar ook weer naartoe. Full circle moment.
+## [Overzicht](https://doetdednssechetnogwel.nl/overzicht/)
 
-## Quotes
-### doetdednssechetnogwel.nl/quotes: de beste EXIT Toys quotes
-- **Volgende quote:** Willekeurige quote, elke quote één keer per ronde. Ate.
-- **Stemmen:** 🚀 als hij slayt, 📉 als hij mid is.
-- **👑 Kroon:** Voor de hoogste score. Main character energy.
-- **🏆 Scoreboard:** De top 5. Sommige quotes zitten in hun flop era.
-- **Counter:** Hoeveel quotes er nu zijn.
-- **🎉 Mijlpaal:** Staat de teller op 100, 200, 300…? Confetti en vuurwerk. Daartussen chill. We made it.
-- **✨ Nieuw:** Melding bij nieuwe quotes van de laatste 48 uur.
-- **⚠️ Belangrijk:** Lees het even, fr.
+Druk op **/** om te zoeken. Typ bijvoorbeeld `parkduel` of `quote` en open de pagina of een van de snelkoppelingen. Met **Games**, **Kantoor** en **Muziek** beperk je de lijst. Met de bladwijzer maak je je eigen overzicht onder **Bewaard**.
 
-**Zelf een quote insturen?** Via **📝 Quote toevoegen**. Een admin keurt hem goed of af. Hopen dat hij de vibe check haalt. 🤞
+- Je keuze voor licht of donker blijft bewaard in deze browser. Zonder eigen keuze volgen de overzichts- en kantoorpagina’s je apparaat.
+- Van december tot en met februari ligt er sneeuw op de knoppen. Tik op een sneeuwkapje en kijk hoe het terugkomt. Oddly satisfying.
+- Bladwijzers staan per onderdeel in je browser. Ze verhuizen niet vanzelf mee naar je telefoon. Verwijder je de sitegegevens, dan verdwijnen ook je lokale favorieten en spelstanden.
 
-## Klantparels
-### doetdednssechetnogwel.nl/klantparels: de beste uitspraken van klanten
-It's giving onvergetelijk.
-- **Toevoegen:** Quote, categorie (verplicht) en optioneel datum, product en foto, video of audio. Ook voicemails. Iconic.
-- **Afspelen:** Niks speelt vanzelf af. Geen jumpscares in de open office.
-- **Stemmen:** Eén ⭐ per persoon. Kies wijs.
-- **🐐 GOAT:** De meeste stemmen. Literally him.
-- **Filteren:** Op stemmen, datum, type, categorie en periode. Met teller.
-- **Vertalen:** Vertaalknop bij anderstalige parels. Global rizz. 🌍
-- **Vergroten:** Klik op foto of video. Detective mode: on. 🔍
-- **Reageren:** Naam en reactie, that's it. Spill the tea. ☕
+## [Quotes](https://doetdednssechetnogwel.nl/quotes/)
 
-## Slopify
-### doetdednssechetnogwel.nl/muziek: AI-muziek waar niemand om vroeg
+Veeg over de quote of blader met **←** en **→**. Elke verschillende uitspraak komt één keer per ronde voorbij. De [dagquote](https://doetdednssechetnogwel.nl/quotes/#vandaag) wisselt om middernacht in Nederland.
+
+- Doorzoek [alle quotes](https://doetdednssechetnogwel.nl/quotes/#collectie) of bekijk alleen je bladwijzers en de uitspraken die je een 🚀 gaf. Met **Link** stuur je iemand meteen naar die ene quote.
+- Geef een 🚀 of 📉. Het **Scoreboard** toont de vijf hoogste en vijf laagste scores. De 👑 gaat naar de meeste positieve stemmen. Als het scorebord tijdelijk uitvalt, kun je blijven bladeren.
+- Je krijgt een melding bij nieuwe quotes van de afgelopen 48 uur. Bij een rond honderdtal krijg je confetti.
+- Kies **Quote toevoegen** om een uitspraak voor te stellen. Een beheerder bekijkt de inzending voordat die tussen de quotes verschijnt.
+
+## [Klantparels](https://doetdednssechetnogwel.nl/klantparels/)
+
+Zoek op uitspraak, product of categorie. Combineer dit met een periode en type bijlage. Sorteer op datum of sterren. De teller laat zien hoeveel parels al zijn geladen. Laad meer om ook oudere uitspraken te doorzoeken.
+
+- Bewaar een parel, ook als je al op een andere hebt gestemd. [Bewaard](https://doetdednssechetnogwel.nl/klantparels/#bewaard) haalt oudere bladwijzers direct op. Via **Link** deel je precies één parel.
+- Geef je favoriet een ⭐. Kies je een andere, dan verhuist je stem. De 🐐 markeert de populairste van de geladen parels.
+- [Stuur een parel in](https://doetdednssechetnogwel.nl/klantparels/#toevoegen) met een categorie en eventueel een product, datum en bijlage. Een foto mag maximaal 10 MB zijn, audio 20 MB en video 50 MB. Tik om media te openen of af te spelen.
+- Typ een naam en reactie. Kies zelf of je naam op dit apparaat mag blijven staan.
+- Bij een anderstalige parel laat **Vertaal naar Nederlands** zien welke tekst naar Google of MyMemory gaat. Pas als je een dienst kiest, verstuur je dat voorbeeld.
+
+**Lees je inzending na.** Laat herkenbare namen, contactgegevens en orderinformatie weg. Bij quotes, parels en reacties kun je sommige herkende gegevens lokaal laten vervangen door `[…]` en dit weer terugdraaien. Controleer zelf ook beeld en geluid. De tekstcontrole kan gegevens missen.
+
+## [Slopify](https://doetdednssechetnogwel.nl/muziek/)
+
 Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood classics.
-- **🎤 Uploaden:** Alleen mp3 (max 20 MB), dus geen video's per ongeluk. Jij hoort hem meteen, de rest na goedkeuring. Liever geheim houden? "Alleen voor mezelf". Your secret is safe.
+- Upload een mp3 van maximaal 20 MB. Met **Alleen voor mezelf** bewaar je hem in deze browser. Stuur je hem in, dan komt hij na goedkeuring in de afspeellijst. Beschouw een ingestuurd bestand altijd als openbaar.
 - **👋 Begroeting:** Elk bezoek een andere, met bijnamen van de Quotes-pagina. Lowkey vereerd.
-- **🗒️ Wachtrij en ⋯-menu:** Zet een nummer hierna, schuif, gooi eruit. Morgen gaat hij verder waar je was. Elephant memory. Of laat hem stoppen na dit nummer, zonder luchthoorn.
+- In **Wachtrij** zoek je op titel en artiest. Zet een nummer hierna, schuif het omhoog of omlaag en maak een vergissing ongedaan. Je kunt ook na het huidige nummer stoppen.
 - **📼 Eigen playlists:** Maak ze, hussel ze en deel ze met één link. De ander kan hem bewaren. Mixtape era is back.
 - **🔎 Zoeken:** Ook in de songteksten. Tik op de gevonden regel en je zit er meteen middenin.
 - **👣 Onlangs geluisterd:** Alles wat je hebt uitgezeten, op volgorde. Alleen jij ziet het.
-- **📍 Moment delen:** Een link die begint bij precies dat ene stuk. Je weet welk stuk.
-- **📥 Offline:** Bewaar een nummer of een hele playlist en luister in de trein. Zet Slopify op je beginscherm en hij doet alsof hij een app is.
+- Druk tijdens het luisteren op **B** of open het menu **⋯**. Geef een fragment een naam. Zoek in [Momenten](https://doetdednssechetnogwel.nl/muziek/#/momenten) op tijd, naam, artiest of nummer. De deellink bevat het startpunt. Je eigen label blijft in de browser.
+- Bewaar een nummer of een playlist voor onderweg. In [Offline](https://doetdednssechetnogwel.nl/muziek/#/offline) controleer je of de app klaarstaat en hoeveel ruimte de nummers innemen. Daar kun je zoeken, sorteren en losse kopieën verwijderen.
 - **📱 Vegen op je telefoon:** Links en rechts voor een ander nummer, omhoog voor het grote scherm, omlaag om te sluiten.
 - **🎙️ Karaoke:** De tekst loopt mee, met drie stippen als je even adem mag halen. Je scherm blijft aan. Op een tv of beamer? Druk op `F` voor grote letters. Zelf een nummer? Tik de tekst mee op de maat met ⏱️. Of lever hem aan als `.txt`, `.lrc` of `.srt`.
 - **🦻 Meeschrijvende AI:** Geen songtekst aangeleverd? Dan luistert een AI mee en schrijft hem uit, met tijden voor de karaoke. Wel tekst maar geen tijden? Dan zet hij die erbij. Ongeveer waar, trust.
@@ -79,12 +84,21 @@ Net als die ene groene app, maar dan met 100% zelfgemaakte slop. Certified hood 
 
 ## 🕹️ [DNSSEC Arcade](https://doetdednssechetnogwel.nl/games/)
 
-Begin via **Overzicht → Alle games en dagkaart** of laat **Verras me** een spel kiezen. Voor een volle [dagkaart](https://doetdednssechetnogwel.nl/games/#dagkaart) speel je de drie levels van de Dagrun, ren je 600 meter in de Dagrit, speel je de vijf handen van de Dagdeal en rond je één spel in de Slopkelder af. De volgorde kies je zelf.
+Druk op **/** in de Arcade voor de [Spelzoeker](https://doetdednssechetnogwel.nl/games/#spelzoeker). Met **Verras me** kiest de Arcade een spel. In de Spelzoeker kiest de knop uit de gefilterde lijst. Voor een volle [dagkaart](https://doetdednssechetnogwel.nl/games/#dagkaart) speel je de drie levels van de Dagrun, ren je 600 meter in de Dagrit, speel je de vijf handen van de Dagdeal en rond je één spel in de Slopkelder af. De volgorde kies je zelf.
 
 De Arcade leest de spelstanden in dezelfde browser. Je kunt tussendoor weg en later op de dag terugkomen. Bij vier vinkjes kun je je score kopiëren. Om middernacht in Nederland begint een nieuwe kaart.
 
+**Speelweek** onthoudt zeven dagen lang de vinkjes die je in de Arcade hebt gezien. Open de week onder je dagkaart om die geschiedenis uit te zetten en te wissen. De spelstanden blijven dan bewaard.
+
+### [Zonder internet spelen](https://doetdednssechetnogwel.nl/games/#offline)
+
+1. Kies **Offline** in de Arcade. Bewaar de Arcade én de spellen die je onderweg wilt starten. Quote Rush, Park Run, Sportdag en Blackjack hebben ieder hun eigen kopie.
+2. Wacht tot de downloads klaar zijn. Je kunt een mislukte download opnieuw proberen en losse kopieën bijwerken of verwijderen. Je scores blijven staan.
+3. Open de bewaarde Arcade of een opgeslagen spel in dezelfde browser. Voor online tafels heb je nog steeds verbinding nodig. Slopify heeft een [eigen offlinebibliotheek](https://doetdednssechetnogwel.nl/muziek/#/offline).
+
 ### [De zes keldergames](https://doetdednssechetnogwel.nl/muziek/#/kelder/spel)
 
+- Het [Dagtrio](https://doetdednssechetnogwel.nl/muziek/#/kelder/spel/trio) kiest iedere dag drie van de zes spellen. Na elke ronde zie je welk spel nog openstaat. Je kunt later op de dag verdergaan.
 - **Raad de slop**, **Maak de zin af** en **Echt of slop?** houden je beste reeks bij. Bekijk na afloop wat je miste en oefen die vragen opnieuw. De herkansing levert geen extra punten op.
 - Bij **Koebelheld** tik je twintig seconden op de maat. Kijk na elke tik of je te vroeg of te laat was. Druk op **P** voor pauze. Je kunt ook meteen met losse tikken beginnen.
 - Streep bij **Slopbingo** af wat je hoort. Vier op een rij levert één beloning op. Speel door tot de kaart vol is.
@@ -107,6 +121,10 @@ De [vierkamp](https://doetdednssechetnogwel.nl/sport/#scores) telt je beste solo
 - Kies **Duel** om de beurt op hetzelfde scherm te spelen. Speler twee krijgt dezelfde opdrachten en ziet de score van speler één. Na afloop kun je beide spelers per poging vergelijken. Een duel verandert je solorecords niet.
 - Kies na een soloronde **Kopieer uitdaging**. De link bevat het spel, de reeks en de te halen score. Je kunt dus ook morgen nog dezelfde reeks spelen. Met **Nieuwe reeks** krijg je meteen andere opdrachten. Een vrije of eerdere reeks kan je persoonlijke record verbeteren.
 - Druk op **P** voor pauze en **M** voor geluid. Via **?** bekijk je de spelregels en kun je alle vier de spellen samen bewaren voor offline gebruik.
+
+### [Estafette](https://doetdednssechetnogwel.nl/sport/#estafette)
+
+Kies **Instap**, **Techniek** of **Topklasse**. Per sport krijg je één opdracht voor één ster. Speel alles zelf of geef het scherm na elke etappe door. Heb je een opdracht gemist? Per ronde mag je één keer herkansen. Iedere dag ligt er per circuit een nieuwe reeks klaar. Je kunt na een etappe stoppen en later verdergaan. De Estafette heeft eigen scores, los van de vierkamp en de beker.
 
 ### [EXIT Beker](https://doetdednssechetnogwel.nl/sport/#beker)
 
@@ -133,18 +151,21 @@ Ren met Tung door het speelpark, het waterpark en het stadion van EXIT Toys. Het
 
 Begin op de [oefenbaan](https://doetdednssechetnogwel.nl/subway/#oefenen). Volg de pijlen over 300 meter op 70% snelheid. Na een botsing kun je door. Klaar voor de [Dagrit](https://doetdednssechetnogwel.nl/subway/#dagrit)? Iedereen krijgt hetzelfde parcours. Haal de finish op 600 meter voor één ster. Verzamel in dezelfde rit minstens 100 munten en pak twee gouden ringen voor de andere twee.
 
+In het [Parkduel](https://doetdednssechetnogwel.nl/subway/#parkduel) rent speler twee over dezelfde baan als speler één. Kies 300 of 600 meter, of een toernooi over 300, 450 en 600 meter. De afstand beslist, bij gelijkstand tellen eerst de munten en dan de ringen. In een toernooi wisselt de startspeler. Bij verversen in hetzelfde tabblad blijven afgeronde beurten van een lopend duel staan.
+
 Na **Ontsnap aan Tobi** kun je een vriend uitdagen om op hetzelfde parcours verder te komen. Tik op de beker voor [je records](https://doetdednssechetnogwel.nl/subway/#records).
 
 Veeg op je telefoon of gebruik de pijltjes of WASD. Met spatie spring je, met **P** pauzeer je en met **M** zet je het geluid aan of uit. Via **?** kun je de stuurknoppen in beeld zetten en het spel bewaren om zonder internet te spelen.
 
 ## 🃏 [Brainrot Blackjack](https://doetdednssechetnogwel.nl/gokken/)
 
-De EXIT Toys-robot is je dealer. Hij kan tot 21 tellen. Meestal dan. Kies uit [tien spelstanden](https://doetdednssechetnogwel.nl/gokken/#spelstanden) of leer de spelregels in [acht korte lessen](https://doetdednssechetnogwel.nl/gokken/#kaartles). Je speelt uitsluitend met nepcoins.
+De EXIT Toys-robot is je dealer. Hij kan tot 21 tellen. Meestal dan. Kies uit [elf spelstanden](https://doetdednssechetnogwel.nl/gokken/#spelstanden) of leer de spelregels in [acht korte lessen](https://doetdednssechetnogwel.nl/gokken/#kaartles). Je speelt uitsluitend met nepcoins.
 
 In **Vrij spel** begin je met 1.000 coins. Tik op de fiches om te stapelen, bijvoorbeeld 250 + 250 + 100 voor een inzet van 600. Je kunt ook op het bedrag tikken om zelf een totaal in te vullen. Met de pijl neem je de laatste stap terug. Pas bij **Deal!** bevestig je de inzet. Onder 10 coins kun je gratis aanvullen. Andere spelstanden hebben hun eigen saldo of gebruiken geen coins.
 
 ### Solo
 
+- Los de drie dagelijkse borden van [Trio 21](https://doetdednssechetnogwel.nl/gokken/#trio21) op met 9, 12 en 15 kaarten. Een aas telt als 1 of 11. Je krijgt per bord één ster voor uitspelen, één voor spelen zonder hint en één voor een foutloze ronde zonder terugleggen.
 - Los in [de tour](https://doetdednssechetnogwel.nl/gokken/#tour) 18 puzzels op in zes werelden. Haal het doel, pak de bonus en speel zonder hint voor alle 54 sterren.
 - Versla in [Boss Rush](https://doetdednssechetnogwel.nl/gokken/#bossrush) zes bazen met je ruilkaart en schild. Na iedere baas krijg je beide krachten en maximaal twee levens terug.
 - Iedereen krijgt dezelfde vijf handen in de [Dagdeal](https://doetdednssechetnogwel.nl/gokken/#dagdeal). Om middernacht Nederlandse tijd start een nieuwe serie.
@@ -174,6 +195,7 @@ De inbox is ontploft. Rennen dus. Verzamel de gouden aanhalingstekens, ren naar 
 
 [Kies je personage](https://doetdednssechetnogwel.nl/game/#personages) en spring de [Brainrot Tour](https://doetdednssechetnogwel.nl/game/#tour) in. Gebruik de knuppel van **Tung Tung Tung Sahur** tegen Gongzilla of surf met **Tralalero Tralala** over een gat in het rif. Alle acht helden zijn meteen speelbaar. Voor een tweede speler kies je een eigen held en stijl.
 
+- In de [Postkamer](https://doetdednssechetnogwel.nl/game/#postkamer) zoek je de twee helften van drie, vier of zes quotes. Je mag doorspelen na een goed paar. Bij een misser is in een duel je tegenstander aan de beurt. Oefen achteraf alleen de gemiste quotes.
 - **Avontuur en Tour** hebben samen 36 levels, negen bazen en 108 sterren. Vastgelopen? Kies **Pauze → Voorbeeld** en kijk de sprong af.
 - In [Sterrenjacht](https://doetdednssechetnogwel.nl/game/#sterren) zie je welke sterren je nog mist. Via **Pauze** oefen je één van 108 parelsprongen. Na de oefening staat je oorspronkelijke ronde klaar.
 - De [Dagrun](https://doetdednssechetnogwel.nl/game/#dagrun) geeft iedereen dezelfde drie levels, inclusief een eindbaas. Je kunt na elke ronde verder in dezelfde browser tot de route om middernacht in Nederland wisselt.
@@ -201,19 +223,21 @@ Laptop dicht, wereldbol open. 🌍🥪
 
 **Let op:** deze pagina staat niet in deze repo. Het is een losse app met eigen code en beheer. Different repo, same vibe.
 
-## Beheer
-Log in op doetdednssechetnogwel.nl/admin met je GitHub Personal Access Token.
+## [Beheer](https://doetdednssechetnogwel.nl/admin/)
+
+Gebruik een GitHub-token voor dit project. Beheer controleert of het account naar de repository mag schrijven. Voor wijzigingen in de bronbestanden moet het token zelf ook inhoud mogen schrijven. Het token blijft in het geheugen van de geopende pagina. Na uitloggen of herladen log je opnieuw in.
+
+Druk op **/** om in het actieve onderdeel te zoeken. De onderdelen laden wanneer je ze opent.
 
 **💬 Quotes**
-- Goedkeuren (komt automatisch in `quotes/quotes.md`) of afwijzen
-- Afgekeurde quotes alsnog goedkeuren. Character development.
-- Stemmen resetten
+- Bewerk een ingezonden tekst en controleer de wijziging vóór goedkeuring. Heeft iemand de inzending intussen aangepast, dan blijft je eigen tekst in beeld.
+- Keur een quote goed voor `quotes/quotes.md` of wijs hem af. Een afgekeurde quote kan later alsnog worden goedgekeurd.
+- Zet de stemmen terug zonder de inzendingen te wissen.
 
 **💎 Klantparels**
-- Bewerken of verwijderen, ook de media
-- Gezichten blurren via Cloudinary, per parel aan/uit. Privacy is a slay.
-- Reacties verwijderen
-- Stemmen resetten
+- Filter op zichtbaarheid, bijlagen en gezichtsvervaging. Open de reacties alleen als je die wilt bekijken.
+- Bewerk, verberg of verwijder parels en verwijder reacties. Je kunt ook de stemmen resetten.
+- Controleer de voorvertoning van beeld en geluid. Gezichtsvervaging wijzigt de weergave. Behandel het originele bestand als openbaar.
 
 **🎧 Slopify**
 - Voorluisteren, goedkeuren (komt automatisch in `muziek/nummers.json`) of afwijzen
@@ -225,43 +249,24 @@ Log in op doetdednssechetnogwel.nl/admin met je GitHub Personal Access Token.
 - Luisterbeurten, hartjes, reacties en topscores resetten
 
 ## Onder de motorkap
-Nerd alert, maar we respect it. 🤓
 
-| Pad | Wat |
+De site draait als statische bestanden op GitHub Pages. Wil je iets aanpassen? Begin met de [lokale tests en voorbeelden](Contributing.md). Voor de twee Firebase-projecten is er een [aparte controle](Contributing.md#firebase-lokaal-testen).
+
+| Onderdeel | Waar begin je? |
 |---|---|
-| `index.html` | DNSSEC-check |
-| `quotes/index.html` | Quotes-pagina |
-| `quotes/quotes.md` | Alle quotes (de bron), gescheiden door `---` |
-| `klantparels/index.html` | Klantparels-pagina |
-| `games/` | DNSSEC Arcade met de dagkaart en snelkoppelingen naar alle spellen |
-| `sport/` | EXIT Sportdag met vier Canvas-spellen, dagelijkse vierkamp, duels en deelbare uitdagingen |
-| `subway/` | EXIT Park Run met Three.js, oefenbaan, Dagrit en deelbare routes |
-| `gokken/` | Brainrot Blackjack met tien spelstanden, Kaartcoach en lokale spelstanden |
-| `game/` | Quote Rush, een platformspel met Canvas, Web Audio en een lokale spelstand |
-| `game/offline.js` en `game/offline-worker.js` | Download en herstel van de offlinekopieën van Quote Rush, Park Run, Blackjack en de Sportdag. Iedere map heeft een eigen registratie en cache |
-| `.github/tests/` | Draai `npm --prefix game test` vanaf de hoofdmap. Met Playwright, Chromium en WebKit kun je ook `node --test --test-concurrency=1 .github/tests/*.browser.mjs` draaien |
-| `muziek/index.html` + `slopify.js` | Slopify: de pagina en de code erachter |
-| `muziek/bieb.js` | Alles rond een nummer: menu, wachtrij, eigen playlists, offline bewaren en vegen |
-| `muziek/sw.js` + `app.webmanifest` + `app/` | Laat Slopify zonder internet openen en als app op je telefoon staan. Geldt alleen voor `/muziek/` |
-| `muziek/songtekst.js` | Leest songteksten uit bestanden, gedeeld door Slopify en Beheer |
-| `muziek/slop/` | De Slopkelder: `kelder` (basis, munten, badges), `geluid`, `spel`, `nep`, `plaatjes`, `samen` en de opmaak. Elke functie is een eigen blok met `Slopify.module()`. Gaat er één stuk, dan blijft de rest gewoon draaien |
-| `.github/workflows/songteksten.yml` | Schrijft ontbrekende songteksten uit met Whisper, draait gratis op GitHub |
-| `muziek/nummers.json` | Alle goedgekeurde nummers (de bron) |
-| `muziek/artiesten.json` | Profielfoto's van artiesten, bijgewerkt door Beheer |
-| `muziek/nummers/` | Audio, hoes en filmpje van nummers die in deze repo staan |
-| `overzicht/index.html` | Overzicht van alle URL's |
-| `admin/index.html` | Beheer |
-| `assets/base.css` | De huisstijl: kleuren, hoeken, lettertype en de regenboogknop. Eén bron of truth, voor de hele site. Consistency is the vibe |
-| `assets/nav.css` | De bovenbalk van álle pagina's. Knoppen aanpassen? Hier, en nergens anders |
-| `assets/winter.js` + `winter.css` | Het winterlaagje. Staat vanzelf aan van december t/m februari (testen kan met `?winter`) |
-| `assets/theme.js` | Light/dark, gedeeld door alle pagina's |
-| `database.rules.json` | Regels Realtime Database (stemmen, ingestuurde quotes en nummers, reacties en topscores van Slopify). Let op: aangepast? Dan zelf publiceren in de Firebase-console, dat gaat niet vanzelf |
-| `firestore.rules` | Regels Firestore (klantparels, reacties) |
-| `.github/workflows/deploy.yml` | Deploy naar GitHub Pages bij push naar `main` |
+| DNSSEC-check | `index.html`, `assets/base.css`, `assets/nav.css`, `assets/theme.js` en de winterbestanden |
+| Overzicht, kantoor en foutpagina | `overzicht/`, `404.html`, `assets/pages.css`, `assets/pages-nav.css`, `assets/pages-theme.js` en `assets/site.js` |
+| Quotes | `quotes/quotes.md` bevat de uitspraken gescheiden door `---`. `quotes/collectie.js` verzorgt de volgorde en links. `quotes/quotes.js` toont de collectie en stemmen. |
+| Klantparels en Beheer | `klantparels/parels.js` en `admin/admin.js` delen de bestandscontroles in `assets/parel-media.js`. `assets/public-text.js` herkent mogelijke privégegevens. |
+| Arcade | `games/spellen.js` bevat de spellijst. `games/zoeker.js` toont de zoekresultaten en speelweek. `games/arcade.js` leest de lokaal opgeslagen scores. |
+| Spellen | [Quote Rush](game/README.md) in `game/`, Sportdag in `sport/`, Park Run in `subway/` en Blackjack in `gokken/` |
+| Spellen offline | `game/offline.js` en `game/offline-worker.js` delen de logica. Iedere map heeft een eigen registratie en cache. |
+| Slopify | `muziek/slopify.js`, `muziek/bieb.js`, `muziek/momenten.js` en `muziek/offline.js`. De serviceworker `muziek/sw.js` is beperkt tot `/muziek/`. |
+| Slopkelder | `muziek/slop/` bevat de modules. `assets/dagtrio.js` kiest dezelfde drie spellen voor de kelder en de Arcade. |
+| Muziekbeheer | `muziek/nummers.json` en `muziek/artiesten.json` zijn de bronnen. `muziek/songtekst.js` leest tekstbestanden voor Slopify en Beheer. `.github/workflows/songteksten.yml` verwerkt ontbrekende teksten en tijden. |
+| Gegevens | Realtime Database voor stemmen, inzendingen en Slopify. Firestore voor klantparels en reacties. Cloudinary voor media. |
+| Publicatie | `.github/workflows/deploy.yml` controleert de site en maakt met `.github/scripts/pages.mjs` de publieke map `_site/`. In HTML wordt `?v=dev` de korte commitcode. |
 
-- **Vrijdagmiddag:** `vrijdag.doetdednssechetnogwel.nl` is een aparte app en staat niet in deze repo (zie [Vrijdagmiddag](#vrijdagmiddag)).
-- **Data:** Firebase Realtime Database, Firestore en Cloudinary (media).
-- **Cache:** links naar `assets/` eindigen op `?v=dev`. Bij elke deploy wordt dat de commit-code, zodat iedereen meteen de nieuwste versie krijgt. Nieuw bestand in `assets/`? Zet er ook `?v=dev` achter. No stale vibes.
-- **Config:** `klantparels/config.js` wordt bij deploy gemaakt uit GitHub Secrets. Lokaal: kopieer `config.example.js`.
+**Toegang en gegevens.** De GitHub-login geldt voor Beheer. De Firebase-regels in deze repository staan voor de gebruikte onderdelen ook anonieme bewerkingen toe. `database.rules.json` en `firestore.rules` zijn afzonderlijke configuraties. De Pages-publicatie past de actieve databaseregels niet aan. Zie [beveiliging](security.md) voor de gevolgen en de controles vóór een wijziging.
 
 Zie ook [Contributing.md](Contributing.md) en [security.md](security.md).
