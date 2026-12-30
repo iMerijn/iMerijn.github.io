@@ -33,6 +33,28 @@ const firebase = () => {
 }
 
 for (const engine of engines) {
+    test(engine.name() + ' · een daglink sluit de collectie en volgt de Nederlandse datum bij terugkeer', async t => {
+        const p = await localPage(t, engine)
+        await p.clock.setFixedTime(new Date('2026-03-29T21:59:58Z'))
+        await p.route('**/quotes/quotes.md', r => r.fulfill({ body: source }))
+        await p.goto(site + 'quotes/#collectie')
+        await p.waitForSelector('#library[open]')
+        await p.goto(site + 'quotes/#bewaard')
+        await p.waitForSelector('#library[open] [data-filter=saved][aria-pressed=true]')
+        await p.goto(site + 'quotes/#vandaag')
+        await p.waitForSelector('#library', { state: 'hidden' })
+        const first = await p.innerText('#quote-text')
+        await p.clock.setFixedTime(new Date('2026-03-29T22:00:02Z'))
+        await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+        await p.waitForFunction(old => document.getElementById('quote-text').textContent !== old, first)
+        assert.equal(await p.innerText('#source'), 'Quote van de dag')
+        await p.tap('#previous-btn')
+        assert.equal(await p.innerText('#quote-text'), first)
+        assert.equal(p.url(), site + 'quotes/')
+        await p.tap('#today-btn')
+        assert.equal(p.url(), site + 'quotes/#vandaag')
+    })
+
     test(engine.name() + ' · collectie, dagquote, terug en gedeelde links werken zonder de stemdienst', async t => {
         const p = await localPage(t, engine, 320, 568)
         await p.route('**/quotes/quotes.md', r => r.fulfill({ body: source }))

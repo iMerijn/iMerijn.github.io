@@ -81,6 +81,22 @@ async function setup(p) {
 }
 
 for (const engine of engines) {
+    test(engine.name() + ' · een directe parellink sluit het formulier en bewaart de onvoltooide tekst', async t => {
+        const p = await localPage(t, engine)
+        await setup(p)
+        await p.goto(site + 'klantparels/#toevoegen')
+        await p.fill('#input-quote', 'Voor later')
+        await p.goto(site + 'klantparels/#parel=alpha')
+        await p.waitForSelector('#add-modal', { state: 'hidden' })
+        await p.waitForSelector('[data-id=alpha]')
+        assert.equal(await p.locator('.card').count(), 1)
+        await p.goBack()
+        await p.waitForSelector('#add-modal[open]')
+        assert.equal(await p.inputValue('#input-quote'), 'Voor later')
+        await p.keyboard.press('Escape')
+        await p.waitForURL(site + 'klantparels/')
+    })
+
     test(engine.name() + ' · klantparels houden de reactie vast en verplaatsen één ster als geheel', async t => {
         const p = await localPage(t, engine, 390, 844)
         await setup(p)

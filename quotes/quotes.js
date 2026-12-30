@@ -74,7 +74,10 @@ function browse(action) {
 
 function next() { browse(() => reader.next()) }
 function previous() { if (reader.canGoBack) browse(() => reader.previous()) }
-function today() { browse(() => reader.select(dayQuote(reader.list).id)) }
+function today() {
+    browse(() => reader.select(dayQuote(reader.list).id))
+    history.replaceState(null, '', '#vandaag')
+}
 el('next-btn').onclick = next
 el('previous-btn').onclick = previous
 el('today-btn').onclick = today
@@ -153,7 +156,7 @@ function openCollection(mode) {
     filter = mode
     el('find').value = ''
     showList()
-    collection.showModal()
+    if (!collection.open) collection.showModal()
 }
 el('library-btn').onclick = () => openCollection('all')
 el('saved-btn').onclick = () => openCollection('saved')
@@ -181,13 +184,20 @@ for (const modal of document.querySelectorAll('dialog')) {
         if (event.clientX < rect.left || event.clientX > rect.right || event.clientY < rect.top || event.clientY > rect.bottom) modal.close()
     })
     modal.addEventListener('close', () => {
-        if (['#collectie', '#bewaard'].includes(location.hash)) history.replaceState(null,'',location.pathname + location.search)
+        if (modal === collection && !modal.open && ['#collectie', '#bewaard'].includes(location.hash)) history.replaceState(null,'',location.pathname + location.search)
     })
 }
 
 function openLink() {
     if (!reader.list.length) return
     const hash = location.hash
+    const list = hash === '#collectie' || hash === '#bewaard'
+    // Een link binnen hetzelfde tabblad herlaadt de HTML niet. Houd alleen
+    // de dialoog open die bij de nieuwe bestemming hoort.
+    for (const modal of document.querySelectorAll('dialog[open]')) {
+        if (modal !== collection || !list) modal.close()
+    }
+    notice('')
     if (hash === '#vandaag') reader.select(dayQuote(reader.list).id)
     else if (hash.startsWith('#q=')) {
         const target = reader.get(hash.slice(3))
@@ -196,7 +206,7 @@ function openLink() {
     }
     if (!reader.current) reader.next()
     display()
-    if (hash === '#collectie' || hash === '#bewaard') openCollection(hash === '#bewaard' ? 'saved' : 'all')
+    if (list) openCollection(hash === '#bewaard' ? 'saved' : 'all')
 }
 
 async function refresh() {
@@ -214,7 +224,10 @@ async function refresh() {
         if (!firstLoad && count === previousCount && fresh.every((item,i) => item.text === reader.list[i].text)) {
             // Geen herhaling van dezelfde quote via aria-live na elke timer.
             const daily = dayQuote(reader.list)
-            el('source').textContent = daily && reader.current === daily ? 'Quote van de dag' : 'EXIT Toys'
+            if (daily && location.hash === '#vandaag' && reader.current !== daily) {
+                reader.select(daily.id)
+                display()
+            } else el('source').textContent = daily && reader.current === daily ? 'Quote van de dag' : 'EXIT Toys'
             return
         }
         reader.update(fresh)
@@ -224,6 +237,7 @@ async function refresh() {
         if (!count) display()
         else if (firstLoad) openLink()
         else {
+            if (location.hash === '#vandaag') reader.select(dayQuote(reader.list).id)
             if (!reader.current) reader.next()
             display()
         }

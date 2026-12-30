@@ -56,12 +56,14 @@ function closeOnOverlay(e, id) {
 }
 
 document.getElementById('lightbox').addEventListener('close', () => {
+    if (document.getElementById('lightbox').open) return;
     document.querySelectorAll('#lightbox img, #lightbox video').forEach(media => {
         media.pause?.();
         media.remove();
     });
 });
 document.getElementById('add-modal').addEventListener('close', () => {
+    if (document.getElementById('add-modal').open) return;
     document.querySelectorAll('#photo-preview video, #photo-preview audio').forEach(media => media.pause());
     if (location.hash === '#toevoegen') history.replaceState(null, '', location.pathname + location.search);
 });
@@ -979,9 +981,12 @@ function startWall() {
 
 function openRoute() {
     const hash = location.hash;
+    for (const modal of document.querySelectorAll('dialog[open]')) {
+        if (modal.id !== 'add-modal' || hash !== '#toevoegen') modal.close();
+    }
     resetFilters();
     if (hash === '#bewaard') savedOnly = true;
-    else if (hash === '#toevoegen') openAddModal();
+    else if (hash === '#toevoegen' && !document.getElementById('add-modal').open) openAddModal();
     else if (hash.startsWith('#parel=')) {
         let id;
         try { id = decodeURIComponent(hash.slice(7)); } catch {}
