@@ -1,14 +1,6 @@
 <!DOCTYPE html>
 <html lang="nl">
 <head>
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6KVMLB0CQ4"></script>
-    <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-
-      gtag('config', 'G-6KVMLB0CQ4');
-    </script>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <link rel="stylesheet" href="/assets/base.css?v=dev">
@@ -17,540 +9,26 @@
     <script src="/assets/pages-theme.js?v=dev"></script>
     <link rel="stylesheet" href="/assets/winter.css?v=dev">
     <script src="/assets/winter.js?v=dev" defer></script>
+    <meta name="robots" content="noindex,nofollow">
+    <meta name="referrer" content="no-referrer">
     <title>Beheer — DNSSEC</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🔐</text></svg>">
 
+    <link rel="stylesheet" href="/admin/admin.css?v=dev">
+    <script>
+        // Wis de permanente sessie van de oude beheerpagina vóór het laden van externe scripts.
+        try { localStorage.removeItem('admin_pat'); } catch {}
+    </script>
+    <script src="/assets/site.js?v=dev" defer></script>
     <!-- Firebase SDKs -->
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
-    <script src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-database-compat.js"></script>
+    <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
 
     <!-- Cloudinary config (gegenereerd door CI, zelfde als klantparels) -->
-    <script src="/klantparels/config.js?v=dev"></script>
-    <script src="/muziek/songtekst.js?v=dev"></script>
-
-    <style>
-        /* Basiskleuren komen uit /assets/base.css */
-        :root {
-            --card-bg:  var(--surface);
-            --muted:    var(--text-muted);
-            --accent:   #3498db;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: var(--font);
-            background: var(--bg);
-            color: var(--text);
-            min-height: 100vh;
-            transition: background 0.3s, color 0.3s;
-            padding: 0 20px 80px;
-        }
-
-        /* ── Page ── */
-        .page {
-            max-width: 680px;
-            margin: 0 auto;
-            padding-top: 24px;
-        }
-
-        /* ── Login ── */
-        #login-section { text-align: center; }
-
-        h1 { font-size: 2.5rem; margin-bottom: 8px; }
-
-        .subtitle { color: var(--muted); margin-bottom: 28px; font-size: 1.2rem; line-height: 1.5; }
-
-        .pat-row {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 10px;
-        }
-
-        input[type="password"] {
-            flex: 1;
-            padding: 10px 14px;
-            font-size: 1rem;
-            border: 2px solid var(--border);
-            border-radius: var(--radius-control);
-            background: var(--bg);
-            color: var(--text);
-            font-family: inherit;
-        }
-
-        input[type="password"]:focus { outline: none; border-color: var(--text-muted); }
-
-        /* Regenboogrand komt uit .rainbow-border (/assets/base.css) */
-        .btn-primary { padding: 10px 20px; white-space: nowrap; }
-
-        .login-hint { font-size: 0.82rem; color: var(--muted); margin-top: 6px; }
-        .login-hint a { color: var(--muted); }
-
-        #login-error { color: var(--red); font-size: 0.9rem; margin-top: 10px; display: none; }
-
-        /* ── Admin section ── */
-        #admin-section { display: none; }
-
-        .admin-header {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            margin-bottom: 28px;
-        }
-
-        .admin-title { font-size: 1.5rem; font-weight: 700; }
-
-
-        /* ── Tabs: pillen, zelfde stijl als de filters op Klantparels ── */
-        .app-tabs {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 20px;
-        }
-
-        .app-tab {
-            background: none;
-            border: var(--border-width) solid var(--border);
-            color: var(--text);
-            padding: 8px 14px;
-            border-radius: var(--radius-pill);
-            font-size: 0.9rem;
-            font-family: inherit;
-            font-weight: 600;
-            cursor: pointer;
-            transition: border-color 0.15s, background 0.15s, color 0.15s;
-        }
-
-        .sub-tabs {
-            display: flex;
-            flex-wrap: wrap;
-            align-items: center;
-            gap: 6px;
-            margin-bottom: 20px;
-        }
-
-        .sub-tab {
-            background: none;
-            border: var(--border-width) solid var(--border);
-            color: var(--text-muted);
-            padding: 4px 11px;
-            border-radius: var(--radius-pill);
-            font-size: 0.8rem;
-            font-family: inherit;
-            line-height: 1.5;
-            cursor: pointer;
-            transition: border-color 0.15s, background 0.15s, color 0.15s;
-        }
-
-        .app-tab:hover, .sub-tab:hover { border-color: var(--text); color: var(--text); }
-
-        .app-tab.active, .sub-tab.active {
-            background: var(--text);
-            color: var(--bg);
-            border-color: var(--text);
-            font-weight: 600;
-        }
-
-        .tab-count {
-            display: inline-block;
-            background: var(--border);
-            font-size: 0.75rem;
-            padding: 1px 7px;
-            border-radius: var(--radius-control);
-            margin-left: 5px;
-            font-weight: 600;
-        }
-
-        .sub-tab.active .tab-count { background: var(--bg); color: var(--text); }
-
-        /* ── Cards ── */
-        .item-card {
-            background: var(--card-bg);
-            border: var(--border-width) solid var(--border);
-            border-radius: var(--radius-box);
-            padding: 18px 20px;
-            margin-bottom: 14px;
-        }
-
-        .item-card.done { opacity: 0.4; }
-
-        .quote-text {
-            font-size: 1.05rem;
-            line-height: 1.5;
-            margin-bottom: 6px;
-            font-weight: 500;
-        }
-
-        .item-meta {
-            font-size: 0.8rem;
-            color: var(--muted);
-            margin-bottom: 14px;
-            display: flex;
-            flex-wrap: wrap;
-            gap: 6px;
-        }
-
-        .meta-tag {
-            background: var(--border);
-            padding: 2px 8px;
-            border-radius: var(--radius-control);
-            font-size: 0.75rem;
-        }
-
-        .item-thumb {
-            width: 80px;
-            height: 60px;
-            object-fit: cover;
-            border-radius: var(--radius-control);
-            float: right;
-            margin: 0 0 8px 12px;
-        }
-
-        .item-actions {
-            display: flex;
-            gap: 8px;
-            flex-wrap: wrap;
-        }
-
-        .btn-approve {
-            padding: 7px 16px;
-            font-size: 0.88rem;
-            background: var(--green);
-            color: #fff;
-            border: none;
-            border-radius: var(--radius-control);
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 600;
-        }
-
-        .btn-reject, .btn-delete {
-            padding: 7px 16px;
-            font-size: 0.88rem;
-            background: none;
-            color: var(--red);
-            border: 2px solid var(--red);
-            border-radius: var(--radius-control);
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 600;
-        }
-
-        .btn-approve:hover { filter: brightness(1.1); }
-        .btn-reject:hover, .btn-delete:hover { background: var(--red); color: #fff; }
-        .btn-approve:disabled, .btn-reject:disabled, .btn-delete:disabled { opacity: 0.4; cursor: not-allowed; }
-
-        .card-status {
-            margin-top: 10px;
-            font-size: 0.85rem;
-            font-style: italic;
-            color: var(--muted);
-            min-height: 1.2em;
-        }
-
-        .card-status.ok  { color: var(--green); }
-        .card-status.err { color: var(--red); }
-
-        /* ── Empty / debug ── */
-        .empty-state {
-            text-align: center;
-            color: var(--muted);
-            font-style: italic;
-            padding: 40px 0;
-        }
-
-        .debug-info {
-            font-size: 0.78rem;
-            color: var(--muted);
-            margin-bottom: 12px;
-            min-height: 1.2em;
-        }
-
-        /* ── Danger zone ── */
-        .danger-zone {
-            margin-top: 40px;
-            padding-top: 20px;
-            border-top: 1px solid var(--border);
-        }
-
-        .danger-zone h3 {
-            font-size: 0.8rem;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--muted);
-            margin-bottom: 12px;
-        }
-
-        .btn-danger {
-            padding: 8px 18px;
-            font-size: 0.88rem;
-            background: none;
-            color: var(--red);
-            border: 2px solid var(--red);
-            border-radius: var(--radius-control);
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 600;
-        }
-
-        .btn-danger:hover { background: var(--red); color: #fff; }
-
-        /* ── Comment-sectie in admin ── */
-        .kp-comments {
-            margin-top: 12px;
-            border-top: 1px solid var(--border);
-            padding-top: 10px;
-        }
-
-        .kp-comments-title {
-            font-size: 0.72rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--muted);
-            margin-bottom: 8px;
-        }
-
-        .kp-comment-row {
-            display: flex;
-            align-items: flex-start;
-            gap: 10px;
-            padding: 7px 0;
-            border-bottom: 1px solid var(--border);
-        }
-
-        .kp-comment-row:last-of-type { border-bottom: none; }
-
-        .kp-comment-body { flex: 1; min-width: 0; }
-
-        .kp-comment-meta {
-            font-size: 0.75rem;
-            color: var(--muted);
-            margin-bottom: 2px;
-        }
-
-        .kp-comment-name { font-weight: 700; color: var(--text); }
-
-        .kp-comment-text { font-size: 0.85rem; line-height: 1.4; }
-
-        .btn-comment-delete {
-            background: none;
-            border: none;
-            color: var(--muted);
-            cursor: pointer;
-            font-size: 0.85rem;
-            padding: 2px 4px;
-            border-radius: var(--radius-control);
-            flex-shrink: 0;
-            transition: color 0.15s;
-        }
-
-        .btn-comment-delete:hover { color: var(--red); }
-
-        .btn-active {
-            padding: 7px 16px;
-            font-size: 0.88rem;
-            background: none;
-            color: var(--green);
-            border: 2px solid var(--green);
-            border-radius: var(--radius-control);
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 600;
-            transition: background 0.15s, color 0.15s;
-        }
-
-        .btn-active.inactive {
-            color: var(--muted);
-            border-color: var(--border);
-        }
-
-        .btn-active:hover    { background: var(--green); color: #fff; }
-        .btn-active.inactive:hover { background: var(--border); color: var(--text); }
-        .btn-active:disabled { opacity: 0.4; cursor: not-allowed; }
-
-        .item-card.inactive {
-            opacity: 0.5;
-            border-style: dashed;
-        }
-
-        .inactive-badge {
-            display: inline-block;
-            background: var(--border);
-            color: var(--muted);
-            font-size: 0.7rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            padding: 2px 8px;
-            border-radius: var(--radius-control);
-            margin-left: 8px;
-            vertical-align: middle;
-        }
-
-        .btn-blur {
-            padding: 7px 16px;
-            font-size: 0.88rem;
-            background: none;
-            color: var(--muted);
-            border: 2px solid var(--border);
-            border-radius: var(--radius-control);
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 600;
-            transition: background 0.15s, color 0.15s, border-color 0.15s;
-        }
-
-        .btn-blur.on {
-            color: var(--green);
-            border-color: var(--green);
-            background: rgba(46,204,113,0.08);
-        }
-
-        .btn-blur:disabled { opacity: 0.4; cursor: not-allowed; }
-
-        .btn-edit {
-            padding: 7px 16px;
-            font-size: 0.88rem;
-            background: none;
-            color: var(--accent);
-            border: 2px solid var(--accent);
-            border-radius: var(--radius-control);
-            cursor: pointer;
-            font-family: inherit;
-            font-weight: 600;
-        }
-
-        .btn-edit:hover { background: var(--accent); color: #fff; }
-        .btn-edit:disabled { opacity: 0.4; cursor: not-allowed; }
-
-        /* ── Edit modal ── */
-        .modal-overlay {
-            display: none;
-            position: fixed;
-            inset: 0;
-            background: var(--overlay);
-            z-index: 200;
-            justify-content: center;
-            align-items: center;
-            padding: 20px;
-            overflow-y: auto;
-        }
-
-        .modal-overlay.open { display: flex; }
-
-        .edit-modal {
-            background: var(--bg);
-            border: var(--border-width) solid var(--border);
-            border-radius: var(--radius-box);
-            padding: 28px 24px 32px;
-            width: 100%;
-            max-width: 540px;
-            position: relative;
-            max-height: 88vh;
-            overflow-y: auto;
-            margin: auto;
-        }
-
-        .modal-close-btn:hover { color: var(--text); }
-
-        /* Koppen op mobiel: zelfde als Overzicht */
-        @media (max-width: 640px) {
-            h1 { font-size: 2rem; }
-            .subtitle { font-size: 1rem; }
-        }
-
-        /* Op mobiel schuift de modal van onderen in (zelfde als Klantparels) */
-        @media (max-width: 640px) {
-            .modal-overlay { padding: 0; align-items: flex-end; }
-            .edit-modal {
-                margin: auto 0 0;
-                max-width: none;
-                border-radius: var(--radius-box) var(--radius-box) 0 0;
-            }
-        }
-
-        .modal-close-btn {
-            position: absolute;
-            top: 14px; right: 16px;
-            background: none; border: none;
-            font-size: 1.3rem;
-            cursor: pointer;
-            color: var(--muted);
-            line-height: 1;
-        }
-
-        .modal-close-btn:hover { color: var(--text); }
-
-        .edit-field { margin-bottom: 16px; }
-
-        .edit-field label {
-            display: block;
-            font-size: 0.75rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.06em;
-            color: var(--muted);
-            margin-bottom: 6px;
-        }
-
-        .edit-field input,
-        .edit-field textarea,
-        .edit-field select {
-            width: 100%;
-            padding: 10px 12px;
-            font-size: 0.95rem;
-            font-family: inherit;
-            border: 2px solid var(--border);
-            border-radius: var(--radius-control);
-            background: var(--bg);
-            color: var(--text);
-            transition: border-color 0.2s;
-        }
-
-        .edit-field textarea { min-height: 80px; resize: vertical; }
-
-        .edit-field input:focus,
-        .edit-field textarea:focus,
-        .edit-field select:focus { outline: none; border-color: var(--text-muted); }
-
-        /* Zelfde keuzelijst-pijltje als op Klantparels */
-        .edit-field select {
-            appearance: none;
-            -webkit-appearance: none;
-            padding-right: 36px;
-            background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='%23888' d='M1 1l5 5 5-5'/%3E%3C/svg%3E");
-            background-repeat: no-repeat;
-            background-position: right 13px center;
-            cursor: pointer;
-        }
-
-        .btn-cancel {
-            padding: 10px 20px;
-            font-size: 0.95rem;
-            background: none;
-            color: var(--text);
-            border: 2px solid var(--border);
-            border-radius: var(--radius-control);
-            cursor: pointer;
-            font-family: inherit;
-        }
-
-        .btn-cancel:hover { opacity: 0.7; }
-
-        .edit-msg {
-            padding: 10px 13px;
-            border-radius: var(--radius-control);
-            font-size: 0.88rem;
-            margin-bottom: 14px;
-            display: none;
-        }
-
-        .edit-msg.success { background: var(--success-bg); color: var(--success-text); }
-        .edit-msg.error   { background: var(--error-bg); color: var(--error-text); }
-    </style>
+    <script defer src="/klantparels/config.js?v=dev"></script>
+    <script defer src="/muziek/songtekst.js?v=dev"></script>
+    <script defer src="/admin/admin.js?v=dev"></script>
 </head>
 <body>
 
@@ -567,29 +45,31 @@
     </nav>
     <div class="site-topbar-spacer"></div>
 
-    <div class="page">
+    <main class="page">
 
         <!-- ── Login ── -->
         <div id="login-section">
-            <h1>🔐 Beheer</h1>
-            <p class="subtitle">Log in met je GitHub Personal Access Token om alle pagina's te beheren.</p>
-
+            <div class="admin-lock"><svg class="sc-icon sc-lock" aria-hidden="true"><use href="/assets/icons.svg?v=dev#lock"/></svg></div>
+            <h1>Beheer</h1>
+            <p class="subtitle">Beoordeel inzendingen en beheer Quotes, Klantparels en Slopify.</p>
+            <label for="pat-input">Persoonlijk GitHub-token</label>
             <div class="pat-row">
-                <input type="password" id="pat-input" placeholder="ghp_..."
-                       onkeydown="if(event.key==='Enter')login()">
-                <button class="btn-primary btn-rainbow-border rainbow-border" id="login-btn" onclick="login()">Inloggen</button>
+                <input type="password" id="pat-input" placeholder="Plak je token" autocomplete="off" spellcheck="false"
+                       aria-describedby="login-note" onkeydown="if(event.key==='Enter')login()">
+                <button class="btn-primary" id="login-btn" onclick="login()">Inloggen</button>
             </div>
-            <p class="login-hint">
-                Token aanmaken via <a href="https://github.com/settings/tokens/new" target="_blank">GitHub → Settings → Tokens</a>
-                met scope <strong>repo</strong> (Contents: write).
-            </p>
-            <p id="login-error">Token werkt niet. Controleer of je de juiste scope hebt.</p>
+            <p id="login-error" role="alert"></p>
+            <p id="login-note">Alleen voor beheerders met schrijfrechten. Je token blijft in het geheugen tot je uitlogt, de pagina verlaat of opnieuw laadt.</p>
+            <details class="login-hint">
+                <summary>Hoe kom ik aan een token?</summary>
+                <p>Maak op <a href="https://github.com/settings/tokens" target="_blank" rel="noopener noreferrer">GitHub</a> een tijdelijk token voor <strong>iMerijn/iMerijn.github.io</strong>. Geef alleen de benodigde toegang om de inhoud te lezen en te schrijven (Contents, Read and write).</p>
+            </details>
         </div>
 
         <!-- ── Admin ── -->
         <div id="admin-section">
             <div class="admin-header">
-                <span class="admin-title">⚙️ Beheer</span>
+                <h1 class="admin-title">Beheer</h1>
                 <button class="site-btn" onclick="logout()">Uitloggen</button>
             </div>
 
@@ -600,6 +80,20 @@
                 <button class="app-tab"        id="apptab-muziek"      onclick="switchApp('muziek')">🎧 Slopify</button>
             </div>
 
+            <div class="admin-search">
+                <label class="site-search"><svg class="sc-icon sc-search" aria-hidden="true"><use href="/assets/icons.svg?v=dev#search"/></svg><input type="search" id="admin-search" aria-label="Zoeken in dit onderdeel" autocomplete="off" placeholder="Zoek een quote"></label>
+                <select id="kp-filter" aria-label="Filter klantparels" hidden>
+                    <option value="all">Alle parels</option>
+                    <option value="active">Actief</option>
+                    <option value="hidden">Inactief</option>
+                    <option value="media">Met media</option>
+                    <option value="blur">Met blur</option>
+                    <option value="check">Beeld zonder blur</option>
+                </select>
+                <button type="button" class="site-btn" id="reset-filter" hidden>Wis filters</button>
+            </div>
+            <p id="admin-count" role="status"></p>
+
             <!-- ════ QUOTES PANEEL ════ -->
             <div id="panel-quotes">
                 <div class="sub-tabs">
@@ -609,16 +103,15 @@
                     <button class="sub-tab"        id="subtab-rejected" onclick="switchQuotesView('rejected')">
                         🗑 Afgekeurd <span class="tab-count" id="count-rejected">0</span>
                     </button>
-                    <button class="sub-tab" onclick="forceRefreshQuotes()" style="margin-left:auto" title="Herladen">🔄</button>
+                    <button class="sub-tab" onclick="forceRefreshQuotes()" style="margin-left:auto" aria-label="Herladen" title="Herladen">🔄</button>
                 </div>
 
                 <div class="debug-info" id="quotes-debug"></div>
                 <div id="quotes-list"><div class="empty-state">Laden...</div></div>
 
-                <div class="danger-zone">
-                    <h3>⚠️ Danger zone</h3>
+                <details class="danger-zone"><summary>Gegevens resetten</summary>
                     <button class="btn-danger" onclick="resetQuotesVotes()">🗑 Reset alle stemmen (Quotes)</button>
-                </div>
+                </details>
             </div>
 
             <!-- ════ KLANTPARELS PANEEL ════ -->
@@ -626,10 +119,9 @@
                 <div class="debug-info" id="klantparels-debug"></div>
                 <div id="klantparels-list"><div class="empty-state">Laden...</div></div>
 
-                <div class="danger-zone">
-                    <h3>⚠️ Danger zone</h3>
+                <details class="danger-zone"><summary>Gegevens resetten</summary>
                     <button class="btn-danger" onclick="resetKlantparelsVotes()">🔄 Reset alle stemmen (Klantparels)</button>
-                </div>
+                </details>
             </div>
 
             <!-- ════ SLOPIFY PANEEL ════ -->
@@ -647,39 +139,38 @@
                     <button class="sub-tab"        id="muziektab-rejected" onclick="switchMuziekView('rejected')">
                         🗑 Afgekeurd <span class="tab-count" id="muziekcount-rejected">0</span>
                     </button>
-                    <button class="sub-tab" onclick="loadMuziek()" style="margin-left:auto" title="Herladen">🔄</button>
+                    <button class="sub-tab" onclick="loadMuziek()" style="margin-left:auto" aria-label="Herladen" title="Herladen">🔄</button>
                 </div>
 
                 <div class="debug-info" id="muziek-debug"></div>
                 <div id="muziek-list"><div class="empty-state">Laden...</div></div>
                 <input type="file" id="artiest-foto-input" accept="image/*" style="display:none" onchange="onArtiestFoto(event)">
 
-                <div class="danger-zone">
-                    <h3>⚠️ Danger zone</h3>
+                <details class="danger-zone"><summary>Gegevens resetten</summary>
                     <button class="btn-danger" onclick="resetMuziekStats()">🔄 Reset luisterbeurten, hartjes, reacties en topscores (Slopify)</button>
-                </div>
+                </details>
             </div>
         </div>
 
-    </div>
+    </main>
 
     <!-- ── Bewerk Klantparel modal ── -->
-    <div class="modal-overlay" id="edit-modal" onclick="onEditOverlayClick(event)">
+    <dialog class="modal-overlay" aria-label="Klantparel bewerken" id="edit-modal" onclick="onEditOverlayClick(event)">
         <div class="edit-modal" id="edit-modal-inner">
             <div class="modal-handle"></div>
-            <button class="modal-close-btn" onclick="closeEditModal()">✕</button>
+            <button class="modal-close-btn" aria-label="Sluiten" onclick="closeEditModal()">✕</button>
             <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px;text-align:center">✏️ Klantparel bewerken</h2>
 
             <div class="edit-field">
-                <label>Quote <span style="color:var(--red)">*</span></label>
-                <textarea id="edit-quote" placeholder="Wat zei de klant?"></textarea>
+                <label for="edit-quote">Quote <span style="color:var(--red)">*</span></label>
+                <textarea id="edit-quote" maxlength="2000" placeholder="Wat zei de klant?"></textarea>
             </div>
             <div class="edit-field">
-                <label>Product</label>
-                <input type="text" id="edit-customer" placeholder="bijv. Zwembad liner">
+                <label for="edit-customer">Product</label>
+                <input type="text" id="edit-customer" maxlength="200" placeholder="bijv. Zwembad liner">
             </div>
             <div class="edit-field">
-                <label>Categorie <span style="color:var(--red)">*</span></label>
+                <label for="edit-category">Categorie <span style="color:var(--red)">*</span></label>
                 <select id="edit-category">
                     <option value="">— Kies een categorie —</option>
                     <option value="sport">Sport</option>
@@ -692,11 +183,11 @@
                 </select>
             </div>
             <div class="edit-field">
-                <label>Datum</label>
+                <label for="edit-date">Datum</label>
                 <input type="date" id="edit-date">
             </div>
             <div class="edit-field">
-                <label>Afbeelding / Video</label>
+                <label for="edit-media-input">Afbeelding / Video</label>
                 <div id="edit-current-media" style="margin-bottom:10px;min-height:24px"></div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
                     <button class="btn-edit" onclick="document.getElementById('edit-media-input').click()">📂 Vervangen</button>
@@ -713,20 +204,20 @@
                 </div>
             </div>
 
-            <div class="edit-msg" id="edit-msg"></div>
+            <div role="status" class="edit-msg" id="edit-msg"></div>
 
             <div style="display:flex;gap:10px">
                 <button class="btn-primary btn-rainbow-border rainbow-border" id="edit-save-btn" onclick="saveEdit()">Opslaan</button>
                 <button class="btn-cancel" onclick="closeEditModal()">Annuleren</button>
             </div>
         </div>
-    </div>
+    </dialog>
 
     <!-- ── Bewerk nummer modal ── -->
-    <div class="modal-overlay" id="song-modal" onclick="if(event.target===this)closeSongModal()">
+    <dialog class="modal-overlay" aria-label="Nummer bewerken" id="song-modal" onclick="if(event.target===this)closeSongModal()">
         <div class="edit-modal">
             <div class="modal-handle"></div>
-            <button class="modal-close-btn" onclick="closeSongModal()">✕</button>
+            <button class="modal-close-btn" aria-label="Sluiten" onclick="closeSongModal()">✕</button>
             <h2 style="font-size:1.3rem;font-weight:700;margin-bottom:20px;text-align:center">✏️ Nummer bewerken</h2>
             <div class="edit-field">
                 <label>Hoes</label>
@@ -750,13 +241,13 @@
                 <button class="btn-edit" onclick="document.getElementById('song-tekst-input').click()">📄 Tekstbestand kiezen</button>
                 <input type="file" id="song-tekst-input" accept=".txt,.lrc,.srt,.vtt" style="display:none" onchange="onSongTekst(event)">
             </div>
-            <div class="edit-msg" id="song-msg"></div>
+            <div role="status" class="edit-msg" id="song-msg"></div>
             <div style="display:flex;gap:10px">
                 <button class="btn-primary btn-rainbow-border rainbow-border" id="song-save-btn" onclick="saveSong()">Opslaan</button>
                 <button class="btn-cancel" onclick="closeSongModal()">Annuleren</button>
             </div>
         </div>
-    </div>
+    </dialog>
 
     <script>
         // Via het overzicht binnengekomen? Dan gaat Terug daar ook weer heen.
@@ -766,1090 +257,6 @@
                 document.querySelector('a.back-link').href = '/overzicht/';
             }
         } catch (e) {}
-    </script>
-
-    <script>
-        // ── Firebase: Quotes (Realtime Database) ──────────────────────────────
-        const QUOTES_CONFIG = {
-            apiKey:            "AIzaSyDeH8CLVTQBedgLrKNU3cvrpjs7J2eAL4o",
-            authDomain:        "dnssec-quotes.firebaseapp.com",
-            databaseURL:       "https://dnssec-quotes-default-rtdb.europe-west1.firebasedatabase.app",
-            projectId:         "dnssec-quotes",
-            storageBucket:     "dnssec-quotes.firebasestorage.app",
-            messagingSenderId: "40756484574",
-            appId:             "1:40756484574:web:95655704564cfac23d654f",
-        };
-
-        // ── Firebase: Klantparels (Firestore) ─────────────────────────────────
-        const KLANTPARELS_CONFIG = {
-            apiKey:            "AIzaSyBm136XADZqyBL6wgUMjlNKyTL255DSSFw",
-            authDomain:        "dnssec-cs.firebaseapp.com",
-            projectId:         "dnssec-cs",
-            storageBucket:     "dnssec-cs.firebasestorage.app",
-            messagingSenderId: "124601509536",
-            appId:             "1:124601509536:web:93a2023a9077cfe235cbc5",
-        };
-
-        const quotesApp      = firebase.initializeApp(QUOTES_CONFIG, 'quotes');
-        const klantparelsApp = firebase.initializeApp(KLANTPARELS_CONFIG, 'klantparels');
-
-        const rtdb = quotesApp.database();
-        const fsdb = klantparelsApp.firestore();
-
-        const GITHUB_REPO    = 'iMerijn/iMerijn.github.io';
-        const QUOTES_PATH    = 'quotes/quotes.md';
-        const NUMMERS_PATH   = 'muziek/nummers.json';
-        const ARTIESTEN_PATH = 'muziek/artiesten.json';
-        const KP_COLLECTION  = 'klantenservice-quotes';
-
-        let githubToken  = '';
-        let currentApp   = 'quotes';
-
-        // ── Auth ──────────────────────────────────────────────────────────────
-        function resetLoginBtn() {
-            const btn = document.getElementById('login-btn');
-            btn.disabled = false;
-            btn.textContent = 'Inloggen';
-        }
-
-        async function login() {
-            const token = document.getElementById('pat-input').value.trim();
-            if (!token) return;
-
-            const btn = document.getElementById('login-btn');
-            btn.disabled = true;
-            btn.textContent = 'Controleren...';
-            document.getElementById('login-error').style.display = 'none';
-
-            try {
-                const resp = await fetch(
-                    `https://api.github.com/repos/${GITHUB_REPO}/contents/${QUOTES_PATH}`,
-                    {
-                        headers: { Authorization: `Bearer ${token}`, Accept: 'application/vnd.github+json' },
-                        cache: 'no-store',
-                        signal: AbortSignal.timeout(15000),   // niet eindeloos op "Controleren..." blijven staan
-                    }
-                );
-                if (resp.status === 401) throw new Error('GitHub herkent dit token niet. Is het volledig gekopieerd en niet verlopen of ingetrokken?');
-                if (!resp.ok) throw new Error(`Token werkt niet (GitHub-fout ${resp.status}). Controleer of je de juiste scope hebt.`);
-                githubToken = token;
-                localStorage.setItem('admin_pat', token);
-                showAdmin();
-            } catch (e) {
-                const geenVerbinding = e.name === 'TimeoutError' || e.name === 'TypeError';
-                const errorEl = document.getElementById('login-error');
-                errorEl.textContent = geenVerbinding ? 'Geen verbinding met GitHub. Probeer het opnieuw.' : e.message;
-                errorEl.style.display = 'block';
-                resetLoginBtn();
-            }
-        }
-
-        function logout() {
-            githubToken = '';
-            localStorage.removeItem('admin_pat');
-            rtdb.ref('pending_quotes').off();
-            rtdb.ref('pending_songs').off();
-            quotesFirstLoad = true;
-            clearTimeout(quotesRenderTimer);
-            allQuotes = [];
-            document.getElementById('admin-section').style.display = 'none';
-            document.getElementById('login-section').style.display = 'block';
-            document.getElementById('pat-input').value = '';
-            resetLoginBtn();   // anders blijft de knop na uitloggen op "Controleren..." staan
-        }
-
-        function showAdmin() {
-            document.getElementById('login-section').style.display  = 'none';
-            document.getElementById('admin-section').style.display  = 'block';
-            loadQuotes();
-            loadKlantparels();
-            loadMuziek();
-        }
-
-        // ── App switching ─────────────────────────────────────────────────────
-        function switchApp(app) {
-            currentApp = app;
-            document.getElementById('apptab-quotes').classList.toggle('active',      app === 'quotes');
-            document.getElementById('apptab-klantparels').classList.toggle('active', app === 'klantparels');
-            document.getElementById('apptab-muziek').classList.toggle('active',      app === 'muziek');
-            document.getElementById('panel-quotes').style.display      = app === 'quotes'      ? 'block' : 'none';
-            document.getElementById('panel-klantparels').style.display = app === 'klantparels' ? 'block' : 'none';
-            document.getElementById('panel-muziek').style.display      = app === 'muziek'      ? 'block' : 'none';
-        }
-
-        // ════════════════════════════════════════════════════════════════════
-        // QUOTES
-        // ════════════════════════════════════════════════════════════════════
-        let allQuotes         = [];
-        let quotesView        = 'pending';
-        let quotesFirstLoad   = true;
-        let quotesRenderTimer = null;
-
-        function loadQuotes() {
-            rtdb.ref('pending_quotes').on('value', snap => {
-                allQuotes = [];
-                snap.forEach(child => {
-                    const val = child.val();
-                    if (val && typeof val === 'object') allQuotes.push({ id: child.key, ...val });
-                });
-                if (quotesFirstLoad) {
-                    quotesFirstLoad = false;
-                    renderQuotesView();
-                } else {
-                    clearTimeout(quotesRenderTimer);
-                    quotesRenderTimer = setTimeout(renderQuotesView, 800);
-                }
-            }, err => {
-                document.getElementById('quotes-debug').textContent = `⚠️ Firebase fout: ${err.message}`;
-                document.getElementById('quotes-list').innerHTML = `<div class="empty-state" style="color:var(--red)">Kan data niet laden.</div>`;
-            });
-        }
-
-        function forceRefreshQuotes() {
-            rtdb.ref('pending_quotes').off();
-            quotesFirstLoad = true;
-            allQuotes = [];
-            document.getElementById('quotes-list').innerHTML = '<div class="empty-state">Herladen...</div>';
-            document.getElementById('quotes-debug').textContent = '';
-            loadQuotes();
-        }
-
-        function switchQuotesView(view) {
-            quotesView = view;
-            document.getElementById('subtab-pending').classList.toggle('active',  view === 'pending');
-            document.getElementById('subtab-rejected').classList.toggle('active', view === 'rejected');
-            renderQuotesView();
-        }
-
-        const isPending  = q => !q.status || q.status === 'pending';
-        const isRejected = q => q.status === 'rejected';
-
-        function renderQuotesView() {
-            const pendingList  = allQuotes.filter(isPending);
-            const rejectedList = allQuotes.filter(isRejected);
-
-            document.getElementById('count-pending').textContent  = pendingList.length;
-            document.getElementById('count-rejected').textContent = rejectedList.length;
-            document.getElementById('quotes-debug').textContent =
-                `${allQuotes.length} entries · ${pendingList.length} ingediend · ${rejectedList.length} afgekeurd`;
-
-            const filtered = (quotesView === 'pending' ? pendingList : rejectedList)
-                .sort((a, b) => quotesView === 'pending'
-                    ? a.submitted_at - b.submitted_at
-                    : b.submitted_at - a.submitted_at);
-
-            const listEl = document.getElementById('quotes-list');
-            if (filtered.length === 0) {
-                listEl.innerHTML = quotesView === 'pending'
-                    ? '<div class="empty-state">Geen quotes wachtend 🎉</div>'
-                    : '<div class="empty-state">Geen afgekeurde quotes</div>';
-                return;
-            }
-
-            listEl.innerHTML = filtered.map(q => {
-                const buttons = quotesView === 'pending'
-                    ? `<button class="btn-approve" id="approve-${q.id}" onclick="approveQuote('${q.id}')">✓ Goedkeuren</button>
-                       <button class="btn-reject"  id="reject-${q.id}"  onclick="rejectQuote('${q.id}')">✗ Afwijzen</button>`
-                    : `<button class="btn-approve" id="approve-${q.id}" onclick="approveQuote('${q.id}')">↩ Alsnog goedkeuren</button>`;
-                return `<div class="item-card" id="qcard-${q.id}">
-                    <p class="quote-text">"${escHtml(q.text)}"</p>
-                    <div class="item-meta">${new Date(q.submitted_at).toLocaleString('nl-NL')}</div>
-                    <div class="item-actions">${buttons}</div>
-                    <div class="card-status" id="qstatus-${q.id}"></div>
-                </div>`;
-            }).join('');
-        }
-
-        function setQuotesBusy(id, busy) {
-            ['approve','reject'].forEach(t => {
-                const el = document.getElementById(`${t}-${id}`);
-                if (el) el.disabled = busy;
-            });
-        }
-
-        async function approveQuote(id) {
-            const card   = document.getElementById(`qcard-${id}`);
-            const status = document.getElementById(`qstatus-${id}`);
-            const text   = card.querySelector('.quote-text').textContent.slice(1, -1);
-            setQuotesBusy(id, true);
-            status.textContent = 'Bezig...';
-            try {
-                await addToQuotesMd(text);
-                await rtdb.ref(`pending_quotes/${id}`).update({ status: 'approved' });
-                await rtdb.ref('approved_quotes').push({ text, approved_at: Date.now() });
-                const q = allQuotes.find(q => q.id === id);
-                if (q) q.status = 'approved';
-                card.classList.add('done');
-                status.textContent = '✓ Goedgekeurd en toegevoegd';
-                status.className = 'card-status ok';
-            } catch (e) {
-                status.textContent = 'Fout: ' + e.message;
-                status.className = 'card-status err';
-                setQuotesBusy(id, false);
-            }
-        }
-
-        async function rejectQuote(id) {
-            const card   = document.getElementById(`qcard-${id}`);
-            const status = document.getElementById(`qstatus-${id}`);
-            setQuotesBusy(id, true);
-            await rtdb.ref(`pending_quotes/${id}`).update({ status: 'rejected' });
-            const q = allQuotes.find(q => q.id === id);
-            if (q) q.status = 'rejected';
-            card.classList.add('done');
-            status.textContent = '✗ Afgewezen';
-            status.className = 'card-status';
-        }
-
-        async function addToQuotesMd(quoteText) {
-            const apiUrl  = `https://api.github.com/repos/${GITHUB_REPO}/contents/${QUOTES_PATH}`;
-            const headers = {
-                Authorization: `Bearer ${githubToken}`,
-                Accept: 'application/vnd.github+json',
-                'Content-Type': 'application/json',
-            };
-            const getResp = await fetch(apiUrl, { headers, cache: 'no-store' });
-            if (!getResp.ok) throw new Error('Kan quotes.md niet ophalen');
-            const fileData    = await getResp.json();
-            const current     = decodeURIComponent(escape(atob(fileData.content.replace(/\s/g, ''))));
-            const newContent  = current.trimEnd() + '\n\n---\n\n' + quoteText.trim() + '\n';
-            const putResp     = await fetch(apiUrl, {
-                method: 'PUT', headers,
-                body: JSON.stringify({
-                    message: `Voeg goedgekeurde quote toe: "${quoteText.substring(0, 50)}"`,
-                    content: btoa(unescape(encodeURIComponent(newContent))),
-                    sha: fileData.sha,
-                }),
-            });
-            if (!putResp.ok) { const err = await putResp.json(); throw new Error(err.message); }
-        }
-
-        async function resetQuotesVotes() {
-            if (!confirm('Reset ALLE stemmen van de Quotes-pagina? Dit kan niet ongedaan worden gemaakt.')) return;
-            const ts = Date.now();
-            await rtdb.ref('votes').remove();
-            await rtdb.ref('metadata/votes_reset_at').set(ts);
-            localStorage.removeItem('my_votes');
-            localStorage.setItem('votes_reset_at', ts);
-            alert('✓ Stemmen van Quotes gereset.');
-        }
-
-        // ── ESC sluit edit-modal ──────────────────────────────────────────────
-        document.addEventListener('keydown', e => {
-            if (e.key === 'Escape') { closeEditModal(); closeSongModal(); }
-        });
-
-        // ════════════════════════════════════════════════════════════════════
-        // KLANTPARELS
-        // ════════════════════════════════════════════════════════════════════
-        let kpUnsubscribe = null;
-        let kpDocsMap     = {};   // id → data
-
-        function loadKlantparels() {
-            if (kpUnsubscribe) kpUnsubscribe();
-            document.getElementById('klantparels-list').innerHTML = '<div class="empty-state">Laden...</div>';
-
-            kpUnsubscribe = fsdb.collection(KP_COLLECTION)
-                .orderBy('timestamp', 'desc')
-                .onSnapshot(snapshot => {
-                    const listEl  = document.getElementById('klantparels-list');
-                    const debugEl = document.getElementById('klantparels-debug');
-                    debugEl.textContent = `${snapshot.size} quote${snapshot.size !== 1 ? 's' : ''} in de database`;
-
-                    if (snapshot.empty) {
-                        listEl.innerHTML = '<div class="empty-state">Nog geen klantparels 💎</div>';
-                        return;
-                    }
-
-                    listEl.innerHTML = '';
-                    kpDocsMap = {};
-
-                    snapshot.forEach(doc => {
-                        const d = doc.data();
-                        kpDocsMap[doc.id] = d;   // opslaan voor edit-modal
-
-                        const date  = d.timestamp ? d.timestamp.toDate().toLocaleDateString('nl-NL') : '—';
-                        const votes = d.votes || 0;
-
-                        const CATEGORY_LABELS = { sport:'Sport', trampolines:'Trampolines', zwembaden:'Zwembaden',
-                            speeltoestellen:'Speeltoestellen', skelters:'Skelters', onderdelen:'Onderdelen', overig:'Overig' };
-
-                        const thumb = d.imageUrl
-                            ? (d.mediaType === 'video'
-                                ? `<video class="item-thumb" src="${escHtml(d.imageUrl)}" muted></video>`
-                                : `<img   class="item-thumb" src="${escHtml(d.imageUrl)}" alt="">`)
-                            : '';
-
-                        const tags = [
-                            d.customerName ? `🏷️ ${escHtml(d.customerName)}`          : null,
-                            d.category     ? `📦 ${CATEGORY_LABELS[d.category] || escHtml(d.category)}` : null,
-                            votes > 0      ? `⭐ ${votes} stem${votes !== 1 ? 'men' : ''}` : null,
-                            `📅 ${date}`,
-                        ].filter(Boolean).map(t => `<span class="meta-tag">${t}</span>`).join('');
-
-                        const isActive = d.active !== false;   // ontbrekend veld = actief
-                        const card = document.createElement('div');
-                        card.className = `item-card${isActive ? '' : ' inactive'}`;
-                        card.id = `kpcard-${doc.id}`;
-                        card.innerHTML = `
-                            ${thumb}
-                            <p class="quote-text">"${escHtml(d.quote)}"${isActive ? '' : '<span class="inactive-badge">Inactief</span>'}</p>
-                            <div class="item-meta">${tags}</div>
-                            <div class="item-actions">
-                                <button class="btn-edit"   onclick="openEditModal('${doc.id}')">✏️ Bewerken</button>
-                                <button class="btn-active ${isActive ? '' : 'inactive'}" id="kp-active-${doc.id}"
-                                        onclick="toggleActive('${doc.id}', ${isActive})">
-                                    ${isActive ? '✓ Actief' : '⏸ Inactief'}
-                                </button>
-                                <button class="btn-blur ${d.blurFaces ? 'on' : ''}" id="kp-blur-${doc.id}"
-                                        onclick="toggleBlurFaces('${doc.id}', ${!!d.blurFaces})">
-                                    👁 Blur: ${d.blurFaces ? 'aan' : 'uit'}
-                                </button>
-                                <button class="btn-delete" onclick="deleteKlantparel('${doc.id}')">🗑 Verwijderen</button>
-                            </div>
-                            <div class="card-status" id="kpstatus-${doc.id}"></div>
-                            <div class="kp-comments" id="kp-comments-${doc.id}">
-                                <div class="kp-comments-title">💬 Reacties laden…</div>
-                            </div>`;
-                        listEl.appendChild(card);
-                        loadKpComments(doc.id);
-                    });
-                }, err => {
-                    document.getElementById('klantparels-debug').textContent = `⚠️ Fout: ${err.message}`;
-                    document.getElementById('klantparels-list').innerHTML =
-                        `<div class="empty-state" style="color:var(--red)">Kan data niet laden.</div>`;
-                });
-        }
-
-        async function loadKpComments(docId) {
-            const wrap = document.getElementById(`kp-comments-${docId}`);
-            if (!wrap) return;
-            try {
-                const snap = await fsdb.collection(KP_COLLECTION).doc(docId)
-                    .collection('comments').orderBy('timestamp', 'asc').get();
-
-                if (snap.empty) {
-                    wrap.innerHTML = '<div class="kp-comments-title" style="color:var(--muted)">💬 Geen reacties</div>';
-                    return;
-                }
-
-                const rowsHtml = snap.docs.map(doc => {
-                    const c  = doc.data();
-                    const ts = c.timestamp
-                        ? c.timestamp.toDate().toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' })
-                        : '—';
-                    return `<div class="kp-comment-row" id="kpcrow-${doc.id}">
-                        <div class="kp-comment-body">
-                            <div class="kp-comment-meta">
-                                <span class="kp-comment-name">${escHtml(c.name)}</span> · ${ts}
-                            </div>
-                            <div class="kp-comment-text">${escHtml(c.text)}</div>
-                        </div>
-                        <button class="btn-comment-delete" title="Reactie verwijderen"
-                            onclick="deleteKpComment('${docId}','${doc.id}')">🗑</button>
-                    </div>`;
-                }).join('');
-
-                wrap.innerHTML = `<div class="kp-comments-title">💬 ${snap.size} reactie${snap.size !== 1 ? 's' : ''}</div>${rowsHtml}`;
-            } catch (e) {
-                if (wrap) wrap.innerHTML = `<div class="kp-comments-title" style="color:var(--red)">⚠️ Reacties laden mislukt</div>`;
-            }
-        }
-
-        async function deleteKpComment(docId, commentId) {
-            if (!confirm('Deze reactie verwijderen?')) return;
-            const row = document.getElementById(`kpcrow-${commentId}`);
-            try {
-                await fsdb.collection(KP_COLLECTION).doc(docId).collection('comments').doc(commentId).delete();
-                if (row) { row.style.transition = 'opacity 0.25s'; row.style.opacity = '0'; setTimeout(() => { row.remove(); refreshKpCommentsTitle(docId); }, 250); }
-            } catch (e) {
-                alert('Verwijderen mislukt: ' + e.message);
-            }
-        }
-
-        function refreshKpCommentsTitle(docId) {
-            const wrap = document.getElementById(`kp-comments-${docId}`);
-            if (!wrap) return;
-            const remaining = wrap.querySelectorAll('.kp-comment-row').length;
-            const titleEl   = wrap.querySelector('.kp-comments-title');
-            if (titleEl) titleEl.textContent = remaining > 0
-                ? `💬 ${remaining} reactie${remaining !== 1 ? 's' : ''}`
-                : '💬 Geen reacties';
-        }
-
-        async function toggleActive(id, currentState) {
-            const newState = !currentState;
-            const btn  = document.getElementById(`kp-active-${id}`);
-            const card = document.getElementById(`kpcard-${id}`);
-            if (btn) btn.disabled = true;
-            try {
-                await fsdb.collection(KP_COLLECTION).doc(id).update({ active: newState });
-                if (kpDocsMap[id]) kpDocsMap[id].active = newState;
-                if (btn) {
-                    btn.textContent = newState ? '✓ Actief' : '⏸ Inactief';
-                    btn.classList.toggle('inactive', !newState);
-                    btn.disabled = false;
-                    btn.onclick = () => toggleActive(id, newState);
-                }
-                if (card) {
-                    card.classList.toggle('inactive', !newState);
-                    const quoteEl = card.querySelector('.quote-text');
-                    if (quoteEl) {
-                        const badge = quoteEl.querySelector('.inactive-badge');
-                        if (newState && badge)  badge.remove();
-                        if (!newState && !badge) quoteEl.insertAdjacentHTML('beforeend', '<span class="inactive-badge">Inactief</span>');
-                    }
-                }
-            } catch (e) {
-                alert('Bijwerken mislukt: ' + e.message);
-                if (btn) btn.disabled = false;
-            }
-        }
-
-        async function toggleBlurFaces(id, currentState) {
-            const newState = !currentState;
-            const btn = document.getElementById(`kp-blur-${id}`);
-            if (btn) btn.disabled = true;
-            try {
-                await fsdb.collection(KP_COLLECTION).doc(id).update({ blurFaces: newState });
-                if (kpDocsMap[id]) kpDocsMap[id].blurFaces = newState;
-                if (btn) {
-                    btn.textContent = `👁 Blur: ${newState ? 'aan' : 'uit'}`;
-                    btn.classList.toggle('on', newState);
-                    btn.disabled = false;
-                    btn.onclick = () => toggleBlurFaces(id, newState);
-                }
-            } catch (e) {
-                alert('Bijwerken mislukt: ' + e.message);
-                if (btn) btn.disabled = false;
-            }
-        }
-
-        async function deleteKlantparel(id) {
-            if (!confirm('Deze klantparel verwijderen?')) return;
-            const btn    = document.querySelector(`#kpcard-${id} .btn-delete`);
-            const status = document.getElementById(`kpstatus-${id}`);
-            if (btn) btn.disabled = true;
-            try {
-                await fsdb.collection(KP_COLLECTION).doc(id).delete();
-                const card = document.getElementById(`kpcard-${id}`);
-                if (card) { card.style.transition = 'opacity 0.3s'; card.style.opacity = '0'; setTimeout(() => card.remove(), 300); }
-            } catch (e) {
-                status.textContent = 'Verwijderen mislukt: ' + e.message;
-                status.className = 'card-status err';
-                if (btn) btn.disabled = false;
-            }
-        }
-
-        // ── Edit modal ────────────────────────────────────────────────────────
-        let editDocId        = null;
-        let editMediaState   = 'keep';   // 'keep' | 'remove' | 'replace'
-        let editSelectedFile = null;
-        let editIsVideo      = false;
-
-        function openEditModal(id) {
-            const d = kpDocsMap[id];
-            if (!d) return;
-            editDocId      = id;
-            editMediaState = 'keep';
-            editSelectedFile = null;
-            editIsVideo      = false;
-
-            document.getElementById('edit-quote').value    = d.quote        || '';
-            document.getElementById('edit-customer').value = d.customerName || '';
-            document.getElementById('edit-category').value = d.category     || '';
-
-            const dateInput = document.getElementById('edit-date');
-            dateInput.max   = new Date().toISOString().split('T')[0];
-            dateInput.value = d.timestamp
-                ? d.timestamp.toDate().toISOString().split('T')[0]
-                : '';
-
-            refreshEditMediaPreview(d);
-
-            document.getElementById('edit-new-preview').style.display    = 'none';
-            document.getElementById('edit-media-input').value            = '';
-            document.getElementById('edit-upload-wrap').style.display    = 'none';
-            document.getElementById('edit-upload-bar').style.width       = '0%';
-            const msgEl = document.getElementById('edit-msg');
-            msgEl.className = 'edit-msg';
-            msgEl.style.display = 'none';
-
-            const saveBtn = document.getElementById('edit-save-btn');
-            saveBtn.disabled    = false;
-            saveBtn.textContent = 'Opslaan';
-
-            document.getElementById('edit-modal').classList.add('open');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function refreshEditMediaPreview(d) {
-            const el = document.getElementById('edit-current-media');
-            if (editMediaState === 'remove') {
-                el.innerHTML = '<span style="font-size:0.85rem;color:var(--muted)">Geen media (verwijderd)</span>';
-                return;
-            }
-            if (d && d.imageUrl) {
-                el.innerHTML = d.mediaType === 'video'
-                    ? `<video src="${escHtml(d.imageUrl)}" muted style="max-height:80px;border-radius:var(--radius-control);max-width:100%"></video>`
-                    : `<img   src="${escHtml(d.imageUrl)}" style="max-height:80px;border-radius:var(--radius-control);max-width:100%">`;
-            } else {
-                el.innerHTML = '<span style="font-size:0.85rem;color:var(--muted)">Geen media</span>';
-            }
-        }
-
-        function closeEditModal() {
-            document.getElementById('edit-modal').classList.remove('open');
-            document.body.style.overflow = '';
-            editDocId = null;
-        }
-
-        function onEditOverlayClick(e) {
-            if (e.target === document.getElementById('edit-modal')) closeEditModal();
-        }
-
-        function editRemoveMedia() {
-            editMediaState   = 'remove';
-            editSelectedFile = null;
-            document.getElementById('edit-new-preview').style.display = 'none';
-            document.getElementById('edit-media-input').value         = '';
-            refreshEditMediaPreview(kpDocsMap[editDocId]);
-        }
-
-        function onEditMediaSelected(e) {
-            const file = e.target.files[0];
-            if (!file) return;
-            const isVideo = file.type.startsWith('video/');
-            const maxMB   = isVideo ? 50 : 10;
-            if (file.size > maxMB * 1024 * 1024) {
-                alert(`Bestand te groot (max ${maxMB} MB).`);
-                return;
-            }
-            editSelectedFile = file;
-            editIsVideo      = isVideo;
-            editMediaState   = 'replace';
-
-            const imgEl  = document.getElementById('edit-new-img');
-            const vidEl  = document.getElementById('edit-new-video');
-            document.getElementById('edit-new-filename').textContent = file.name;
-
-            if (isVideo) {
-                imgEl.style.display = 'none';
-                vidEl.style.display = 'block';
-                vidEl.src = URL.createObjectURL(file);
-            } else {
-                vidEl.style.display = 'none';
-                imgEl.style.display = 'block';
-                const reader = new FileReader();
-                reader.onload = ev => { imgEl.src = ev.target.result; };
-                reader.readAsDataURL(file);
-            }
-            document.getElementById('edit-new-preview').style.display = 'block';
-        }
-
-        async function uploadEditMedia(file) {
-            const bar  = document.getElementById('edit-upload-bar');
-            const wrap = document.getElementById('edit-upload-wrap');
-            wrap.style.display = 'block';
-            bar.style.width    = '10%';
-
-            const type = file.type.startsWith('video/') ? 'video' : 'image';
-            const url  = `https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/${type}/upload`;
-            const fd   = new FormData();
-            fd.append('file', file);
-            fd.append('upload_preset', CONFIG.cloudinaryUploadPreset);
-
-            return new Promise((resolve, reject) => {
-                const xhr = new XMLHttpRequest();
-                xhr.open('POST', url);
-                xhr.upload.onprogress = e => {
-                    if (e.lengthComputable) bar.style.width = Math.round(e.loaded / e.total * 90) + '%';
-                };
-                xhr.onload = () => {
-                    bar.style.width = '100%';
-                    xhr.status === 200
-                        ? resolve(JSON.parse(xhr.responseText).secure_url)
-                        : reject(new Error('Upload mislukt'));
-                };
-                xhr.onerror = () => reject(new Error('Upload mislukt'));
-                xhr.send(fd);
-            });
-        }
-
-        async function saveEdit() {
-            if (!editDocId) return;
-            const quote    = document.getElementById('edit-quote').value.trim();
-            const category = document.getElementById('edit-category').value;
-            if (!quote)    { showEditMsg('Vul een quote in.', 'error'); return; }
-            if (!category) { showEditMsg('Kies een categorie.', 'error'); return; }
-
-            const saveBtn = document.getElementById('edit-save-btn');
-            saveBtn.disabled    = true;
-            saveBtn.textContent = 'Bezig…';
-
-            try {
-                const DEL = firebase.firestore.FieldValue.delete();
-                const updates = { quote };
-
-                const customer = document.getElementById('edit-customer').value.trim();
-                updates.customerName = customer || DEL;
-
-                const category = document.getElementById('edit-category').value;
-                updates.category = category || DEL;
-
-                const dateVal = document.getElementById('edit-date').value;
-                if (dateVal) updates.timestamp =
-                    firebase.firestore.Timestamp.fromDate(new Date(dateVal + 'T12:00:00'));
-
-                if (editMediaState === 'remove') {
-                    updates.imageUrl  = DEL;
-                    updates.mediaType = DEL;
-                } else if (editMediaState === 'replace' && editSelectedFile) {
-                    saveBtn.textContent = editIsVideo ? 'Video uploaden…' : 'Foto uploaden…';
-                    updates.imageUrl  = await uploadEditMedia(editSelectedFile);
-                    updates.mediaType = editIsVideo ? 'video' : 'image';
-                }
-
-                await fsdb.collection(KP_COLLECTION).doc(editDocId).update(updates);
-                showEditMsg('✓ Wijzigingen opgeslagen', 'success');
-                setTimeout(closeEditModal, 1200);
-            } catch (e) {
-                showEditMsg('Opslaan mislukt: ' + e.message, 'error');
-                saveBtn.disabled    = false;
-                saveBtn.textContent = 'Opslaan';
-            }
-        }
-
-        function showEditMsg(text, type) {
-            const el = document.getElementById('edit-msg');
-            el.textContent  = text;
-            el.className    = 'edit-msg ' + type;
-            el.style.display = 'block';
-        }
-
-        async function resetKlantparelsVotes() {
-            if (!confirm('Reset ALLE stemmen van Klantparels? Dit kan niet ongedaan worden gemaakt.')) return;
-            try {
-                const snapshot = await fsdb.collection(KP_COLLECTION).get();
-                const batch    = fsdb.batch();
-                snapshot.forEach(doc => batch.update(doc.ref, { votes: 0 }));
-                await batch.commit();
-                localStorage.removeItem('klantparels_vote');
-                alert('✓ Stemmen van Klantparels gereset.');
-            } catch (e) {
-                alert('Reset mislukt: ' + e.message);
-            }
-        }
-
-        // ════════════════════════════════════════════════════════════════════
-        // SLOPIFY
-        // Ingestuurde nummers staan in Firebase (pending_songs). Goedkeuren zet ze
-        // in muziek/nummers.json; na de deploy (± 1 min) staan ze op de site.
-        // ════════════════════════════════════════════════════════════════════
-        let songsPending = [];
-        let songsOnline  = [];
-        let muziekView   = 'pending';
-        let songTimer    = null;
-        let songEditId   = null;
-        let songTekstWas = '';                  // de tekst zoals hij was bij het openen
-        let songEditBron = 'online';            // 'online' (nummers.json) of 'pending' (Firebase)
-        let songHoes     = null;                // nieuw gekozen hoes, nog niet geüpload
-        let artiesten    = {};                  // artiesten.json: profielfoto per artiest
-        let artiestKeuze = null;                // { k, data }: gekozen foto, nog niet opgeslagen
-        let nummersRij   = Promise.resolve();   // wijzigingen één voor één, anders botsen de commits
-
-        async function bestandApi(pad, opties) {
-            const resp = await fetch(`https://api.github.com/repos/${GITHUB_REPO}/contents/${pad}`, {
-                cache: 'no-store', ...opties,
-                headers: { Authorization: `Bearer ${githubToken}`, Accept: 'application/vnd.github+json', 'Content-Type': 'application/json' },
-            });
-            const data = await resp.json();
-            if (!resp.ok) throw new Error(data.message || 'GitHub geeft een fout');
-            return data;
-        }
-
-        async function leesJson(pad) {
-            const data  = await bestandApi(pad);
-            const bytes = Uint8Array.from(atob(data.content.replace(/\s/g, '')), c => c.charCodeAt(0));
-            return { inhoud: JSON.parse(new TextDecoder().decode(bytes)), sha: data.sha };
-        }
-
-        // Haalt een bestand op, past het aan met `wijzig` en maakt er een commit van
-        function wijzigJson(pad, bericht, wijzig) {
-            const taak = nummersRij.then(async () => {
-                const { inhoud, sha } = await leesJson(pad);
-                const nieuw = wijzig(inhoud) || inhoud;
-                let binair = '';
-                new TextEncoder().encode(JSON.stringify(nieuw, null, 2) + '\n').forEach(b => { binair += String.fromCharCode(b); });
-                await bestandApi(pad, { method: 'PUT', body: JSON.stringify({ message: bericht, content: btoa(binair), sha }) });
-                return nieuw;
-            });
-            nummersRij = taak.catch(() => {});
-            return taak;
-        }
-        const wijzigNummers = (bericht, wijzig) => wijzigJson(NUMMERS_PATH, bericht, wijzig).then(n => { songsOnline = n; });
-
-        function loadMuziek() {
-            rtdb.ref('pending_songs').off();
-            document.getElementById('muziek-debug').textContent = '';
-            leesJson(ARTIESTEN_PATH)
-                .then(r => { artiesten = r.inhoud; renderMuziek(); })
-                .catch(e => { document.getElementById('muziek-debug').textContent = `⚠️ artiesten.json: ${e.message}`; });
-            leesJson(NUMMERS_PATH)
-                .then(r => { songsOnline = r.inhoud; renderMuziek(); })
-                .catch(e => { document.getElementById('muziek-debug').textContent = `⚠️ nummers.json: ${e.message}`; });
-            rtdb.ref('pending_songs').on('value', snap => {
-                songsPending = [];
-                snap.forEach(child => {
-                    const val = child.val();
-                    if (val && typeof val === 'object') songsPending.push({ id: child.key, ...val });
-                });
-                clearTimeout(songTimer);
-                songTimer = setTimeout(renderMuziek, 600);
-            }, err => {
-                document.getElementById('muziek-debug').textContent =
-                    `⚠️ Firebase fout: ${err.message}. Staan de regels uit database.rules.json al live?`;
-                renderMuziek();
-            });
-        }
-
-        function switchMuziekView(view) {
-            muziekView = view;
-            ['pending', 'online', 'artiesten', 'rejected'].forEach(v =>
-                document.getElementById(`muziektab-${v}`).classList.toggle('active', v === view));
-            renderMuziek();
-        }
-
-        // Alleen bestanden van de site zelf of van Cloudinary
-        const songUrl = u => /^(\/(?!\/)|https:\/\/res\.cloudinary\.com\/)/.test(u || '') ? u : '';
-
-        function renderMuziek() {
-            const lijsten = {
-                pending:  songsPending.filter(s => s.status === 'pending').sort((a, b) => a.submitted_at - b.submitted_at),
-                rejected: songsPending.filter(s => s.status === 'rejected').sort((a, b) => b.submitted_at - a.submitted_at),
-                online:   songsOnline.slice().sort((a, b) => b.toegevoegd - a.toegevoegd),
-            };
-            Object.keys(lijsten).forEach(k => { document.getElementById(`muziekcount-${k}`).textContent = lijsten[k].length; });
-
-            const namen = artiestNamen();
-            document.getElementById('muziekcount-artiesten').textContent = namen.size;
-
-            const listEl = document.getElementById('muziek-list');
-            if (muziekView === 'artiesten') { listEl.innerHTML = artiestKaarten(namen); return; }
-            if (lijsten[muziekView].length === 0) {
-                listEl.innerHTML = `<div class="empty-state">${{ pending: 'Geen slop wachtend 🎉', rejected: 'Geen afgekeurde nummers', online: 'Nog niks online' }[muziekView]}</div>`;
-                return;
-            }
-            listEl.innerHTML = lijsten[muziekView].map(s => {
-                const id = escHtml(s.id);
-                const knoppen = {
-                    pending:  `<button class="btn-approve" onclick="approveSong('${id}', this)">✓ Goedkeuren</button>
-                               <button class="btn-edit"    onclick="openSongModal('${id}')">✏️ Bewerken</button>
-                               <button class="btn-reject"  onclick="rejectSong('${id}', this)">✗ Afwijzen</button>`,
-                    rejected: `<button class="btn-approve" onclick="approveSong('${id}', this)">↩ Alsnog goedkeuren</button>`,
-                    online:   `<button class="btn-edit"    onclick="openSongModal('${id}')">✏️ Bewerken</button>
-                               <button class="btn-delete"  onclick="deleteSong('${id}', this)">🗑 Offline halen</button>`,
-                }[muziekView];
-                const datum = new Date(s.submitted_at || s.toegevoegd).toLocaleString('nl-NL', { dateStyle: 'medium', timeStyle: 'short' });
-                return `<div class="item-card" id="song-${id}">
-                    ${songUrl(s.cover) ? `<img class="item-thumb" style="width:72px;height:72px" src="${escHtml(songUrl(s.cover))}" alt="">` : ''}
-                    <p class="quote-text">${escHtml(s.titel)}</p>
-                    <div class="item-meta">
-                        <span class="meta-tag">🎤 ${escHtml(s.artiest)}</span>
-                        <span class="meta-tag">🎼 ${escHtml(s.genre || 'Onbestemd')}</span>
-                        <span class="meta-tag">🫠 ${Number(s.slop) || 0}%</span>
-                        <span class="meta-tag">📅 ${datum}</span>
-                    </div>
-                    <audio controls preload="none" src="${escHtml(songUrl(s.audio))}" style="width:100%;margin-bottom:12px"></audio>
-                    ${s.tekst ? `<details style="margin-bottom:12px;font-size:0.9rem"><summary style="cursor:pointer">Songtekst</summary><div style="white-space:pre-line;margin-top:8px;line-height:1.5">${escHtml(s.tekst.replace(/^\[[\d:.,]+\]\s*/gm, ''))}</div></details>` : ''}
-                    <div class="item-actions">${knoppen}</div>
-                    <div class="card-status"></div>
-                </div>`;
-            }).join('');
-        }
-
-        // Zelfde sleutel als in slopify.js, zodat hoofdletters en spaties niet uitmaken
-        const artiestSleutel = naam => String(naam).trim().toLowerCase();
-        const artiestNamen = () => {
-            const namen = new Map();
-            songsOnline.forEach(s => { const k = artiestSleutel(s.artiest); if (!namen.has(k)) namen.set(k, { naam: String(s.artiest).trim(), aantal: 0 }); namen.get(k).aantal++; });
-            return namen;
-        };
-        const artiestVan = k => (Object.prototype.hasOwnProperty.call(artiesten, k) && artiesten[k]) || {};
-
-        function artiestKaarten(namen) {
-            if (!namen.size) return '<div class="empty-state">Nog geen artiesten</div>';
-            return [...namen].sort((a, b) => a[1].naam.localeCompare(b[1].naam, 'nl')).map(([k, a]) => {
-                const nieuw = artiestKeuze && artiestKeuze.k === k ? artiestKeuze.data : '';
-                const eigen = songUrl(artiestVan(k).foto), foto = nieuw || eigen || songUrl(artiestVan(k).standaard);
-                const rond  = 'width:96px;height:96px;border-radius:50%;flex-shrink:0;background:var(--border)';
-                return `<div class="item-card" data-artiest="${escHtml(k)}">
-                    <div style="display:flex;gap:16px;align-items:center;margin-bottom:12px">
-                        ${foto ? `<img src="${escHtml(foto)}" alt="Profielfoto van ${escHtml(a.naam)}" style="${rond};object-fit:cover">`
-                               : `<div aria-hidden="true" style="${rond};display:grid;place-items:center;font-size:2rem">🎤</div>`}
-                        <div>
-                            <p class="quote-text" style="margin-bottom:4px">${escHtml(a.naam)}</p>
-                            <p style="font-size:0.85rem;color:var(--muted);line-height:1.4">${a.aantal} ${a.aantal === 1 ? 'nummer' : 'nummers'}. ${
-                                nieuw ? 'Nieuwe foto, nog wel even opslaan.' : eigen ? 'Eigen profielfoto.' : foto ? 'Standaardportret.' : 'Nog geen foto, de site maakt zelf een portret.'}</p>
-                        </div>
-                    </div>
-                    <div class="item-actions">${nieuw
-                        ? `<button class="btn-approve" onclick="saveArtiestFoto(this)">✓ Opslaan</button>
-                           <button class="btn-edit" onclick="artiestKeuze=null;renderMuziek()">Annuleren</button>`
-                        : `<button class="btn-edit" onclick="kiesArtiestFoto(this)">🖼️ Andere foto</button>
-                           ${eigen ? '<button class="btn-delete" onclick="wisArtiestFoto(this)">🗑 Foto weghalen</button>' : ''}`}</div>
-                    <div class="card-status"></div>
-                </div>`;
-            }).join('');
-        }
-
-        let artiestVoor = null;                 // voor wie het bestandsvenster open staat
-        function kiesArtiestFoto(knop) {
-            artiestVoor = knop.closest('.item-card').dataset.artiest;
-            document.getElementById('artiest-foto-input').click();
-        }
-
-        async function onArtiestFoto(e) {
-            const file = e.target.files[0], k = artiestVoor;
-            e.target.value = '';
-            if (!file || k === null) return;
-            try {
-                artiestKeuze = { k, data: await maakVierkant(file) };
-                renderMuziek();
-            } catch (fout) {
-                const kaart = [...document.querySelectorAll('#muziek-list [data-artiest]')].find(c => c.dataset.artiest === k);
-                if (!kaart) return;
-                kaart.querySelector('.card-status').textContent = fout.message;
-                kaart.querySelector('.card-status').className = 'card-status err';
-            }
-        }
-
-        function saveArtiestFoto(knop) {
-            const keuze = artiestKeuze, naam = artiestNamen().get(keuze.k).naam;
-            songActie(keuze.k, knop, '✓ Opgeslagen, over ± 1 minuut op de site', async () => {
-                // Lukt het opslaan hierna niet, dan hoeft de foto niet nog eens omhoog
-                if (keuze.data.startsWith('data:')) keuze.data = await uploadSongHoes(keuze.data);
-                artiesten = await wijzigJson(ARTIESTEN_PATH, `Slopify: profielfoto van ${naam} gewijzigd`, a => { a[keuze.k] = { ...a[keuze.k], foto: keuze.data }; });
-                if (artiestKeuze === keuze) artiestKeuze = null;
-            });
-        }
-
-        function wisArtiestFoto(knop) {
-            const k = knop.closest('.item-card').dataset.artiest, naam = artiestNamen().get(k).naam;
-            if (!confirm(`Profielfoto van ${naam} weghalen?`)) return;
-            songActie(k, knop, '✓ Weg, over ± 1 minuut ook op de site', async () => {
-                artiesten = await wijzigJson(ARTIESTEN_PATH, `Slopify: profielfoto van ${naam} weggehaald`, a => { if (a[k]) delete a[k].foto; });
-            });
-        }
-
-        async function songActie(id, knop, klaar, fn) {
-            const card   = knop.closest('.item-card');
-            const status = card.querySelector('.card-status');
-            const knoppen = card.querySelectorAll('.item-actions button');
-            knoppen.forEach(b => { b.disabled = true; });
-            status.className = 'card-status';
-            status.textContent = 'Bezig...';
-            try {
-                await fn();
-                card.classList.add('done');
-                status.textContent = klaar;
-                status.className = 'card-status ok';
-                clearTimeout(songTimer);
-                songTimer = setTimeout(renderMuziek, 1200);
-            } catch (e) {
-                status.textContent = 'Fout: ' + e.message;
-                status.className = 'card-status err';
-                knoppen.forEach(b => { b.disabled = false; });
-            }
-        }
-
-        function approveSong(id, knop) {
-            const s = songsPending.find(x => x.id === id);
-            if (!s) return;
-            songActie(id, knop, '✓ Goedgekeurd, over ± 1 minuut online', async () => {
-                if (!songUrl(s.audio)) throw new Error('Geen geldig audiobestand');
-                await wijzigNummers(`Slopify: nummer toegevoegd: "${s.titel.substring(0, 50)}"`, nummers => {
-                    if (nummers.some(n => n.bron === s.id)) return;      // stond er al in
-                    const basis = s.titel.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '')
-                        .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').substring(0, 60) || 'nummer';
-                    let nieuwId = basis;
-                    for (let i = 2; nummers.some(n => n.id === nieuwId); i++) nieuwId = `${basis}-${i}`;
-                    nummers.push({
-                        id: nieuwId, bron: s.id, titel: s.titel, artiest: s.artiest, genre: s.genre || 'Onbestemd',
-                        slop: Number(s.slop) || 0, duur: Number(s.duur) || 0,
-                        audio: s.audio, cover: songUrl(s.cover), tekst: s.tekst || '', toegevoegd: Date.now(),
-                    });
-                });
-                await rtdb.ref(`pending_songs/${id}`).update({ status: 'approved' });
-            });
-        }
-
-        function rejectSong(id, knop) {
-            songActie(id, knop, '✗ Afgewezen', () => rtdb.ref(`pending_songs/${id}`).update({ status: 'rejected' }));
-        }
-
-        function deleteSong(id, knop) {
-            const s = songsOnline.find(x => x.id === id);
-            if (!s || !confirm(`"${s.titel}" offline halen?`)) return;
-            songActie(id, knop, '✓ Weg, over ± 1 minuut ook op de site', () =>
-                wijzigNummers(`Slopify: nummer verwijderd: "${s.titel.substring(0, 50)}"`, nummers => nummers.filter(n => n.id !== id)));
-        }
-
-        function openSongModal(id) {
-            songEditBron = muziekView === 'online' ? 'online' : 'pending';
-            const s = (songEditBron === 'online' ? songsOnline : songsPending).find(x => x.id === id);
-            if (!s) return;
-            songEditId = id;
-            songHoes   = null;
-            document.getElementById('song-hoes').src = songUrl(s.cover) || 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg"/>';
-            document.getElementById('song-hoes-info').textContent = 'Een vierkant plaatje werkt het best, max 10 MB.';
-            document.getElementById('song-tekst-info').textContent = (songEditBron === 'online' && !s.tekst && !s.tekstBron
-                ? 'De AI luistert nu mee en zet de tekst er zo in. Zelf invullen mag ook. '
-                : s.tekst && s.tekstBron === 'ai' ? 'Uitgeschreven door AI, dus lees hem even na. Leegmaken en opslaan laat de AI opnieuw luisteren. '
-                : songEditBron === 'online' && s.tekstBron === 'ai' ? 'De AI heeft geluisterd, maar hoorde geen tekst. '
-                : 'Leeg? Dan schrijft de AI hem uit zodra het nummer online staat. ')
-                + 'Een tekst zonder tijden krijgt ze vanzelf, zodat de karaoke meeloopt.';
-            ['titel', 'artiest', 'genre', 'slop', 'tekst'].forEach(v => { document.getElementById(`song-${v}`).value = s[v] ?? ''; });
-            songTekstWas = document.getElementById('song-tekst').value.trim();
-            document.getElementById('song-msg').style.display = 'none';
-            document.getElementById('song-save-btn').disabled = false;
-            document.getElementById('song-modal').classList.add('open');
-            document.body.style.overflow = 'hidden';
-        }
-
-        function closeSongModal() {
-            if (!songEditId) return;
-            songEditId = null;
-            document.getElementById('song-modal').classList.remove('open');
-            document.body.style.overflow = '';
-        }
-
-        function songMelding(tekst, soort) {
-            const msg = document.getElementById('song-msg');
-            msg.textContent = tekst;
-            msg.className = `edit-msg ${soort || ''}`;
-            msg.style.display = tekst ? 'block' : 'none';
-        }
-
-        // Maakt een plaatje vierkant en klein (600 × 600), zelfde als bij het uploaden op Slopify
-        function maakVierkant(file) {
-            return new Promise((ok, fout) => {
-                if (!file.type.startsWith('image/')) return fout(new Error('Dat is geen plaatje.'));
-                if (file.size > 10 * 1024 * 1024) return fout(new Error('Plaatje is te groot (max 10 MB).'));
-                const img = new Image();
-                img.onload = () => {
-                    const c = document.createElement('canvas'), m = Math.min(img.width, img.height);
-                    c.width = c.height = 600;
-                    const ctx = c.getContext('2d');
-                    ctx.fillStyle = '#ffffff';
-                    ctx.fillRect(0, 0, 600, 600);          // doorzichtig plaatje: wit in plaats van zwart
-                    ctx.drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, 600, 600);
-                    URL.revokeObjectURL(img.src);
-                    ok(c.toDataURL('image/jpeg', 0.88));
-                };
-                img.onerror = () => { URL.revokeObjectURL(img.src); fout(new Error('Je browser kan dit plaatje niet lezen.')); };
-                img.src = URL.createObjectURL(file);
-            });
-        }
-
-        async function onSongHoes(e) {
-            const file = e.target.files[0], id = songEditId;
-            e.target.value = '';
-            if (!file) return;
-            try {
-                const data = await maakVierkant(file);
-                if (songEditId !== id) return;             // venster is ondertussen gesloten
-                songHoes = data;
-                document.getElementById('song-hoes').src = songHoes;
-                document.getElementById('song-hoes-info').textContent = `Nieuw: ${file.name}. Nog wel even opslaan.`;
-                songMelding('');
-            } catch (fout) { songMelding(fout.message, 'error'); }
-        }
-
-        async function onSongTekst(e) {
-            const file = e.target.files[0], id = songEditId;
-            e.target.value = '';
-            if (!file) return;
-            try {
-                const { tekst, metTijd } = await leesSongtekstBestand(file);
-                if (songEditId !== id) return;
-                document.getElementById('song-tekst').value = tekst;
-                document.getElementById('song-tekst-info').textContent = metTijd
-                    ? '✓ Geladen, met tijden. De karaoke loopt mee. Nog wel even opslaan.'
-                    : '✓ Geladen, zonder tijden. Die zet de AI er na het opslaan bij. Nog wel even opslaan.';
-                songMelding('');
-            } catch (fout) { songMelding(fout.message, 'error'); }
-        }
-
-        async function uploadSongHoes(dataUrl) {
-            if (typeof CONFIG === 'undefined' || !CONFIG.cloudinaryCloudName) throw new Error('Cloudinary is niet ingesteld');
-            const fd = new FormData();
-            fd.append('file', dataUrl);
-            fd.append('upload_preset', CONFIG.cloudinaryUploadPreset);
-            const resp = await fetch(`https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/image/upload`, { method: 'POST', body: fd });
-            if (!resp.ok) throw new Error('Plaatje uploaden mislukt');
-            return (await resp.json()).secure_url;
-        }
-
-        async function saveSong() {
-            const id  = songEditId, bron = songEditBron;
-            const val = v => document.getElementById(`song-${v}`).value.trim();
-            const btn = document.getElementById('song-save-btn');
-            const meld = songMelding;
-            if (!val('titel') || !val('artiest')) return meld('Vul een titel en artiest in.', 'error');
-            const nieuw = {
-                titel: val('titel'), artiest: val('artiest'), genre: val('genre') || 'Onbestemd',
-                slop: Math.min(100, Math.max(0, Number(val('slop')) || 0)),
-            };
-            // Alleen meesturen als hij echt is aangepast: de AI kan hem net hebben ingevuld
-            const tekstNieuw = val('tekst') !== songTekstWas;
-            if (tekstNieuw) nieuw.tekst = val('tekst');
-            btn.disabled = true;
-            btn.textContent = 'Bezig...';
-            try {
-                if (songHoes) {
-                    // Lukt het opslaan hierna niet, dan hoeft de hoes niet nog eens omhoog
-                    if (songHoes.startsWith('data:')) { const url = await uploadSongHoes(songHoes); if (songEditId === id) songHoes = url; nieuw.cover = url; }
-                    else nieuw.cover = songHoes;
-                }
-                if (bron === 'pending') await rtdb.ref(`pending_songs/${id}`).update(nieuw);
-                else await wijzigNummers(`Slopify: nummer bewerkt: "${nieuw.titel.substring(0, 50)}"`, nummers => {
-                    const n = nummers.find(x => x.id === id);
-                    if (!n) throw new Error('Dit nummer bestaat niet meer');
-                    Object.assign(n, nieuw);
-                    if (tekstNieuw) delete n.tekstBron;      // vanaf nu is het jullie eigen tekst
-                });
-                meld(bron === 'pending' ? '✓ Opgeslagen. Je kunt het nummer nu goedkeuren.' : '✓ Opgeslagen, over ± 1 minuut op de site', 'success');
-                renderMuziek();
-                setTimeout(() => { if (songEditId === id) closeSongModal(); }, 1200);
-            } catch (e) {
-                meld('Opslaan mislukt: ' + e.message, 'error');
-                btn.disabled = false;
-            }
-            btn.textContent = 'Opslaan';
-        }
-
-        async function resetMuziekStats() {
-            if (!confirm('Reset ALLE luisterbeurten, hartjes, reacties en topscores van Slopify? Dit kan niet ongedaan worden gemaakt.')) return;
-            const mislukt = [];
-            for (const tak of ['muziek_stats', 'muziek_reacties', 'muziek_scores']) {
-                try { await rtdb.ref(tak).remove(); } catch (e) { mislukt.push(`${tak}: ${e.message}`); }
-            }
-            alert(mislukt.length ? 'Niet alles is gereset.\n' + mislukt.join('\n') : '✓ Cijfers van Slopify gereset.');
-        }
-
-        // ── Helpers ───────────────────────────────────────────────────────────
-        function escHtml(str) {
-            if (!str) return '';
-            return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-        }
-
-        // ── Auto-login ────────────────────────────────────────────────────────
-        const savedToken = localStorage.getItem('admin_pat');
-        if (savedToken) {
-            document.getElementById('pat-input').value = savedToken;
-            login();
-        }
     </script>
 </body>
 </html>
