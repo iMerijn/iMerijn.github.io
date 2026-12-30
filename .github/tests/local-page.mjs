@@ -23,19 +23,29 @@ const types = {
     md: 'text/markdown; charset=utf-8'
 }
 
-// Service workers require a real local origin. Limit it to self-contained games.
-export async function serveGames(t) {
+// Service workers require a real local origin. Allow local games and, on request, a synthetic music library.
+export async function serveGames(t,slopify=null) {
     const server = createServer(async (req, res) => {
         const { pathname } = new URL(req.url, 'http://localhost/')
         const file = pathname.endsWith('/') ? pathname + 'index.html' : pathname
         const ext = file.split('.').at(-1)
-        if (!/^\/(?:game|gokken|subway|sport)\/(?:[\w-]+\/)*[\w-]+\.\w+$/.test(file) || !Object.hasOwn(types, ext)) {
+        if (slopify && /^\/stil\d$/.test(file)) {
+            res.writeHead(200, { 'Content-Type': 'application/octet-stream' })
+            return res.end(Buffer.alloc(1000 * (Number(file.at(-1)) + 1)))
+        }
+        if (slopify && file === slopify.skip) return res.writeHead(503).end()
+        if (slopify && ['/muziek/nummers.json','/muziek/artiesten.json'].includes(file)) {
+            res.writeHead(200, { 'Content-Type': types.json })
+            return res.end(JSON.stringify(file === '/muziek/nummers.json' ? slopify.tracks : {}))
+        }
+        const player = slopify && /^\/(?:muziek|assets)\/(?:[\w-]+\/)*[\w-]+\.(?:js|css|html|webmanifest|svg|png)$/.test(file)
+        if (!player && (!/^\/(?:game|gokken|subway|sport)\/(?:[\w-]+\/)*[\w-]+\.\w+$/.test(file) || !Object.hasOwn(types, ext))) {
             return res.writeHead(404).end()
         }
         try {
             const data = await readFile(new URL('../..' + file, import.meta.url))
             res.writeHead(200, { 'Content-Type': types[ext] })
-            res.end(ext === 'html' ? String(data).replaceAll('?v=dev', '?v=test123') : data)
+            res.end(ext === 'html' ? String(data).replaceAll('?v=dev', '?v='+(slopify?.version||'test123')) : data)
         } catch {
             res.writeHead(404).end()
         }

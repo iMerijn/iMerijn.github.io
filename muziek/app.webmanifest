@@ -16,6 +16,8 @@
   ],
   "shortcuts": [
     { "name": "Alle bangers", "url": "/muziek/#/lijst/alles" },
+    { "name": "Momenten", "url": "/muziek/#/momenten" },
+    { "name": "Offline", "url": "/muziek/#/offline" },
     { "name": "Slopkelder", "url": "/muziek/#/kelder" }
   ]
 }

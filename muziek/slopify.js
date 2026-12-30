@@ -551,6 +551,7 @@
             ${LIJSTEN.map(l => `<a class="zij-link" href="#/lijst/${l.id}" ${r.id === l.id ? 'aria-current="page"' : ''}>
                 <span aria-hidden="true">${l.emoji}</span>${esc(l.naam)}<span class="tel">${n ? l.haal().length : ''}</span></a>`).join('')}
             ${PAGINAS.momenten ? `<a class="zij-link" href="#/momenten" ${r.soort === 'momenten' ? 'aria-current="page"' : ''}><span aria-hidden="true">📌</span>Momenten<span class="tel" id="moment-tel"></span></a>` : ''}
+            ${PAGINAS.offline ? `<a class="zij-link" href="#/offline" ${r.soort === 'offline' ? 'aria-current="page"' : ''}><span aria-hidden="true">📥</span>Offline<span class="tel">${bewaard.size || ''}</span></a>` : ''}
             ${eigenLinks(r)}
             <div class="zij-streep"></div>
             ${PAGINAS.kelder ? `<a class="zij-link" href="#/kelder" ${r.soort === 'kelder' ? 'aria-current="page"' : ''}><span aria-hidden="true">🕳️</span>Slopkelder<span class="tel" id="zij-munten"></span></a>` : ''}

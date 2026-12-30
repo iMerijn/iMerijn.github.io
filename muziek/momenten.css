@@ -70,3 +70,12 @@
     .moment-titel { flex: 1 1 145px; }
     .moment-golf { width: 80px; }
 }
+
+#offline-form { display:flex; flex-wrap:wrap; gap:10px; }
+#offline-form[hidden] { display:none; }
+#offline-zoek { flex:1 1 235px; min-width:0; }
+#offline-volgorde { width:auto; }
+#offline-app,.offline-info { font-size:.94rem; line-height:1.55; color:var(--text-muted); margin:16px 0; }
+#offline-lijst .slop { font-variant-numeric:tabular-nums; white-space:nowrap; }
+#offline-speel:disabled,#offline-vind[hidden],#offline-hulp[hidden] { display:none; }
+#offline-vind,#offline-speel { background:var(--paper); }
