@@ -72,7 +72,7 @@
         catch (e) { return standaard; }
     }
     function bewaar(sleutel, waarde) {
-        try { localStorage.setItem('slopify_' + sleutel, JSON.stringify(waarde)); } catch (e) {}
+        try { localStorage.setItem('slopify_' + sleutel, JSON.stringify(waarde)); return true; } catch (e) { return false; }
     }
 
     // Alleen bestanden van onszelf of van Cloudinary
@@ -550,6 +550,7 @@
             <a class="logo" href="#/" id="logo"><span class="logo-icoon">${premium ? '👑' : '🎧'}</span>Slopify</a>
             ${LIJSTEN.map(l => `<a class="zij-link" href="#/lijst/${l.id}" ${r.id === l.id ? 'aria-current="page"' : ''}>
                 <span aria-hidden="true">${l.emoji}</span>${esc(l.naam)}<span class="tel">${n ? l.haal().length : ''}</span></a>`).join('')}
+            ${PAGINAS.momenten ? `<a class="zij-link" href="#/momenten" ${r.soort === 'momenten' ? 'aria-current="page"' : ''}><span aria-hidden="true">📌</span>Momenten<span class="tel" id="moment-tel"></span></a>` : ''}
             ${eigenLinks(r)}
             <div class="zij-streep"></div>
             ${PAGINAS.kelder ? `<a class="zij-link" href="#/kelder" ${r.soort === 'kelder' ? 'aria-current="page"' : ''}><span aria-hidden="true">🕳️</span>Slopkelder<span class="tel" id="zij-munten"></span></a>` : ''}
@@ -722,6 +723,7 @@
                     </div>
                     <div class="knoppenrij">
                         <button class="btn-rainbow-border rainbow-border" data-speel="${esc(n.id)}" data-play-tekst="${esc(n.id)}" ${vanaf ? `data-vanaf="${vanaf}"` : ''}>${huidig && huidig.id === n.id && speelt() ? 'Pauzeren' : vanaf ? `Afspelen vanaf ${tijd(vanaf)}` : 'Afspelen'}</button>
+                        ${PAGINAS.momenten ? `<button class="site-btn" data-actie="moment-nieuw" data-id="${esc(n.id)}">📌 Moment bewaren</button>` : ''}
                         ${n.tekst ? `<button class="site-btn" data-actie="karaoke" data-id="${esc(n.id)}">🎤 Karaoke</button>` : ''}
                         ${n.eigen ? '' : `<button class="site-btn" data-actie="deel" data-id="${esc(n.id)}">🔗 Delen</button>`}
                         ${rij && rij.status === 'lokaal' ? `<button class="site-btn" data-actie="insturen" data-id="${esc(n.id)}">🚀 Alsnog insturen</button>` : ''}
@@ -730,6 +732,7 @@
                     </div>
                 </div>
             </div>
+            <section id="nummer-momenten" hidden></section>
             <div class="twee">
                 <section>
                     <div class="kop"><h2>Songtekst</h2>${n.tekst && n.tekstBron === 'ai' ? '<p>Meegeschreven door AI, dus ongeveer waar.</p>' : ''}</div>
@@ -899,8 +902,9 @@
     }
 
     function spoel(t) {
-        if (!huidig || !duur()) return;
-        t = klem(t, 0, duur() - 0.1);
+        if (!huidig || !Number.isFinite(t)) return;
+        // Bij een gedeeld moment kan de speelduur nog onbekend zijn.
+        t = Math.max(0, duur() ? Math.min(t, duur() - 0.1) : t);
         if (audio.readyState) audio.currentTime = t;
         else { hervat = t; toonTijd(); }       // nog niet geladen, dan zo meteen
     }
@@ -908,7 +912,7 @@
         if (hervat === null) return;
         const t = hervat;
         hervat = null;
-        if (t > 0) audio.currentTime = Math.min(t, duur() - 0.1);
+        if (t > 0 && duur()) audio.currentTime = Math.max(0, Math.min(t, duur() - 0.1));
     });
 
     // ── De wachtrij ──────────────────────────────────────────────────────────
@@ -2021,7 +2025,7 @@
     document.addEventListener('keydown', e => {
         if (e.ctrlKey || e.metaKey || e.altKey || e.defaultPrevented) return;
         // Staat er iets in het zoekveld, dan maakt Esc eerst dat leeg
-        if (e.key === 'Escape' && !e.repeat && !$$('dialog[open]').length && !(e.target.id === 'zoek' && e.target.value)) {
+        if (e.key === 'Escape' && !e.repeat && !$$('dialog[open]').length && !(e.target.matches('input[type=search]') && e.target.value)) {
             e.preventDefault();                // anders sluit dezelfde druk op Esc het venster meteen weer
             return aanHetWerk();
         }
@@ -2037,9 +2041,14 @@
         else if (toets === 'p') verder(-1);
         else if (toets === 'l' && huidig) hart(huidig.id);
         else if (toets === 'm') ACTIES.demp();
+        else if (toets === 'b' && huidig && !e.repeat && !venster && ACTIES['moment-nieuw']) ACTIES['moment-nieuw']({ dataset: {} });
         else if (toets === 'q' && ACTIES.rij) ACTIES.rij();
         else if (toets === 'f') ACTIES.groot();
-        else if (toets === '/') { e.preventDefault(); ACTIES.zoek(); }
+        else if (toets === '/') {
+            e.preventDefault();
+            if ($('moment-zoek')) $('moment-zoek').focus();
+            else ACTIES.zoek();
+        }
         else if (toets === 't') { if ($('podium').open) $('podium').close(); else openPodium(); }
     });
 

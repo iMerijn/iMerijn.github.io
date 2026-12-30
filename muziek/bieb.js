@@ -222,6 +222,7 @@ Slopify.module('menu', S => {
         const acties = [
             !nu && ['⏭️', 'Hierna spelen', () => { const al = !!S.huidig; S.inRij([n.id]); S.toast(al ? `${n.titel} komt hierna. Je bent gewaarschuwd.` : 'Er speelde niks, dus hij begint meteen.'); }],
             !nu && S.huidig && ['➕', 'Achteraan in de wachtrij', () => { S.inRij([n.id], true); S.toast('Sluit netjes achteraan.'); }],
+            nu && S.bewaarMoment && ['📌', `Moment bewaren (${S.tijd(t)})`, () => S.bewaarMoment(n, t)],
             ['📁', 'Op een playlist zetten', () => S.zetOpLijst(n)],
             ...S.lijstActies(n),
             n.tekst && ['🎤', 'Karaoke', () => S.ACTIES.karaoke({ dataset: { id: n.id } })],
@@ -239,39 +240,99 @@ Slopify.module('menu', S => {
 // ══ wachtrij ══
 Slopify.module('wachtrij', S => {
     const { $, esc } = S;
-    const naam = n => `${S.plaat(S.hoes(n), 120, 'alt=""')}<span><strong>${esc(n.titel)}</strong><small>${esc(n.artiest)}</small></span>`;
-    let open = false;
+    const naam = n => `${S.plaat(S.hoes(n), 120, 'alt="" loading="lazy"')}<span><strong>${esc(n.titel)}</strong><small>${esc(n.artiest)}</small></span>`;
+    const plat = tekst => tekst.normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+    let open = false, zoek = '', limiet = 60, geschiedenis = [], zelf = false;
+
+    function vul() {
+        const ids = S.hierna();
+        const woorden = plat(zoek).trim().split(/\s+/).filter(Boolean);
+        // Sorteer en verwijder op de originele index, ook na een zoekopdracht.
+        const items = ids.map((id, i) => ({ i, n: S.vind(id) })).filter(({ n }) =>
+            woorden.every(w => plat(n.titel + ' ' + n.artiest).includes(w)));
+        $('rij-aantal').textContent = zoek ? `${items.length} van ${ids.length} gevonden` : S.meervoud(ids.length, 'nummer', 'nummers');
+        $('rij-lijst').innerHTML = items.slice(0, limiet).map(({ n, i }) => `<li>
+            <button class="b-speel" data-k="s${i}" aria-label="Nu spelen: ${esc(n.titel)}">${naam(n)}</button>
+            <button class="b-klein" data-k="o${i}" aria-label="${esc(n.titel)} naar voren" ${i ? '' : 'disabled'}>↑</button>
+            <button class="b-klein" data-k="a${i}" aria-label="${esc(n.titel)} naar achteren" ${i < ids.length - 1 ? '' : 'disabled'}>↓</button>
+            <button class="b-klein" data-k="w${i}" aria-label="${esc(n.titel)} uit de wachtrij">✕</button></li>`).join('');
+        $('rij-meer').hidden = items.length <= limiet;
+    }
+
+    function wijzig(ids, opslaan = true) {
+        if (opslaan) geschiedenis = [...geschiedenis.slice(-19), S.hierna()];
+        zelf = true;
+        try { S.zetHierna(ids); } finally { zelf = false; }
+    }
+
+    function klik(k) {
+        const ids = S.hierna(), i = Number(k.slice(1));
+        let focus = k;
+        if (k === 'bewaar') return S.nieuweLijst([S.huidig.id].concat(ids));
+        if (k === 'stop') S.zetStopNa(!S.stopNa);
+        else if (k === 'meer') {
+            const aantal = $('rij-lijst').children.length;
+            limiet += 60;
+            vul();
+            return $('rij-lijst').children[aantal]?.querySelector('button').focus();
+        } else if (k === 'leeg') {
+            zoek = '';
+            wijzig([]);
+            focus = 'herstel';
+        } else if (k === 'herstel' && geschiedenis.length) {
+            zoek = '';
+            wijzig(geschiedenis.pop().filter(S.vind), false);
+            if (!geschiedenis.length) focus = 's0';
+        } else if (k[0] === 's') S.speel(ids[i]);
+        else if (k[0] === 'w') {
+            ids.splice(i, 1);
+            wijzig(ids);
+            focus = 'herstel';
+        } else if (k[0] === 'o' || k[0] === 'a') {
+            const doel = i + (k[0] === 'o' ? -1 : 1);
+            if (doel < 0 || doel >= ids.length) return;
+            ids.splice(doel, 0, ids.splice(i, 1)[0]);
+            wijzig(ids);
+            focus = k[0] + doel;
+            if (doel === 0 || doel === ids.length - 1) focus = 's' + doel;
+        }
+        const terug = document.querySelector(`#slopvenster [data-k="${focus}"]:not(:disabled)`)
+            || $('rij-zoek') || document.querySelector('#slopvenster .sluit');
+        terug.focus({ preventScroll: true });
+    }
+
     function toon() {
-        const nu = S.huidig, straks = S.hierna().map(S.vind), max = 60;
+        const nu = S.huidig, ids = S.hierna();
         const einde = S.stopNa ? 'Na dit nummer stopt de muziek, dus dit komt pas als je zelf verdergaat.' : { een: 'Dit nummer staat op herhalen, dus de rest wacht nog even. Heel lang even.', alles: 'Daarna begint alles weer opnieuw.', uit: 'Daarna is het stil. Geniet ervan.' }[S.herhaal];
         S.venster({ titel: '🗒️ Wachtrij', onder: nu ? '' : 'Er speelt niks, dus er wacht ook niks.',
             html: !nu ? '' : `<div class="b-nu">${naam(nu)}</div>
-                <button class="btn-stil b-stop" data-k="stop" aria-pressed="${S.stopNa}">😴 Stoppen na dit nummer${S.stopNa ? ': aan ✅' : ''}</button>
-                <h3>Hierna</h3>
-                ${straks.length ? `<ol class="b-rij">${straks.slice(0, max).map((n, i) => `<li>
-                    <button class="b-speel" data-k="s${i}" aria-label="Nu spelen: ${esc(n.titel)}">${naam(n)}</button>
-                    <button class="b-klein" data-k="o${i}" aria-label="${esc(n.titel)} naar voren" ${i ? '' : 'disabled'}>↑</button>
-                    <button class="b-klein" data-k="w${i}" aria-label="${esc(n.titel)} uit de wachtrij">✕</button></li>`).join('')}</ol>
-                    ${straks.length > max ? `<p class="k-klein">En nog ${straks.length - max}.</p>` : ''}<p class="k-klein">${einde}</p>
+                <button class="btn-stil b-stop" data-k="stop" aria-pressed="${S.stopNa}">😴 Stoppen na dit nummer${S.stopNa ? ' · aan' : ''}</button>
+                <div class="b-rij-kop"><h3>Hierna</h3>${geschiedenis.length ? '<button class="btn-stil" data-k="herstel">↶ Herstel</button>' : ''}</div>
+                ${ids.length ? `<input class="veld" id="rij-zoek" type="search" value="${esc(zoek)}" placeholder="Zoek in de wachtrij" aria-label="Zoek in de wachtrij">
+                    <p class="k-klein" role="status" id="rij-aantal"></p>
+                    <ol class="b-rij" id="rij-lijst"></ol>
+                    <button class="btn-stil" id="rij-meer" data-k="meer" hidden>Toon meer</button>
+                    <p class="k-klein">${einde}</p>
                     <div class="voet"><button class="btn-stil" data-k="bewaar">💾 Bewaren als playlist</button><button class="btn-stil" data-k="leeg">Leegmaken</button></div>`
                 : `<p class="leeg">Niks meer. ${einde.replace('Daarna is', 'Na dit nummer is').replace('Daarna begint', 'Na dit nummer begint')}</p>`}`,
-            klik(k) {
-                const ids = S.hierna(), i = +k.slice(1);
-                if (k === 'bewaar') return S.nieuweLijst([nu.id].concat(ids));
-                if (k === 'stop') S.zetStopNa(!S.stopNa);
-                else if (k === 'leeg') S.zetHierna([]);
-                else if (k[0] === 's') S.speel(ids[i]);
-                else if (k[0] === 'w') { ids.splice(i, 1); S.zetHierna(ids); }
-                else if (k[0] === 'o') { ids.splice(i - 1, 0, ids.splice(i, 1)[0]); S.zetHierna(ids); }
-                const terug = document.querySelector(k[0] === 'o' ? `#slopvenster [data-k="${i > 1 ? 'o' + (i - 1) : 's0'}"]` : `#slopvenster [data-k="${k}"]`) || document.querySelector('#slopvenster .sluit');
-                terug.focus({ preventScroll: true });
-            },
+            klik,
             sluit() { open = false; } });
         open = true;
+        if ($('rij-zoek')) {
+            $('rij-zoek').oninput = e => { zoek = e.target.value; limiet = 60; vul(); };
+            vul();
+        }
     }
-    S.ACTIES.rij = () => { if (open && $('slopvenster').open) S.sluitVenster(); else toon(); };
+    S.ACTIES.rij = () => {
+        if (open && $('slopvenster').open) return S.sluitVenster();
+        zoek = '';
+        limiet = 60;
+        geschiedenis = [];
+        toon();
+    };
     S.op('rij', () => {
         if (!open || !$('slopvenster').open) return;
+        if (!zelf) geschiedenis = [];
         const stand = $('slopvenster').scrollTop;
         toon();
         $('slopvenster').scrollTop = stand;

@@ -1,0 +1,72 @@
+.moment-kop {
+    margin: 0 0 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    padding: clamp(18px, 3vw, 32px);
+    gap: 12px;
+    background: var(--brand-tint);
+    color: var(--text);
+    border-radius: 22px;
+}
+.moment-kop h1 { margin: 0 0 6px; letter-spacing: -.035em; }
+.moment-kop p, #moment-status { line-height: 1.5; color: var(--text-muted); }
+#moment-status { margin-top: 16px; }
+#moment-nu { font-variant-numeric: tabular-nums; background: var(--paper); }
+.moment-lijst { padding: 0; margin: 16px 0; list-style: none; }
+.moment-rij {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 16px 0;
+    border-bottom: 1px solid var(--border);
+}
+.moment-naam { flex: 1 1 0; min-width: 0; overflow-wrap: anywhere; }
+.moment-naam strong { display: block; font-size: 1.05rem; }
+.moment-naam a, .moment-naam small { display: inline-block; margin-top: 3px; color: var(--text-muted); line-height: 1.4; font-size: .92rem; }
+.moment-naam a:hover, #nummer-momenten a { color: var(--brand); }
+.moment-speel {
+    border: 0;
+    border-radius: 14px;
+    padding: 12px;
+    background: var(--text);
+    color: var(--bg);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    font-weight: 650;
+    font-size: .94rem;
+    min-height: 46px;
+    min-width: 92px;
+    font-variant-numeric: tabular-nums;
+}
+.moment-speel:disabled { opacity: .5; cursor: default; }
+.moment-speel:hover:not(:disabled) { background: var(--brand); }
+.moment-speel .ic { width: 18px; height: 18px; }
+.moment-acties { display: flex; gap: 6px; }
+.moment-acties .site-btn { padding: 8px 12px; min-height: 40px; }
+#moment-ongedaan { display: flex; gap: 12px; align-items: center; margin: 12px 0; font-weight: 600; }
+#moment-form { display: grid; gap: 14px; }
+#moment-form label { font-weight: 600; }
+#moment-form input { display: block; width: 100%; margin-top: 6px; font-size: 1rem; }
+#moment-form small { color: var(--text-muted); margin-left: .5em; }
+#moment-form .voet { margin: 0; }
+#moment-fout { color: var(--red); }
+#moment-fout:empty { display: none; }
+#nummer-momenten { margin: 24px 0; }
+@media (max-width: 650px) {
+    .moment-rij { flex-wrap: wrap; gap: 12px; }
+    .moment-acties { width: 100%; }
+    .moment-acties > :last-child { margin-left: auto; }
+}
+
+.moment-titel { flex: 1 1 210px; }
+.moment-golf { width: 110px; color: var(--brand); transform: rotate(-5deg); }
+#moment-vind { margin-top: 16px; }
+@media (max-width: 500px) {
+    .moment-titel { flex: 1 1 145px; }
+    .moment-golf { width: 80px; }
+}

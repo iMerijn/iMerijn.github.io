@@ -32,6 +32,7 @@
     <meta name="twitter:card" content="summary_large_image">
     <script src="/assets/winter.js?v=dev" defer></script>
     <link rel="stylesheet" href="/muziek/slop/slop.css?v=dev">
+    <link rel="stylesheet" href="/muziek/momenten.css?v=dev">
     <title>Slopify - DNSSEC</title>
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎧</text></svg>">
 
@@ -788,8 +789,11 @@
         .b-menu b { width: 1.5em; flex-shrink: 0; font-size: 1.2rem; text-align: center; }
         .b-menu span { min-width: 0; overflow-wrap: anywhere; }
         .b-menu small { display: block; color: var(--text-muted); }
+        .b-rij-kop { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 16px 0 12px; }
+        .b-rij-kop h3 { margin: 0; }
+        #rij-zoek { width: 100%; font-size: 1rem; }
         .b-rij { list-style: none; margin: 6px 0 12px; padding: 0; }
-        .b-rij li { display: grid; grid-template-columns: minmax(0, 1fr) 40px 40px; align-items: center; }
+        .b-rij li { display: grid; grid-template-columns: minmax(0, 1fr) repeat(3, 40px); align-items: center; }
         .b-nu, .b-speel { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 6px 0; border: none; background: none; text-align: left; }
         .b-speel { cursor: pointer; }
         .b-speel:hover strong { text-decoration: underline; }
@@ -1189,6 +1193,7 @@
     <script defer src="/muziek/slopify.js?v=dev"></script>
     <script defer src="/muziek/bieb.js?v=dev"></script>
     <script defer src="/muziek/slop/kelder.js?v=dev"></script>
+    <script defer src="/muziek/momenten.js?v=dev"></script>
     <script defer src="/muziek/slop/geluid.js?v=dev"></script>
     <script defer src="/muziek/slop/spel.js?v=dev"></script>
     <script defer src="/muziek/slop/nep.js?v=dev"></script>
