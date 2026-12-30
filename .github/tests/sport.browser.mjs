@@ -605,7 +605,7 @@ for (const engine of engines) {
       await p.waitForSelector('#home:visible')
       assert.equal(await p.locator('#library .played').count(), 0)
       await p.click('#back')
-      await p.waitForSelector('#cupStand', { state: 'attached' })
+      await p.waitForSelector('#cupStand[aria-busy=false]', { state: 'attached' })
       assert.match(await p.textContent('#cupStand'), /36\/36/)
     },
   )

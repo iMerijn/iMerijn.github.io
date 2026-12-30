@@ -227,6 +227,7 @@ footer { margin-top: 25px; color: #bab1d5; font-size: 14px; text-align: center; 
   margin-left:auto; gap:5px; background:#392950; color:var(--gold); font-weight:700;
   padding:0 12px; border-radius:12px; border:2px solid #816141; box-shadow:0 3px #100b24;
 }
+.cupJump span:not(:empty)::before { content:'· ' }
 .sportsHeading .stand { margin-left:8px; color:var(--gold); font-weight:650; gap:8px }
 .sportsHeading .stand svg:first-child { display:none }
 .sportsHeading .stand svg:last-child { width:14px }
@@ -268,9 +269,14 @@ footer { margin-top: 25px; color: #bab1d5; font-size: 14px; text-align: center; 
   .sportsHeading > span { display:none }
 }
 @media (max-width:575px) {
-  .sportsHeading .cupJump { padding-inline:9px; font-size:14px; gap:4px }
+  .sportsHeading .cupJump {
+    padding-inline:9px; font-size:14px; gap:0; justify-content:center;
+    flex-direction:column; line-height:1.15; white-space:nowrap;
+  }
   .sportsHeading .stand { margin-left:0 }
-  .cupJump span { display:none }
+  .sportsHeading .cupJump svg { display:none }
+  .cupJump span { color:var(--gold); font-size:12px; font-weight:550 }
+  .cupJump span:not(:empty)::before { content:none }
   .sportsList { gap:16px 10px }
   .sportsHeading { margin-bottom:8px }
   .sportsHeading h2 { font-size:clamp(18px,5vw,25px) }
@@ -290,6 +296,7 @@ footer { margin-top: 25px; color: #bab1d5; font-size: 14px; text-align: center; 
   .sportsHeading .stand { font-size:13px; white-space:nowrap }
 }
 @media (max-width:360px) {
-  .sportsHeading .cupJump svg { display:none }
-  .sportsHeading .cupJump { padding-inline:9px }
+  .sportsHeading h2 a { gap:3px }
+  .sportsHeading .cupJump { padding-inline:5px }
+  .sportsHeading .stand { white-space:normal; text-align:center; max-width:76px }
 }

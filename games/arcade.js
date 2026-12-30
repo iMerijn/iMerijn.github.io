@@ -1,6 +1,5 @@
 // Only the games own their saves. Opening the arcade must also be safe
 // while another tab has a run, a table or a listening session in progress.
-import { finder, tracker } from './zoeker.js'
 import { Scores, medal, medalNames } from '../sport/series.js'
 
 const zone = 'Europe/Amsterdam'
@@ -69,7 +68,7 @@ function arcade() {
     const stat = link.querySelector('span')
     return { link, id: link.hash.slice(1), stat, fallback: stat.textContent }
   })
-  const updateExtras = tracker(update)
+  let updateExtras
   const share = byId('share')
   const copy = byId('copy')
   let summary = ''
@@ -82,7 +81,8 @@ function arcade() {
     for (const [id, text] of Object.entries(records)) if (text) byId(id).textContent = text
     const cup = sport.summary(date)
     const stars = sport.cupTotal()
-    byId('cupStand').textContent = stars ? ' · ' + stars + '/36 ★' : ' · 12 levels'
+    byId('cupStand').textContent = stars ? stars + '/36 ★' : '12 levels'
+    byId('cupStand').setAttribute('aria-busy','false')
     byId('sportStand').textContent = cup.count ? 'Vierkamp · ' + cup.medals + '/12 ★' : 'Mijn vierkamp'
     for (const { id, stat, fallback, link } of activities) {
       const row = cup.rows.find(r => r.id === id)
@@ -107,7 +107,7 @@ function arcade() {
       else node.removeAttribute('aria-description')
     }
     byId('victory').hidden = completed !== 4
-    updateExtras(date, result, available)
+    updateExtras?.(date, result, available)
     const text = completed === 4 ? ['DNSSEC Arcade · ' + date + ' · 4/4 gehaald!',
       ...steps.map((el, i) => el.querySelector('span').firstChild.textContent + ' · ' + result[i].label),
       location.origin + location.pathname].join('\n') : ''
@@ -130,8 +130,23 @@ function arcade() {
       share.textContent = 'Kopieer de selectie'
     }
   }
-  finder()
+  // De bekerstand en dagkaart zijn ook bruikbaar wanneer de uitgebreide
+  // catalogus (inclusief speldata van andere pagina's) traag of onbereikbaar is.
   update()
+  const open = byId('openFinder')
+  open.hidden = false
+  byId('gameCount').textContent = 'Laden…'
+  import('./zoeker.js').then(({ finder, tracker }) => {
+    finder()
+    updateExtras = tracker(update)
+    update()
+  }, () => {
+    byId('gameCount').textContent = 'Opnieuw laden'
+    open.onclick = event => {
+      event.preventDefault()
+      location.reload()
+    }
+  })
   window.addEventListener('pageshow', update)
   window.addEventListener('storage', update)
   document.addEventListener('visibilitychange', () => { if (!document.hidden) update() })

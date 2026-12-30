@@ -12,7 +12,7 @@ for (const engine of engines) {
   test(engine.name() + ' · spelzoeker combineert filters, bewaart favorieten en kiest alleen uit de selectie', async t => {
     const p = await localPage(t, engine, 320, 568)
     await p.goto(site + 'games/')
-    await p.waitForSelector('#openFinder:visible')
+    await p.waitForSelector('#surprise:visible')
     await p.keyboard.press('/')
     await p.waitForSelector('#finder[open]')
     assert.equal(await p.locator('#results li:visible').count(), catalog.length)
@@ -101,5 +101,39 @@ for (const engine of engines) {
         if (group==='slop') await p.waitForSelector(id.endsWith('/trio')?'#dagtrio details[open]':'#slopvenster[open]')
       } catch (e) { throw new Error(href+' · '+e.message, { cause:e }) }
     }
+  })
+}
+
+for (const engine of engines) {
+  test(engine.name() + ' · de bekerstand en dagkaart werken ook bij een onderbroken download van de spelzoeker', { timeout: 30000 }, async t => {
+    const p = await localPage(t, engine)
+    await p.addInitScript(() => {
+      for (const id of ['trampoline', 'voetbal', 'basketbal', 'zwembad']) {
+        for (let level = 1; level <= 3; level++) localStorage.setItem('exit-sportdag.v1.cup.' + id + '.' + level, '3')
+      }
+    })
+    let allow, blocked
+    const interrupted = new Promise(resolve => { blocked = resolve })
+    const release = new Promise(resolve => { allow = resolve })
+    await p.route('**/game/data.js*', async route => {
+      blocked()
+      await release
+      await route.abort()
+    })
+    try {
+      await p.goto(site + 'games/', { waitUntil: 'commit' })
+      await p.waitForSelector('#cupStand[aria-busy=false]')
+      assert.match(await p.textContent('#cupStand'), /36\/36/)
+      assert.equal(await p.textContent('#progress'), '0 / 4 gehaald')
+      await interrupted
+      assert.equal(await p.textContent('#gameCount'), 'Laden…')
+    } finally { allow() }
+    await p.getByText('Opnieuw laden', { exact: true }).waitFor()
+    await p.unroute('**/game/data.js*')
+    await p.click('#openFinder')
+    await p.waitForSelector('#surprise:visible')
+    assert.match(await p.textContent('#cupStand'), /36\/36/)
+    await p.click('#openFinder')
+    await p.waitForSelector('#finder[open]')
   })
 }
