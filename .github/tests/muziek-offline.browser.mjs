@@ -45,6 +45,14 @@ for (const engine of engines) {
     assert.match(await p.textContent('#offline-aantal'),/3 nummers · 6 kB/)
     assert.ok(await p.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
     const cached=()=>p.evaluate(async name=>(await (await caches.open(name)).keys()).map(r=>new URL(r.url).pathname),cacheName)
+    const manifest=await p.evaluate(async name=>{
+      const cache=await caches.open(name)
+      const res=await cache.match(document.querySelector('[rel=manifest]').href)
+      if(!res) return null
+      const {icons}=await res.json()
+      return Promise.all(icons.map(async icon=>!!await cache.match(icon.src)))
+    },cacheName)
+    assert.ok(manifest?.length && manifest.every(Boolean))
     assert.ok(!(await cached()).includes('/klantparels/config.js'))
     assert.ok(!(await cached()).some(path=>path.startsWith('/stil')))
     assert.deepEqual(await p.evaluate(async()=>(await caches.keys()).sort()),['quote-rush.offline.?v=apart','slopify-hoezen',cacheName])

@@ -16,6 +16,7 @@
   "shortcuts": [
     { "name": "Kies je personage", "url": "./#personages" },
     { "name": "Brainrot Tour", "url": "./#tour" },
+    { "name": "Postkamer", "url": "./#postkamer" },
     { "name": "Sprint", "url": "./#race" }
   ]
 }

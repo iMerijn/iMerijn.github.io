@@ -14,6 +14,7 @@
     {"src": "./icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
   ],
   "shortcuts": [
+    {"name": "Trio 21", "url": "./#trio21"},
     {"name": "Dagdeal", "url": "./#dagdeal"},
     {"name": "De tour", "url": "./#tour"},
     {"name": "Boss Rush", "url": "./#bossrush"},

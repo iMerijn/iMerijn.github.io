@@ -9,9 +9,10 @@ const catalogus = ['/muziek/nummers.json', '/muziek/artiesten.json'];
 const absoluut = pad => new URL(pad, map).href;
 
 function bestanden(html) {
-    const urls = new Set([...catalogus, '/game/fonts/outfit.woff2', '/muziek/app.webmanifest']);
+    const urls = new Set([...catalogus, '/game/fonts/outfit.woff2',
+        '/muziek/app/icoon-192.png', '/muziek/app/icoon-512.png', '/muziek/app/icoon-maskable.png']);
     // Geen externe scripts, uploadconfig, audiobestanden of API-verzoeken.
-    const lokaal = /(?:src|href)="(\/(?:assets|muziek)\/[\w/-]+\.(?:js|css|svg|png)(?:\?v=[\w-]+)?)(?:#[\w-]+)?"/g;
+    const lokaal = /(?:src|href)="(\/(?:assets|muziek)\/[\w/-]+\.(?:js|css|svg|png|webmanifest)(?:\?v=[\w-]+)?)(?:#[\w-]+)?"/g;
     for (const [, pad] of html.matchAll(lokaal)) urls.add(pad);
     return [...urls].map(absoluut);
 }
