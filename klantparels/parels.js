@@ -103,11 +103,7 @@ function onLightboxClick(e) {
 function openAddModal() {
     if (!db) return;
     const dateEl = document.getElementById('input-date');
-    dateEl.max = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam' }).format(new Date());
-    if (!dateEl.dataset.started) {
-        dateEl.value = dateEl.max;
-        dateEl.dataset.started = 'true';
-    }
+    dateEl.max = ParelMedia.date();
     openModal('add-modal');
 }
 
@@ -128,28 +124,8 @@ function onMediaSelected(e) {
     if (!file) return;
     removePhoto();
     clearMsg();
-    if (!file.size || !/^(audio|video|image)\//.test(file.type)) {
-        showFormMsg('Kies een foto, video of audiofragment.', 'error');
-        return;
-    }
-
-    const isVideo = file.type.startsWith('video/');
-    const isAudio = file.type.startsWith('audio/');
-    const kind    = isVideo ? 'video' : (isAudio ? 'audio' : 'image');
-
-    // Grenswaarden per type
-    const limits = {
-        video: { size: 50 * 1024 * 1024, label: '50 MB', icon: '🎬' },
-        audio: { size: 20 * 1024 * 1024, label: '20 MB', icon: '🎧' },
-        image: { size: 10 * 1024 * 1024, label: '10 MB', icon: '📷' }
-    };
-    const { size: maxSize, label: maxLabel, icon } = limits[kind];
-
-    if (file.size > maxSize) {
-        showFormMsg(`Bestand is te groot (max ${maxLabel}).`, 'error');
-        return;
-    }
-
+    const { error, kind, icon } = ParelMedia.check(file);
+    if (error) return showFormMsg(error, 'error');
     selectedFile = file;
     previewUrl = URL.createObjectURL(file);
     mediaKind = kind;
@@ -180,9 +156,11 @@ function removePhoto() {
     document.getElementById('photo-preview-img').removeAttribute('src');
     document.getElementById('photo-preview-img').style.display = 'block';
     const videoEl = document.getElementById('video-preview-el');
+    videoEl.pause();
     videoEl.removeAttribute('src');
     videoEl.style.display = 'none';
     const audioEl = document.getElementById('audio-preview-el');
+    audioEl.pause();
     audioEl.removeAttribute('src');
     audioEl.style.display = 'none';
     document.getElementById('upload-icon').textContent   = '📷';
@@ -191,51 +169,6 @@ function removePhoto() {
     document.getElementById('upload-progress-bar').style.width = '0%';
     document.getElementById('face-check').classList.remove('show');
     document.getElementById('input-face-visible').checked = false;
-}
-
-async function uploadToCloudinary(file) {
-    if (typeof CONFIG === 'undefined' || !CONFIG.cloudinaryCloudName || !CONFIG.cloudinaryUploadPreset)
-        throw new Error('Geen uploadinstellingen');
-    const progressBar  = document.getElementById('upload-progress-bar');
-    const progressWrap = document.getElementById('upload-progress');
-    progressWrap.style.display = 'block';
-    progressBar.style.width = '10%';
-
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('upload_preset', CONFIG.cloudinaryUploadPreset);
-
-    // Gebruik resource-type specifieke endpoint zodat het preset geen aanpassing nodig heeft.
-    // Cloudinary behandelt audio onder het 'video'-resource-type.
-    const resourceType = (file.type.startsWith('video/') || file.type.startsWith('audio/'))
-        ? 'video' : 'image';
-    const url = `https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/${resourceType}/upload`;
-
-    return new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', url);
-        xhr.responseType = 'json';
-        xhr.timeout = 120000;
-        xhr.ontimeout = xhr.onabort = () => reject(new Error('Upload afgebroken'));
-
-        xhr.upload.onprogress = e => {
-            if (e.lengthComputable) {
-                progressBar.style.width = Math.round((e.loaded / e.total) * 90) + '%';
-            }
-        };
-
-        xhr.onload = () => {
-            progressBar.style.width = '100%';
-            if (xhr.status === 200 && xhr.response?.secure_url) {
-                resolve(xhr.response.secure_url);
-            } else {
-                reject(new Error('Upload mislukt'));
-            }
-        };
-
-        xhr.onerror = () => reject(new Error('Upload mislukt'));
-        xhr.send(formData);
-    });
 }
 
 // ── Submit ─────────────────────────────────────────────────────────────
@@ -257,18 +190,20 @@ async function submitQuote() {
     btn.textContent = 'Bezig…';
     clearMsg();
 
+    let uploading = !!selectedFile;
     try {
         let imageUrl = null;
         if (selectedFile) {
-            const uploadLabels = { video: 'Video uploaden…', audio: 'Audio uploaden…', image: 'Foto uploaden…' };
-            btn.textContent = uploadLabels[mediaKind] || 'Uploaden…';
-            imageUrl = await uploadToCloudinary(selectedFile);
+            btn.textContent = ParelMedia.check(selectedFile).action;
+            imageUrl = await ParelMedia.upload(selectedFile,
+                document.getElementById('upload-progress'), document.getElementById('upload-progress-bar'));
+            uploading = false;
+            btn.textContent = 'Opslaan…';
         }
 
-        // Gebruik gekozen datum (middag lokale tijd om tijdzone-verschuiving te voorkomen),
-        // val back op servertimestamp als het veld leeg is
-        const timestamp = dateVal
-            ? firebase.firestore.Timestamp.fromDate(new Date(dateVal + 'T12:00:00'))
+        // Een gekozen kalenderdag mag niet door de tijdzone van de indiener verschuiven.
+        const timestamp = dateVal && dateVal !== ParelMedia.date()
+            ? firebase.firestore.Timestamp.fromDate(new Date(dateVal + 'T12:00:00Z'))
             : firebase.firestore.FieldValue.serverTimestamp();
 
         const doc = { quote, timestamp };
@@ -279,7 +214,7 @@ async function submitQuote() {
             doc.mediaType  = mediaKind || 'image';
             // Indiener gaf aan dat er een gezicht in beeld staat → blur meteen aan.
             // Admin kan dit later alsnog uitzetten in het beheerpaneel.
-            if (document.getElementById('input-face-visible').checked) {
+            if (mediaKind !== 'audio' && document.getElementById('input-face-visible').checked) {
                 doc.blurFaces = true;
             }
         }
@@ -287,12 +222,16 @@ async function submitQuote() {
         await db.collection(COLLECTION).add(doc);
 
         for (const id of ['input-quote','input-customer','input-category']) document.getElementById(id).value = '';
-        delete document.getElementById('input-date').dataset.started;
+        document.getElementById('input-date').value = '';
         removePhoto();
         closeModal('add-modal');
         showToast('Je klantparel is toegevoegd!');
     } catch (err) {
-        showFormMsg('Opslaan is niet gelukt. Controleer je verbinding en probeer het opnieuw.', 'error');
+        const message = uploading ? err.message : err.code === 'permission-denied' ?
+            'De inzending is geweigerd. Controleer de velden en de bijlage of vraag het beheerteam om hulp.' :
+            'Opslaan is niet gelukt. Controleer je verbinding en probeer het opnieuw.';
+        showFormMsg(message, 'error');
+        if (!document.getElementById('add-modal').open) showToast(message);
     } finally {
         fields.forEach(node => node.disabled = false);
         btn.disabled = false;
@@ -304,14 +243,15 @@ async function submitQuote() {
 function formatDate(ts) {
     if (!ts) return '';
     const d = ts.toDate ? ts.toDate() : new Date(ts);
-    return d.toLocaleDateString('nl-NL', { day: 'numeric', month: 'short', year: 'numeric' });
+    return d.toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short', year: 'numeric' });
 }
 
 // True als de klantparel in de afgelopen 24 uur is toegevoegd
 function isAddedWithin24h(ts) {
     if (!ts) return false;
     const d = ts.toDate ? ts.toDate() : new Date(ts);
-    return (Date.now() - d.getTime()) < 24 * 60 * 60 * 1000;
+    const age = Date.now() - d.getTime();
+    return age >= 0 && age < 24 * 60 * 60 * 1000;
 }
 
 function escapeHtml(str) {
@@ -645,7 +585,7 @@ function renderComments(id, docs, showAll) {
     const itemsHtml = visible.map(doc => {
         const c  = doc.data();
         const ts = c.timestamp
-            ? c.timestamp.toDate().toLocaleDateString('nl-NL', { day: 'numeric', month: 'short' })
+            ? c.timestamp.toDate().toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam', day: 'numeric', month: 'short' })
             : '';
         return `<div class="comment-item">
             <div class="comment-header">
@@ -856,6 +796,7 @@ function applyFilters() {
                 fresh.querySelector('.comment-section').replaceWith(card.querySelector('.comment-section'));
                 fresh.querySelector('.comment-toggle-btn').replaceWith(card.querySelector('.comment-toggle-btn'));
                 if (position === card) position = card.nextElementSibling;
+                card.querySelectorAll('audio,video').forEach(media => media.pause());
                 card.remove();
             }
             cards.set(id, fresh);

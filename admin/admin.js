@@ -389,7 +389,7 @@ function loadKlantparels() {
             snapshot.forEach(doc => {
                 const d = doc.data();
                 kpDocsMap[doc.id] = d;
-                const date  = d.timestamp?.toDate ? d.timestamp.toDate().toLocaleDateString('nl-NL') : '—';
+                const date  = d.timestamp?.toDate ? d.timestamp.toDate().toLocaleDateString('nl-NL', { timeZone: 'Europe/Amsterdam' }) : '—';
                 const votes = Number(d.votes) || 0;
 
                 const CATEGORY_LABELS = { sport:'Sport', trampolines:'Trampolines', zwembaden:'Zwembaden',
@@ -426,6 +426,7 @@ function loadKlantparels() {
                 card.dataset.tags = mediaTags(d);
                 card.querySelector('.btn-edit').onclick = () => openEditModal(doc.id);
                 card.querySelector('.btn-active').onclick = () => toggleActive(doc.id, d.active !== false);
+                card.querySelector('.btn-blur').hidden = !d.imageUrl || d.mediaType === 'audio';
                 card.querySelector('.btn-blur').onclick = () => toggleBlurFaces(doc.id, !!d.blurFaces);
                 card.querySelector('.btn-delete').onclick = () => deleteKlantparel(doc.id);
                 const previous = document.getElementById('kp-comments-' + doc.id)?.closest('details');
@@ -443,7 +444,7 @@ function loadKlantparels() {
 function mediaTags(d) {
     const tags = [d.active !== false ? 'active' : 'hidden'];
     if (d.imageUrl) tags.push('media');
-    if (d.blurFaces) tags.push('blur');
+    if (d.imageUrl && d.mediaType !== 'audio' && d.blurFaces) tags.push('blur');
     else if (d.imageUrl && d.mediaType !== 'audio') tags.push('check');
     return tags.join(' ');
 }
@@ -611,7 +612,8 @@ async function deleteKlantparel(id) {
 let editDocId        = null;
 let editMediaState   = 'keep';   // 'keep' | 'remove' | 'replace'
 let editSelectedFile = null;
-let editIsVideo      = false;
+let editKind = null;
+let editVersion = 0;
 
 function openEditModal(id) {
     const d = kpDocsMap[id];
@@ -619,17 +621,20 @@ function openEditModal(id) {
     editDocId      = id;
     editMediaState = 'keep';
     editSelectedFile = null;
-    editIsVideo      = false;
+    editVersion++;
+    editKind = null;
+    document.getElementById('edit-blur').checked = !!d.blurFaces;
+    document.getElementById('edit-blur-wrap').hidden = !d.imageUrl || d.mediaType === 'audio';
+    document.querySelectorAll('#edit-modal input, #edit-modal textarea, #edit-modal select, #edit-modal .btn-edit, #edit-modal .btn-delete').forEach(el => el.disabled = false);
 
     document.getElementById('edit-quote').value    = d.quote        || '';
     document.getElementById('edit-customer').value = d.customerName || '';
     document.getElementById('edit-category').value = d.category     || '';
 
     const dateInput = document.getElementById('edit-date');
-    dateInput.max   = new Date().toISOString().split('T')[0];
-    dateInput.value = d.timestamp?.toDate
-        ? d.timestamp.toDate().toISOString().split('T')[0]
-        : '';
+    dateInput.max = ParelMedia.date();
+    dateInput.value = d.timestamp?.toDate ? ParelMedia.date(d.timestamp.toDate()) : '';
+    dateInput.dataset.original = dateInput.value;
 
     refreshEditMediaPreview(d);
 
@@ -659,11 +664,15 @@ function refreshEditMediaPreview(d) {
 }
 
 function releasePreview() {
-    const video = document.getElementById('edit-new-video');
-    if (video.src.startsWith('blob:')) URL.revokeObjectURL(video.src);
-    video.pause();
-    video.removeAttribute('src');
-    document.getElementById('edit-new-img').removeAttribute('src');
+    for (const id of ['edit-new-img', 'edit-new-video', 'edit-new-audio']) {
+        const element = document.getElementById(id);
+        element.pause?.();
+        if (element.src.startsWith('blob:')) URL.revokeObjectURL(element.src);
+        element.removeAttribute('src');
+        element.style.display = 'none';
+    }
+    document.querySelectorAll('#edit-current-media audio, #edit-current-media video').forEach(el => el.pause());
+    document.getElementById('edit-upload-wrap').style.display = 'none';
 }
 
 function closeEditModal() {
@@ -681,7 +690,9 @@ function onEditOverlayClick(e) {
 
 function editRemoveMedia() {
     releasePreview();
-    editMediaState   = 'remove';
+    editMediaState = 'remove';
+    editKind = null;
+    document.getElementById('edit-blur-wrap').hidden = true;
     editSelectedFile = null;
     document.getElementById('edit-new-preview').style.display = 'none';
     document.getElementById('edit-media-input').value         = '';
@@ -691,118 +702,71 @@ function editRemoveMedia() {
 function onEditMediaSelected(e) {
     const file = e.target.files[0];
     if (!file) return;
-    const isVideo = file.type.startsWith('video/');
-    const maxMB   = isVideo ? 50 : 10;
-    if (file.size > maxMB * 1024 * 1024) {
-        alert(`Bestand te groot (max ${maxMB} MB).`);
-        return;
-    }
-    if (!isVideo && !file.type.startsWith('image/')) {
-        alert('Kies een foto of video.');
-        return;
+    const { error, kind } = ParelMedia.check(file);
+    if (error) {
+        e.target.value = '';
+        return showEditMsg(error, 'error');
     }
     releasePreview();
     editSelectedFile = file;
-    editIsVideo      = isVideo;
-    editMediaState   = 'replace';
-
-    const imgEl  = document.getElementById('edit-new-img');
-    const vidEl  = document.getElementById('edit-new-video');
+    editKind = kind;
+    editMediaState = 'replace';
+    const preview = document.getElementById('edit-new-' + (kind === 'image' ? 'img' : kind));
+    preview.src = URL.createObjectURL(file);
+    preview.style.display = 'block';
     document.getElementById('edit-new-filename').textContent = file.name;
-
-    if (isVideo) {
-        imgEl.style.display = 'none';
-        vidEl.style.display = 'block';
-        vidEl.src = URL.createObjectURL(file);
-    } else {
-        vidEl.style.display = 'none';
-        imgEl.style.display = 'block';
-        const reader = new FileReader();
-        reader.onload = ev => { if (file === editSelectedFile) imgEl.src = ev.target.result; };
-        reader.readAsDataURL(file);
-    }
     document.getElementById('edit-new-preview').style.display = 'block';
-}
-
-async function uploadEditMedia(file) {
-    const bar  = document.getElementById('edit-upload-bar');
-    const wrap = document.getElementById('edit-upload-wrap');
-    wrap.style.display = 'block';
-    bar.style.width    = '10%';
-
-    if (typeof CONFIG === 'undefined' || !CONFIG.cloudinaryCloudName || !CONFIG.cloudinaryUploadPreset) {
-        throw new Error('Bestanden uploaden is nu niet beschikbaar.');
-    }
-    const type = file.type.startsWith('video/') ? 'video' : 'image';
-    const url  = `https://api.cloudinary.com/v1_1/${CONFIG.cloudinaryCloudName}/${type}/upload`;
-    const fd   = new FormData();
-    fd.append('file', file);
-    fd.append('upload_preset', CONFIG.cloudinaryUploadPreset);
-
-    return new Promise((resolve, reject) => {
-        const xhr = new XMLHttpRequest();
-        xhr.open('POST', url);
-        xhr.timeout = 120000;
-        xhr.ontimeout = () => reject(new Error('Upload duurde te lang. Probeer het opnieuw.'));
-        xhr.upload.onprogress = e => {
-            if (e.lengthComputable) bar.style.width = Math.round(e.loaded / e.total * 90) + '%';
-        };
-        xhr.onload = () => {
-            bar.style.width = '100%';
-            try {
-                const url = songUrl(JSON.parse(xhr.responseText).secure_url);
-                if (xhr.status === 200 && url) return resolve(url);
-            } catch {}
-            reject(new Error('Upload mislukt'));
-        };
-        xhr.onerror = () => reject(new Error('Upload mislukt'));
-        xhr.send(fd);
-    });
+    document.getElementById('edit-blur-wrap').hidden = kind === 'audio';
+    document.getElementById('edit-msg').style.display = 'none';
 }
 
 async function saveEdit() {
-    const id = editDocId;
-    if (!id) return;
-    const quote    = document.getElementById('edit-quote').value.trim();
-    const category = document.getElementById('edit-category').value;
-    if (!quote)    { showEditMsg('Vul een quote in.', 'error'); return; }
-    if (!category) { showEditMsg('Kies een categorie.', 'error'); return; }
-
+    const id = editDocId, version = editVersion;
     const saveBtn = document.getElementById('edit-save-btn');
-    saveBtn.disabled    = true;
-    saveBtn.textContent = 'Bezig…';
+    if (!id || saveBtn.disabled) return;
+    const current = () => editDocId === id && editVersion === version;
+    const quote = document.getElementById('edit-quote').value.trim();
+    const category = document.getElementById('edit-category').value;
+    const customer = document.getElementById('edit-customer').value.trim();
+    const date = document.getElementById('edit-date');
+    if (!quote) return showEditMsg('Vul een quote in.', 'error');
+    if (!category) return showEditMsg('Kies een categorie.', 'error');
+    if (!date.reportValidity()) return;
 
+    const fields = document.querySelectorAll('#edit-modal input, #edit-modal textarea, #edit-modal select, #edit-modal .btn-edit, #edit-modal .btn-delete');
+    fields.forEach(node => node.disabled = true);
+    saveBtn.disabled = true;
+    saveBtn.textContent = 'Bezig…';
     try {
         const DEL = firebase.firestore.FieldValue.delete();
-        const updates = { quote };
-
-        const customer = document.getElementById('edit-customer').value.trim();
-        updates.customerName = customer || DEL;
-
-        const category = document.getElementById('edit-category').value;
-        updates.category = category || DEL;
-
-        const dateVal = document.getElementById('edit-date').value;
-        if (dateVal) updates.timestamp =
-            firebase.firestore.Timestamp.fromDate(new Date(dateVal + 'T12:00:00'));
-
-        if (editMediaState === 'remove') {
-            updates.imageUrl  = DEL;
-            updates.mediaType = DEL;
-        } else if (editMediaState === 'replace' && editSelectedFile) {
-            saveBtn.textContent = editIsVideo ? 'Video uploaden…' : 'Foto uploaden…';
-            updates.imageUrl  = await uploadEditMedia(editSelectedFile);
-            updates.mediaType = editIsVideo ? 'video' : 'image';
+        const updates = { quote, category, customerName: customer || DEL };
+        if (date.value && date.value !== date.dataset.original) {
+            updates.timestamp = firebase.firestore.Timestamp.fromDate(new Date(date.value + 'T12:00:00Z'));
         }
-
+        const blurred = document.getElementById('edit-blur').checked;
+        if (editMediaState === 'remove') {
+            updates.imageUrl = updates.mediaType = updates.blurFaces = DEL;
+        } else if (editMediaState === 'replace' && editSelectedFile) {
+            saveBtn.textContent = ParelMedia.check(editSelectedFile).action;
+            updates.mediaType = editKind;
+            updates.blurFaces = editKind === 'audio' ? DEL : blurred;
+            updates.imageUrl = await ParelMedia.upload(editSelectedFile,
+                document.getElementById('edit-upload-wrap'), document.getElementById('edit-upload-bar'));
+            if (!current()) return;
+        } else if (!document.getElementById('edit-blur-wrap').hidden && blurred !== !!kpDocsMap[id]?.blurFaces) {
+            updates.blurFaces = blurred;
+        }
+        saveBtn.textContent = 'Opslaan…';
         await fsdb.collection(KP_COLLECTION).doc(id).update(updates);
-        if (editDocId !== id) return;
+        if (!current()) return;
         showEditMsg('✓ Wijzigingen opgeslagen', 'success');
-        setTimeout(() => { if (editDocId === id) closeEditModal(); }, 1200);
+        setTimeout(() => { if (current()) closeEditModal(); }, 900);
     } catch (e) {
-        if (editDocId !== id) return;
-        showEditMsg('Opslaan mislukt: ' + e.message, 'error');
-        saveBtn.disabled    = false;
+        if (!current()) return;
+        showEditMsg(e.code === 'permission-denied' ? 'Opslaan geweigerd. Controleer de velden en de databaseregels.' :
+            'Opslaan mislukt. ' + e.message, 'error');
+        fields.forEach(node => node.disabled = false);
+        saveBtn.disabled = false;
         saveBtn.textContent = 'Opslaan';
     }
 }

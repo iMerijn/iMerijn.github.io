@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { engines, localPage, site } from './local-page.mjs'
+import { audioFile, audioUrl, uploadFixture } from './media-fixture.mjs'
 
 const fakeStore = () => {
     const timestamp = { toMillis: () => Date.now() - 300000, toDate: () => new Date() }
@@ -18,7 +19,10 @@ const fakeStore = () => {
         collection() { return this },
         orderBy() { return this },
         limit(n) { this.n = n; return this },
-        async add(data) { window.added = data },
+        async add(data) {
+            if (window.failAdd) throw new Error('Teststoring')
+            window.added = data
+        },
         onSnapshot(fn) {
             window.update = () => fn({ docs: Object.keys(rows).slice(0, this.n).map(doc) })
             window.update()
@@ -50,8 +54,8 @@ const fakeStore = () => {
         }
     }
     const firestore = () => db
-    firestore.Timestamp = { fromDate: () => timestamp }
-    firestore.FieldValue = { serverTimestamp: () => timestamp }
+    firestore.Timestamp = { fromDate: d => d.toISOString() }
+    firestore.FieldValue = { serverTimestamp: () => 'nu' }
     window.firebase = { initializeApp() {}, firestore }
 }
 
@@ -138,6 +142,7 @@ for (const engine of engines) {
         await p.tap('#submit-btn')
         await p.waitForSelector('#add-modal', { state:'hidden' })
         assert.equal(await p.evaluate(() => window.added.category), 'trampolines')
+        assert.equal(await p.evaluate(() => window.added.timestamp), 'nu')
     })
 
     test(engine.name() + ' · de wand laadt alleen reacties dicht bij het scherm en vermijdt dubbel werk', async t => {
@@ -154,5 +159,33 @@ for (const engine of engines) {
         assert.equal(await p.locator('.card').count(), 219)
         const count = await p.evaluate(() => { window.update(); return window.reads })
         assert.ok(count < 30)
+    })
+
+    test(engine.name() + ' · een bijlage blijft bewaard als het opslaan van de tekst mislukt', async t => {
+        const p = await localPage(t, engine, 390, 844)
+        const uploads = await uploadFixture(p)
+        await setup(p)
+        await p.goto(site + 'klantparels/#toevoegen')
+        await p.fill('#input-quote', 'Voicemail ontvangen')
+        await p.fill('#input-date', '2025-03-30')
+        await p.selectOption('#input-category', 'trampolines')
+        await p.setInputFiles('#input-photo', { ...audioFile, name: 'tekst.txt', mimeType: 'text/plain' })
+        await p.waitForSelector('#form-msg.error')
+        assert.equal(uploads(), 0)
+        await p.setInputFiles('#input-photo', audioFile)
+        assert.ok(await p.isHidden('#face-check'))
+        assert.ok(await p.isVisible('#audio-preview-el'))
+        await p.evaluate(() => { window.failAdd = true })
+        await p.tap('#submit-btn')
+        await p.waitForSelector('#form-msg.error')
+        assert.match(await p.innerText('#form-msg'), /Opslaan/)
+        assert.equal(await p.inputValue('#input-quote'), 'Voicemail ontvangen')
+        await p.evaluate(() => { window.failAdd = false })
+        await p.tap('#submit-btn')
+        await p.waitForSelector('#add-modal', { state: 'hidden' })
+        assert.equal(uploads(), 1)
+        const saved = await p.evaluate(() => window.added)
+        assert.deepEqual(saved, { quote: 'Voicemail ontvangen', category: 'trampolines', imageUrl: audioUrl, mediaType: 'audio', timestamp: '2025-03-30T12:00:00.000Z' })
+        assert.equal(await p.getAttribute('#audio-preview-el', 'src'), null)
     })
 }

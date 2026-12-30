@@ -825,3 +825,5 @@ html:has(dialog[open]) { overflow: hidden; }
     .lightbox[open], .lightbox-inner { animation: none; }
     .toast { transition: none; }
 }
+.field-help { display: block; color: var(--text-muted); line-height: 1.4; margin-top: 6px; }
+.photo-preview:has(audio[src]) { padding-right: 47px; }

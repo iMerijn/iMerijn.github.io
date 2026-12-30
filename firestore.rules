@@ -31,7 +31,10 @@ service cloud.firestore {
               || (request.resource.data.imageUrl is string
                     && request.resource.data.imageUrl.size() <= 2000))
         && (!('mediaType' in request.resource.data)
-              || request.resource.data.mediaType in ['image', 'video'])
+              || request.resource.data.mediaType in ['image', 'video']
+              || (request.resource.data.mediaType == 'audio'
+                    && request.resource.data.keys().hasAll(['imageUrl'])
+                    && request.resource.data.imageUrl.matches('https://res[.]cloudinary[.]com/[^/]+/video/upload/.+')))
         && (!('blurFaces' in request.resource.data)
               || request.resource.data.blurFaces is bool)
         && (!('votes' in request.resource.data)

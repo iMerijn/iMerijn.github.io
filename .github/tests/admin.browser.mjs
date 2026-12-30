@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { engines, localPage, site } from './local-page.mjs'
+import { audioFile, audioUrl, uploadFixture } from './media-fixture.mjs'
 
 const repo = 'https://api.github.com/repos/iMerijn/iMerijn.github.io'
 const encode = value => Buffer.from(value).toString('base64')
@@ -12,10 +13,10 @@ async function admin(t, engine, { conflict = false } = {}) {
     let version = 1
     await p.addInitScript(() => {
         localStorage.setItem('admin_pat', 'vorige-sessie')
-        window.mock = { reads: 0, comments: 0, updates: [] }
+        window.mock = { reads: 0, comments: 0, updates: [], edits: [] }
         const docs = [
             { id: "parel 'één'", data: () => ({ quote: 'Fiets op slot', category: 'sport', active: false, customerName: 'Fíets' }) },
-            { id: 'twee', data: () => ({ quote: 'Lekker buiten', category: 'trampolines', imageUrl: '/assets/rocket.svg' }) },
+            { id: 'twee', data: () => ({ quote: 'Lekker buiten', category: 'trampolines', timestamp: { toDate: () => new Date('2025-03-26T23:15:00Z') }, imageUrl: '/assets/rocket.svg' }) },
             { id: 'drie', data: () => ({ quote: 'Wat is dit?', imageUrl: '/assets/rocket.svg', blurFaces: true }) }
         ]
         function snapshot() {
@@ -55,6 +56,10 @@ async function admin(t, engine, { conflict = false } = {}) {
                     },
                     doc() { return this },
                     collection() { return this },
+                    async update(data) {
+                        if (mock.failKp) throw new Error('Teststoring')
+                        mock.edits.push(data)
+                    },
                     async get() {
                         mock.comments++
                         return { docs: [{ id: 'een', data: () => ({ name: 'Bezoeker', text: 'Een testreactie.' }) }], size: 1 }
@@ -63,7 +68,8 @@ async function admin(t, engine, { conflict = false } = {}) {
             }
         }
         window.firebase = {
-            database: {}, firestore: {},
+            database: {},
+            firestore: { FieldValue: { delete: () => 'verwijder' }, Timestamp: { fromDate: d => d.toISOString() } },
             initializeApp() { return { database: () => db, firestore: () => db } }
         }
     })
@@ -93,6 +99,7 @@ async function admin(t, engine, { conflict = false } = {}) {
         }
         return reply({}, 404)
     })
+    const uploads = await uploadFixture(p)
     await p.goto(site + 'admin/')
     async function signIn(token = 'demo-beheer') {
         await p.fill('#pat-input', token)
@@ -100,7 +107,7 @@ async function admin(t, engine, { conflict = false } = {}) {
         if (token === 'demo-beheer') await p.waitForSelector('#admin-section')
         else await p.waitForSelector('#login-error')
     }
-    return { p, calls, signIn, getFile: () => content }
+    return { p, calls, signIn, uploads, getFile: () => content }
 }
 
 for (const engine of engines) {
@@ -185,5 +192,36 @@ for (const engine of engines) {
         await p.click('#reject-nr1')
         await p.locator('#qstatus-nr1.err').waitFor()
         assert.equal(await p.isEnabled('#reject-nr1'), true)
+    })
+
+    test(engine.name() + ' · een vervangende bijlage wordt één keer verstuurd en laat het tijdstip intact', async t => {
+        const { p, signIn, uploads } = await admin(t, engine)
+        await signIn()
+        await p.click('#apptab-klantparels')
+        const edit = p.locator('#klantparels-list .item-card').filter({ hasText: 'Lekker buiten' }).locator('.btn-edit')
+        await edit.click()
+        assert.equal(await p.inputValue('#edit-date'), '2025-03-27')
+        await p.fill('#edit-quote', 'Lekker binnen')
+        await p.setInputFiles('#edit-media-input', audioFile)
+        assert.ok(await p.isVisible('#edit-new-audio'))
+        assert.ok(await p.isHidden('#edit-blur-wrap'))
+        await p.evaluate(() => { mock.failKp = true })
+        await p.click('#edit-save-btn')
+        await p.waitForSelector('#edit-msg.error')
+        assert.match(await p.innerText('#edit-msg'), /Teststoring/)
+        await p.evaluate(() => { mock.failKp = false })
+        await p.click('#edit-save-btn')
+        await p.waitForSelector('#edit-modal', { state: 'hidden' })
+        assert.equal(uploads(), 1)
+        assert.deepEqual(await p.evaluate(() => mock.edits), [{
+            category: 'trampolines', quote: 'Lekker binnen', customerName: 'verwijder', blurFaces: 'verwijder',
+            mediaType: 'audio', imageUrl: audioUrl
+        }])
+        assert.equal(await p.getAttribute('#edit-new-audio', 'src'), null)
+        await edit.click()
+        await p.fill('#edit-date', '2025-03-30')
+        await p.click('#edit-save-btn')
+        await p.waitForSelector('#edit-modal', { state: 'hidden' })
+        assert.equal(await p.evaluate(() => mock.edits[1].timestamp), '2025-03-30T12:00:00.000Z')
     })
 }

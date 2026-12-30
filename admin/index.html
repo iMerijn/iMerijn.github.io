@@ -27,6 +27,7 @@
 
     <!-- Cloudinary config (gegenereerd door CI, zelfde als klantparels) -->
     <script defer src="/klantparels/config.js?v=dev"></script>
+    <script defer src="/assets/parel-media.js?v=dev"></script>
     <script defer src="/muziek/songtekst.js?v=dev"></script>
     <script defer src="/admin/admin.js?v=dev"></script>
 </head>
@@ -187,18 +188,21 @@
                 <input type="date" id="edit-date">
             </div>
             <div class="edit-field">
-                <label for="edit-media-input">Afbeelding / Video</label>
+                <label for="edit-media-input">Foto, video of audio</label>
                 <div id="edit-current-media" style="margin-bottom:10px;min-height:24px"></div>
                 <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:8px">
                     <button class="btn-edit" onclick="document.getElementById('edit-media-input').click()">📂 Vervangen</button>
                     <button class="btn-delete" id="edit-remove-btn" onclick="editRemoveMedia()">✕ Verwijderen</button>
                 </div>
-                <input type="file" id="edit-media-input" accept="image/*,video/*" style="display:none" onchange="onEditMediaSelected(event)">
+                <input type="file" id="edit-media-input" accept="image/*,video/*,audio/*" style="display:none" onchange="onEditMediaSelected(event)">
                 <div id="edit-new-preview" style="display:none;margin-top:6px">
                     <div style="font-size:0.8rem;color:var(--muted);margin-bottom:4px" id="edit-new-filename"></div>
-                    <img   id="edit-new-img"   style="max-height:80px;border-radius:var(--radius-control);display:none;max-width:100%">
-                    <video id="edit-new-video" style="max-height:80px;border-radius:var(--radius-control);display:none;max-width:100%" muted playsinline></video>
+                    <img   id="edit-new-img" alt="Voorbeeld van gekozen foto"   style="max-height:80px;border-radius:var(--radius-control);display:none;max-width:100%">
+                    <video id="edit-new-video" style="max-height:80px;border-radius:var(--radius-control);display:none;max-width:100%" controls muted playsinline></video>
+                    <audio id="edit-new-audio" controls style="display:none;max-width:100%"></audio>
                 </div>
+                <label id="edit-blur-wrap" hidden><input type="checkbox" id="edit-blur"> Gezichten vervagen in de openbare weergave</label>
+                <small class="edit-help">Foto tot 10 MB, video tot 50 MB en audio tot 20 MB. Deel geen persoonsgegevens.</small>
                 <div id="edit-upload-wrap" style="display:none;height:4px;background:var(--border);border-radius:4px;margin-top:8px;overflow:hidden">
                     <div id="edit-upload-bar" style="height:100%;background:var(--rainbow);width:0%;transition:width 0.2s"></div>
                 </div>

@@ -579,3 +579,10 @@ summary { cursor: pointer; font-weight: 600; }
     .app-tabs { gap: 5px; }
     .item-card { padding: 16px; }
 }
+
+.edit-field #edit-blur-wrap { display:flex; align-items:center; gap:9px; margin:9px 0; min-height:40px; }
+.edit-field #edit-blur-wrap[hidden],.btn-blur[hidden] { display:none; }
+.edit-field #edit-blur { width:21px; height:21px; flex:none; margin:0; accent-color:var(--brand); }
+.edit-help { display:block; font-size:.86rem; line-height:1.4; color:var(--text-muted); margin:8px 0; }
+#edit-current-media audio { max-width:100%; }
+#edit-new-filename { overflow-wrap:anywhere; }
