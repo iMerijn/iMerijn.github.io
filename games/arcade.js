@@ -102,8 +102,9 @@ function arcade() {
       node.classList.toggle('done', entry.done)
       node.querySelector('i').textContent = entry.done ? '✓' : index + 1
       if (entry.label) node.querySelector('small').textContent = entry.label
-      node.setAttribute('aria-label', node.querySelector('span').firstChild.textContent +
-        (entry.done ? ' gehaald. ' : '. ') + node.querySelector('small').textContent)
+      // De linktekst bevat het nummer en de actuele opdracht al.
+      if (entry.done) node.setAttribute('aria-description', 'Gehaald')
+      else node.removeAttribute('aria-description')
     }
     byId('victory').hidden = completed !== 4
     updateExtras(date, result, available)

@@ -51,19 +51,19 @@ export function openTrio(page,back,message='') {
             b.type='button'
             b.dataset.index=i
             const face=card(v)
-            b.setAttribute('aria-label',face.getAttribute('aria-label'))
             b.append(face)
             b.onclick=()=>move(i)
             return b
         })
         const reset=button('Wissen','',()=>{g.chosen=[];render()})
-        reset.setAttribute('aria-label','Wis keuze')
+        reset.setAttribute('aria-description','Wis je kaartkeuze')
         const cancel=button('Terug','',()=>{undo(g);render('Je laatste trio ligt weer op tafel.')})
-        cancel.setAttribute('aria-label','Leg het laatste trio terug')
+        cancel.setAttribute('aria-description','Leg het laatste trio terug')
         const help=button('Hint','violet',()=>{
             const tip=hint(g)
             g.chosen=[]
-            render('Kies de drie blauw omrande kaarten.',tip)
+            const names=tip.map(i=>cards[i].firstChild.getAttribute('aria-label').toLowerCase())
+            render('Kies '+names.slice(0,2).join(', ')+' en '+names[2]+'.',tip)
         })
         const details=el('details')
         details.append(el('summary','Spelregels en toetsen'),
@@ -114,7 +114,8 @@ export function openTrio(page,back,message='') {
                 b.setAttribute('aria-pressed',String(g.chosen.includes(i)))
                 b.classList.toggle('miss',miss && g.chosen.includes(i))
                 b.classList.toggle('suggested',tip.includes(i))
-                b.setAttribute('aria-label',b.firstChild.getAttribute('aria-label')+(tip.includes(i)?' · hint':''))
+                if(tip.includes(i)) b.setAttribute('aria-description','Hint')
+                else b.removeAttribute('aria-description')
             })
             cancel.disabled=!g.groups.length
             reset.disabled=!g.chosen.length

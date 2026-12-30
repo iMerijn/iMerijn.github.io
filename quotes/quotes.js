@@ -34,6 +34,9 @@ function showScore() {
     el('down-count').textContent = scores ? values?.downs || 0 : '–'
     for (const [id, value] of [['upvote-btn', 1], ['downvote-btn', -1]]) {
         const button = el(id)
+        const name = value === 1 ? 'Positief stemmen' : 'Negatief stemmen'
+        const count = button.querySelector('span').textContent
+        button.setAttribute('aria-label', name + ' · ' + count)
         button.disabled = !item || !scores || !resetReady || voting.has(key)
         button.setAttribute('aria-pressed', String(votes[key]?.myVote === value))
     }

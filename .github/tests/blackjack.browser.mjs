@@ -195,7 +195,7 @@ for(const engine of engines) test(engine.name()+' · Trio 21 op mobiel, toetsen,
     await p.keyboard.press('ArrowRight')
     await p.keyboard.press('Enter')
     assert.deepEqual((await storage()).chosen,[1])
-    await click('Wis keuze')
+    await click('Wissen')
     await play([0,2,5])
     assert.match(await p.textContent('.trioStatus'),/niet leegmaken/)
     await p.reload()
@@ -207,6 +207,12 @@ for(const engine of engines) test(engine.name()+' · Trio 21 op mobiel, toetsen,
     assert.equal((await storage()).groups.length,0)
     await click('Hint')
     assert.equal(await p.locator('.suggested').count(),3)
+    const message = await p.innerText('.trioStatus')
+    for (const card of await p.locator('.suggested .card').all()) {
+        const name = await card.getAttribute('aria-label')
+        assert.ok(message.includes(name.toLowerCase()))
+        assert.equal(await p.locator('.trioBoard').getByRole('button', { name, exact: true }).count(), 1)
+    }
     const g=startTrio(5,'2026-01-01')
     await play(solution(g).flat())
     assert.equal((await storage()).best,1)

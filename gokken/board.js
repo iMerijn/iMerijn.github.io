@@ -122,7 +122,8 @@ export function createBoard(app) {
         $('emblem').hidden=!symbol
         if(symbol) $('emblem').replaceChildren(icon(symbol))
         $('money').textContent=value
-        wallet.setAttribute('aria-label',label+' · Mijn club')
+        wallet.setAttribute('aria-label',value+' LV '+level(app.profile.xp).number+' · Mijn club')
+        wallet.setAttribute('aria-description',label)
         wallet.classList.toggle('long',!symbol && p.money>=100000)
     }
 
@@ -530,7 +531,7 @@ export function createBoard(app) {
         $('overview').hidden=!free || !bet
         $('pause').hidden=free && bet
         $('friends').querySelector('span').textContent=mode==='solo'?'Samen spelen':app.online()?app.roomCode:'Tafel'
-        $('friends').setAttribute('aria-label',mode==='solo'?'Samen spelen':'Tafel beheren')
+        $('friends').setAttribute('aria-label',mode==='solo'?'Samen spelen':app.online()?app.roomCode+' · Tafel beheren':'Tafel beheren')
         $('friends').title=app.online()?'Tafel '+app.roomCode:'Samen spelen'
         $('dock').hidden=!bet
         const multi=mode!=='solo'
