@@ -502,6 +502,6 @@ export function createMenus(app) {
         }
         body.append(button('Begrepen!','gold',close))
     }
-    return {modes:showModes,tour:showTour,daily,duel,sprint,trio,stacks,dayStack,boss,practice,school,lessonResult,tourHint,tourResult,result,details,fold,stake,pause,rules,startCup,
+    return {modes:showModes,tour:showTour,daily,duel,sprint,trio,stacks,dayStack,boss,cup,practice,school,lessonResult,tourHint,tourResult,result,details,fold,stake,pause,rules,startCup,
         club:()=>club(app,page),settings:()=>settings(app,page),rewards:()=>rewards(app,page)}
 }

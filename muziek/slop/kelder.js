@@ -56,7 +56,7 @@ Slopify.module('kelder', S => {
     };
 
     S.PAGINAS.kelder = id => {
-        const direct = /^spel\/(echt|gotchi)$/.exec(id);
+        const direct = /^spel\/(echt|gotchi|bingo|raad|koebelheld|zin)$/.exec(id);
         const spellen = id === 'spel' || id === 'spel/trio' || !!direct;
         $('inhoud').innerHTML = `
             <div class="k-kop"><h1>${spellen ? 'Spelletjes' : 'De Slopkelder'}</h1>

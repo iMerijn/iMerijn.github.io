@@ -271,7 +271,7 @@ free()
 checkOffline()
 const shared={
     DAGDEAL:menus.daily,SPRINT21:menus.sprint,STAPEL21:menus.stacks,TRIO21:menus.trio,DAGSTAPEL:menus.dayStack,BOSSRUSH:menus.boss,TOUR:menus.tour,
-    SPELSTANDEN:menus.modes,KAARTLES:menus.school,OEFENEN:menus.practice,BEKER:menus.cup
+    SAMENSPELEN:app.friends,SPELSTANDEN:menus.modes,KAARTLES:menus.school,OEFENEN:menus.practice,BEKER:menus.cup
 }
 function openInvite() {
     const invite=location.hash.slice(1).toUpperCase()
@@ -281,7 +281,7 @@ function openInvite() {
     history.replaceState(null,'',location.pathname+location.search)
     clearDialogs()
     if(duel) menus.duel(duel[1],duel[2]===undefined?null:Number(duel[2]))
-    else if(shared[invite]) shared[invite]()
+    else if(Object.hasOwn(shared,invite)) shared[invite]()
     else social.invitation(invite)
 }
 openInvite()

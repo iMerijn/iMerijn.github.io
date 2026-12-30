@@ -4,16 +4,35 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#141031">
-  <meta name="description" content="Speel de vier nieuwe spellen van de EXIT Sportdag, Quote Rush, EXIT Park Run, Brainrot Blackjack en de zes spelletjes uit de Slopkelder.">
+  <meta name="description" content="Vind een spel voor jou of voor twee spelers. Speel de Postkamer, het Parkduel, de Estafette, Trio 21 en het Dagtrio. Houd je dagkaart en speelweek bij.">
   <title>DNSSEC Arcade · Alle games</title>
   <link rel="icon" href="./icon.svg?v=dev" type="image/svg+xml">
   <link rel="preload" href="/game/fonts/pixelify.woff2" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="./arcade.css?v=dev">
-  <script type="importmap">{"imports":{"../sport/series.js":"../sport/series.js?v=dev"}}</script>
+  <link rel="stylesheet" href="./zoeker.css?v=dev">
+  <script defer src="/assets/site.js?v=dev"></script>
+  <script defer src="/assets/dagtrio.js?v=dev"></script>
+  <script type="importmap">
+    {"imports":{
+      "../sport/series.js":"../sport/series.js?v=dev",
+      "../subway/duel.js":"../subway/duel.js?v=dev",
+      "../game/post.js":"../game/post.js?v=dev",
+      "../game/data.js":"../game/data.js?v=dev",
+      "./spellen.js":"./spellen.js?v=dev",
+      "./zoeker.js":"./zoeker.js?v=dev"
+    }}
+  </script>
   <script type="module" src="./arcade.js?v=dev"></script>
 </head>
 <body>
   <svg class="defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="search" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4 1h8v2h2v2h2v7h-2v2h2v2h2v2h2v2h-5v-2h-2v-2h-2v-1H4v-2H2v-2H0V5h2V3h2zM5 4v2H3v5h2v1h6v-2h2V6h-2V4z"/></symbol>
+    <symbol id="star" viewBox="0 0 20 20"><path d="M9 0h2v3h2v3h7v3h-2v2h-2v2h-1v3h1v4h-3v-2h-2v-1H9v1H7v2H4v-4h1v-3H4v-2H2V9H0V6h7V3h2z"/></symbol>
+    <symbol id="mail" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M0 3h20v14H0zm3 2v2h2v2h2v2h6V9h2V7h2V5h-2v1h-2v2H7V6H5V5z"/></symbol>
+    <symbol id="trio" viewBox="0 0 20 20"><path d="M0 5h5v13H0zM7 1h6v14H7zM15 5h5v13h-5z"/></symbol>
+    <symbol id="duel" viewBox="0 0 20 20"><path d="M2 3h6v6H2zM0 12h2v-2h6v2h1v6H0zM12 3h6v6h-6zM11 12h1v-2h6v2h2v6h-9z"/></symbol>
+    <symbol id="note" viewBox="0 0 20 20"><path d="M5 3h6V2h7v14h-2v2h-5v-4h2v-1h2V6H8v11H6v2H1v-5h2v-1h2z"/></symbol>
+    <symbol id="flag" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M2 1h10v2h6v11h-7v-2H5v7H2zM5 3v3h3V3zm3 3v3h3V6zm4 0v3h3V6z"/></symbol>
     <symbol id="play" viewBox="0 0 16 16"><path d="M3 1h2v1h2v2h3v2h3v1h2v2h-2v1h-3v2H7v2H5v1H3z"/></symbol>
     <symbol id="arrow" viewBox="0 0 16 16"><path d="M5 1h3v2h2v2h2v2h2v2h-2v2h-2v2H8v2H5v-2h1v-2h2V9H1V7h7V5H6V3H5z"/></symbol>
     <symbol id="cup" viewBox="0 0 20 20"><path d="M4 1h12v2h4v6h-2v2h-3v2h-3v3h4v3H4v-3h4v-3H5v-2H2V9H0V3h4zm-2 4v3h2V5zm14 0v3h2V5zM6 3v5h2V3z" fill-rule="evenodd"/></symbol>
@@ -26,6 +45,14 @@
       <button class="small" type="button" id="surprise" hidden><svg aria-hidden="true"><use href="#dice"/></svg> Verras me</button>
       <a class="jump" href="#dagkaart"><svg aria-hidden="true"><use href="#cup"/></svg> Dagkaart <span id="jumpCount"></span><svg aria-hidden="true"><use href="#arrow"/></svg></a>
     </header>
+    <nav class="featured" aria-label="Nieuwe spelstanden">
+      <a href="#spelzoeker" id="openFinder" hidden><svg aria-hidden="true"><use href="#search"/></svg><span>Spelzoeker<small id="gameCount"></small></span></a>
+      <a class="rush" href="/game/#postkamer"><svg aria-hidden="true"><use href="#mail"/></svg><span>Postkamer<small id="postHint">Zoek de paren</small></span></a>
+      <a class="park" href="/subway/#parkduel"><svg aria-hidden="true"><use href="#duel"/></svg><span>Parkduel<small id="duelHint">Twee spelers</small></span></a>
+      <a class="relay" href="/sport/#estafette"><svg aria-hidden="true"><use href="#flag"/></svg><span>Estafette<small id="relayHint">Vier sporten</small></span></a>
+      <a class="cards" href="/gokken/#trio21"><svg aria-hidden="true"><use href="#trio"/></svg><span>Trio 21<small id="cardHint">Kaartpuzzel</small></span></a>
+      <a class="slop" href="/muziek/#/kelder/spel/trio"><svg aria-hidden="true"><use href="#note"/></svg><span>Dagtrio<small id="slopHint">Drie spellen</small></span></a>
+    </nav>
     <section id="sportdag" aria-labelledby="sportsTitle">
       <div class="sportsHeading">
         <h2 id="sportsTitle"><a href="/sport/"><img src="/subway/exit-toys.svg" width="50" height="37" alt="EXIT Toys">Sportdag</a></h2>
@@ -71,7 +98,7 @@
           <div class="info">
             <h2>EXIT Park Run</h2>
             <p>Pak de munten en blijf Tobi voor op de drie banen.</p>
-            <span class="stat" id="parkRecord">3 banen · Solo</span>
+            <span class="stat" id="parkRecord">3 banen · Solo of duel</span>
             <span class="start"><svg aria-hidden="true"><use href="#play"/></svg> Spelen</span>
           </div>
         </a>
@@ -89,7 +116,7 @@
           <div class="info">
             <h2>Brainrot Blackjack</h2>
             <p>Speel tegen de robot of daag vrienden uit. Alleen met nepcoins.</p>
-            <span class="stat" id="cardRecord">10 spelstanden · Nepcoins</span>
+            <span class="stat" id="cardRecord">11 spelstanden · Nepcoins</span>
             <span class="start"><svg aria-hidden="true"><use href="#play"/></svg> Spelen</span>
           </div>
         </a>
@@ -127,7 +154,37 @@
         <textarea id="copy" aria-label="Je dagscore" readonly hidden></textarea>
       </div>
     </section>
+    <details id="week" hidden>
+      <summary>Mijn speelweek <span id="weekTotal"></span></summary>
+      <ol id="days"></ol>
+      <div>
+        <p>De Arcade onthoudt per dag welke vinkjes je hier zag. Er worden geen scores verstuurd.</p>
+        <label><input id="keepWeek" type="checkbox" checked> Bewaar zeven dagen in deze browser</label>
+      </div>
+    </details>
     <footer id="notice">Je scores blijven in deze browser. De dagkaart wisselt om middernacht in Nederland.</footer>
   </main>
+  <dialog id="finder" aria-labelledby="finderTitle">
+    <div class="finder-top">
+      <div class="finder-head"><svg aria-hidden="true"><use href="#search"/></svg><h2 id="finderTitle">Spelzoeker</h2>
+        <button id="leaveFinder" type="button" aria-label="Spelzoeker sluiten">×</button></div>
+      <input type="search" id="term" placeholder="Zoek een spel of spelstand…" aria-label="Zoek een spel of spelstand" autocomplete="off">
+      <div class="filters">
+        <select id="people" aria-label="Spelers">
+          <option value="">Alle spelers</option><option value="1">Solo</option><option value="2">Samen</option>
+        </select>
+        <select id="duration" aria-label="Speelduur bij benadering">
+          <option value="">Alle tijden</option><option value="kort">± 5 min</option><option value="lang">10+ min</option><option value="vrij">Vrije duur</option>
+        </select>
+        <select id="series" aria-label="Spelreeks"><option value="">Alle reeksen</option></select>
+        <button id="pinned" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#star"/></svg>Bewaard<span></span></button>
+      </div>
+      <div id="finderBar"><span id="found" role="status"></span><button id="allGames" type="button">Wis filters</button>
+        <button id="shuffle" type="button"><svg aria-hidden="true"><use href="#dice"/></svg>Kies voor mij</button></div>
+      <p id="temporary" hidden>Je bladwijzers blijven in dit tabblad. Opslaan in je browser lukt niet.</p>
+    </div>
+    <ul id="results"></ul>
+    <p id="noGames" hidden></p>
+  </dialog>
 </body>
 </html>

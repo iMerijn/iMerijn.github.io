@@ -2,20 +2,13 @@
 // Alleen afgeronde spellen tellen. Er zijn geen extra punten of luisterbeurten.
 Slopify.module('dagtrio', S => {
     const { $, esc } = S;
-    const spellen = ['zin', 'echt', 'raad', 'gotchi', 'bingo', 'koebelheld'];
+    const { spellen, opdracht } = SlopTrio;
     const spel = id => S.functies.find(f => f.id === id);
     const eenDag = 86400000;
     const terug = (dag, n) => new Date(Date.parse(dag) - n * eenDag).toISOString().slice(0, 10);
     const vandaag = () => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Amsterdam' }).format(new Date());
     const weekdag = new Intl.DateTimeFormat('nl-NL', { weekday: 'short', timeZone: 'UTC' });
     const lang = new Intl.DateTimeFormat('nl-NL', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' });
-
-    function opdracht(dag) {
-        const nr = Math.floor(Date.parse(dag) / eenDag);
-        // Eén taalspel, één herkennings- of geheugenspel en één muziekspel.
-        const groep = [spellen[nr % 2], spellen[2 + (Math.floor(nr / 2) % 2)], spellen[4 + (Math.floor(nr / 4) % 2)]];
-        return groep.slice(nr % 3).concat(groep.slice(0, nr % 3));
-    }
 
     const lees = () => {
         const dagen = S.lees('spelweek', {});

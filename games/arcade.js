@@ -1,5 +1,6 @@
 // Only the games own their saves. Opening the arcade must also be safe
 // while another tab has a run, a table or a listening session in progress.
+import { finder, tracker } from './zoeker.js'
 import { Scores, medal, medalNames } from '../sport/series.js'
 
 const zone = 'Europe/Amsterdam'
@@ -68,7 +69,7 @@ function arcade() {
     const stat = link.querySelector('span')
     return { link, id: link.hash.slice(1), stat, fallback: stat.textContent }
   })
-  const surprise = byId('surprise')
+  const updateExtras = tracker(update)
   const share = byId('share')
   const copy = byId('copy')
   let summary = ''
@@ -105,6 +106,7 @@ function arcade() {
         (entry.done ? ' gehaald. ' : '. ') + node.querySelector('small').textContent)
     }
     byId('victory').hidden = completed !== 4
+    updateExtras(date, result, available)
     const text = completed === 4 ? ['DNSSEC Arcade · ' + date + ' · 4/4 gehaald!',
       ...steps.map((el, i) => el.querySelector('span').firstChild.textContent + ' · ' + result[i].label),
       location.origin + location.pathname].join('\n') : ''
@@ -127,12 +129,7 @@ function arcade() {
       share.textContent = 'Kopieer de selectie'
     }
   }
-  const choices = [...document.querySelectorAll('.activity, .launch, .quick a:not([href$="#records"])')]
-  surprise.hidden = false
-  surprise.onclick = () => {
-    const link = choices[Math.floor(Math.random() * choices.length)]
-    location.assign(link.href)
-  }
+  finder()
   update()
   window.addEventListener('pageshow', update)
   window.addEventListener('storage', update)

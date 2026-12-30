@@ -1,4 +1,4 @@
-// Kleine gedeelde functies voor Overzicht, Quotes, Klantparels en Beheer.
+// Kleine gedeelde functies voor Overzicht, Quotes, Klantparels, Beheer en de Arcade.
 const DnsSite = (() => {
     const fold = text => String(text ?? '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase()
     function match(query) {
