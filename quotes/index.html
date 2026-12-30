@@ -21,6 +21,7 @@
     <link rel="icon" href="/assets/rocket.svg?v=dev" type="image/svg+xml">
     <link rel="stylesheet" href="./quotes.css?v=dev">
     <script src="/assets/site.js?v=dev" defer></script>
+    <script defer src="/assets/public-text.js?v=dev"></script>
     <script type="importmap">{"imports":{"./collectie.js":"./collectie.js?v=dev","./feest.js":"./feest.js?v=dev"}}</script>
     <script type="module" src="./quotes.js?v=dev"></script>
 </head>
@@ -108,7 +109,8 @@
         <form id="add-form">
             <label for="add-quote-textarea">Wat werd er gezegd?</label>
             <textarea id="add-quote-textarea" placeholder="Typ hier je quote…" maxlength="1000" required autofocus></textarea>
-            <p class="hint">Laat persoonlijke gegevens weg. Een beheerder leest mee voor publicatie.</p>
+            <p class="hint">Laat persoonlijke gegevens weg. Ga ervan uit dat ook een inzending die op beoordeling wacht openbaar is.</p>
+            <div id="quote-privacy" hidden></div>
             <p id="duplicate-warning" role="status"></p>
             <p id="add-result" role="status"></p>
             <button id="submit-quote-btn" class="btn-rainbow-border rainbow-border">Indienen</button>

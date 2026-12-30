@@ -22,6 +22,7 @@
     <meta name="description" content="Lees, zoek en bewaar de klantparels van EXIT Toys. Stem op je favoriet of voeg zelf een uitspraak toe.">
     <link rel="stylesheet" href="./parels.css?v=dev">
     <script defer src="/assets/site.js?v=dev"></script>
+    <script defer src="/assets/public-text.js?v=dev"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-app-compat.js"></script>
     <script defer src="https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore-compat.js"></script>
     <script defer src="/klantparels/config.js?v=dev"></script>
@@ -122,6 +123,22 @@
         </div>
     </dialog>
 
+    <dialog class="modal-overlay" id="translation-dialog" aria-labelledby="translation-title" onclick="closeOnOverlay(event, 'translation-dialog')">
+        <div class="modal">
+            <button type="button" class="modal-close" aria-label="Sluiten" onclick="closeModal('translation-dialog')">✕</button>
+            <h2 id="translation-title">Naar het Nederlands</h2>
+            <p class="privacy">De dienst die je kiest, ontvangt de tekst hieronder. Controleer of er nog persoonlijke gegevens in staan.</p>
+            <blockquote id="translation-preview"></blockquote>
+            <p class="privacy" id="translation-privacy" hidden>Mogelijke contactgegevens zijn in deze versie vervangen door […].</p>
+            <div class="translation-actions">
+                <button type="button" class="site-btn" data-provider="google">Google Translate</button>
+                <button type="button" class="site-btn" data-provider="mymemory">MyMemory</button>
+                <button type="button" class="site-btn" onclick="closeModal('translation-dialog')">Annuleren</button>
+            </div>
+            <p id="translation-status" role="status"></p>
+        </div>
+    </dialog>
+
     <!-- ── Add quote modal ── -->
     <dialog class="modal-overlay" id="add-modal" aria-label="Quote toevoegen" onclick="closeOnOverlay(event, 'add-modal')">
         <div class="modal">
@@ -183,6 +200,7 @@
                 </label>
             </div>
 
+            <div id="pearl-privacy" hidden></div>
             <div class="form-msg" id="form-msg" role="status"></div>
 
             <button class="submit-btn btn-rainbow-border rainbow-border" id="submit-btn" onclick="submitQuote()">Indienen</button>

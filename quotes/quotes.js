@@ -273,6 +273,7 @@ const add = el('add-quote-overlay')
 const field = el('add-quote-textarea')
 const submit = el('submit-quote-btn')
 const feedback = el('add-result')
+const resetPrivacy = PublicText.bind(el('quote-privacy'), field)
 el('add-btn').onclick = () => {
     if (submit.dataset.done) {
         delete submit.dataset.done
@@ -293,7 +294,7 @@ el('add-form').onsubmit = async event => {
     event.preventDefault()
     if (!db || submit.disabled) return
     const text = field.value.trim()
-    if (!text || /^---$/m.test(text)) { feedback.textContent = 'Vul één quote in zonder losse scheidingslijn.'; return }
+    if (!text || /^\s*---\s*$/m.test(text)) { feedback.textContent = 'Vul één quote in zonder losse scheidingslijn.'; return }
     if (similar(reader.list, text)) { feedback.textContent = 'Er staat al een vergelijkbare quote in de lijst.'; return }
     submit.disabled = field.disabled = true
     submit.textContent = 'Indienen…'
@@ -301,6 +302,7 @@ el('add-form').onsubmit = async event => {
         await db.ref('pending_quotes').push({ text, submitted_at: Date.now(), status: 'pending' })
         feedback.textContent = 'Je quote is ingediend en wacht op beoordeling.'
         field.value = ''
+        resetPrivacy()
         el('duplicate-warning').textContent = ''
         submit.textContent = 'Verzonden ✓'
         submit.dataset.done = 'true'

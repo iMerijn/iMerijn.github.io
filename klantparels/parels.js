@@ -100,6 +100,9 @@ function onLightboxClick(e) {
 }
 
 // ── Add quote modal ────────────────────────────────────────────────────
+const resetPrivacy = PublicText.bind(document.getElementById('pearl-privacy'),
+    document.getElementById('input-quote'), document.getElementById('input-customer'));
+
 function openAddModal() {
     if (!db) return;
     const dateEl = document.getElementById('input-date');
@@ -313,73 +316,90 @@ function looksNonDutch(text) {
     return detectLang(text).nonDutch;
 }
 
-// Vertaalt naar Nederlands. Primair via Google (auto-detect), fallback MyMemory.
-async function translateToDutch(text) {
+// Laat de lezer vooraf de tekst en één dienst kiezen. Bij een fout gaat de
+// inhoud nooit stilzwijgend naar een tweede dienst.
+const translationCache = Object.create(null);
+const translateDialog = document.getElementById('translation-dialog');
+const translateStatus = document.getElementById('translation-status');
+const sendTo = [...translateDialog.querySelectorAll('[data-provider]')];
+let translating;
+
+async function translateToDutch(provider, text, signal) {
+    const google = provider === 'google';
+    const url = google ? new URL('https://translate.googleapis.com/translate_a/single') :
+        new URL('https://api.mymemory.translated.net/get');
+    url.search = new URLSearchParams(google ?
+        { client: 'gtx', sl: 'auto', tl: 'nl', dt: 't', q: text } :
+        { langpair: (detectLang(text).lang || 'en') + '|nl', q: text });
+    const res = await fetch(url, { signal, credentials: 'omit', referrerPolicy: 'no-referrer', redirect: 'error' });
+    if (!res.ok) throw Error('Geen antwoord');
+    const data = await res.json();
+    const result = google ? data[0]?.map(segment => segment[0]).join('') :
+        Number(data.responseStatus) === 200 && data.responseData?.translatedText;
+    if (typeof result === 'string' && result.trim()) return result;
+    throw Error('Geen vertaling');
+}
+
+function toggleTranslation(id) {
+    const button = document.getElementById('tbtn-' + id);
+    const quote = document.getElementById('quote-' + id);
+    if (!button || !quote) return;
+    if (button.dataset.state === 'translated') {
+        quote.textContent = quote.dataset.orig;
+        quote.classList.remove('is-translated');
+        button.textContent = '🌐 Vertaal naar Nederlands';
+        button.dataset.state = 'original';
+        return;
+    }
+    const show = text => {
+        quote.textContent = text;
+        quote.classList.add('is-translated');
+        button.textContent = '↩ Toon origineel';
+        button.dataset.state = 'translated';
+    };
+    if (translationCache[id]) return show(translationCache[id]);
+    const preview = PublicText.check(quote.dataset.orig);
+    document.getElementById('translation-preview').textContent = preview.text;
+    document.getElementById('translation-privacy').hidden = !preview.labels.length;
+    translateStatus.textContent = '';
+    translating = { id, quote, show, text: preview.text };
+    sendTo.forEach(btn => btn.disabled = false);
+    translateDialog.showModal();
+}
+
+translateDialog.addEventListener('close', () => {
+    if (translateDialog.open) return;
+    translating?.controller?.abort();
+    translating = null;
+    document.getElementById('translation-preview').textContent = '';
+});
+for (const button of sendTo) button.onclick = async () => {
+    const job = translating;
+    if (!job || button.disabled) return;
+    if (!job.quote.isConnected) {
+        translateDialog.close();
+        return showToast('De parel is gewijzigd. Open de vertaling opnieuw.');
+    }
+    const controller = job.controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 10000);
+    sendTo.forEach(btn => btn.disabled = true);
+    translateStatus.textContent = 'Vertalen…';
     try {
-        const url = 'https://translate.googleapis.com/translate_a/single' +
-                    '?client=gtx&sl=auto&tl=nl&dt=t&q=' + encodeURIComponent(text);
-        const res = await fetch(url);
-        if (res.ok) {
-            const data = await res.json();
-            const translated = (data[0] || []).map(seg => seg[0]).join('');
-            if (translated && translated.trim()) return translated;
+        const text = await translateToDutch(button.dataset.provider, job.text, controller.signal);
+        if (!translateDialog.open || job !== translating) return;
+        translateDialog.close();
+        if (!job.quote.isConnected) return showToast('Deze parel is intussen gewijzigd.');
+        translationCache[job.id] = text;
+        job.show(text);
+    } catch {
+        if (translateDialog.open && job === translating) {
+            translateStatus.textContent = 'Vertalen is niet gelukt. Probeer het opnieuw of kies een andere dienst.';
         }
-    } catch (e) { /* val terug op MyMemory */ }
-
-    const src = detectLang(text).lang || 'en';
-    const url2 = 'https://api.mymemory.translated.net/get?langpair=' +
-                 encodeURIComponent(src + '|nl') + '&q=' + encodeURIComponent(text);
-    const res2 = await fetch(url2);
-    const d2 = await res2.json();
-    const t2 = d2 && d2.responseData && d2.responseData.translatedText;
-    if (t2 && t2.trim()) return t2;
-    throw new Error('Vertaling mislukt');
-}
-
-const translationCache = Object.create(null); // id -> vertaalde tekst
-
-async function toggleTranslation(id) {
-    const btn = document.getElementById('tbtn-' + id);
-    const p   = document.getElementById('quote-' + id);
-    if (!btn || !p) return;
-    const orig = p.dataset.orig != null ? p.dataset.orig : p.textContent;
-
-    // Terug naar origineel
-    if (btn.dataset.state === 'translated') {
-        p.textContent = orig;
-        p.classList.remove('is-translated');
-        btn.textContent = '🌐 Vertaal naar Nederlands';
-        btn.dataset.state = 'original';
-        return;
-    }
-
-    // Toon vertaling (uit cache indien beschikbaar)
-    if (translationCache[id]) {
-        p.textContent = translationCache[id];
-        p.classList.add('is-translated');
-        btn.textContent = '↩ Toon origineel';
-        btn.dataset.state = 'translated';
-        return;
-    }
-
-    const prevLabel = btn.textContent;
-    btn.disabled = true;
-    btn.textContent = '⏳ Vertalen…';
-    try {
-        const translated = await translateToDutch(orig);
-        translationCache[id] = translated;
-        p.textContent = translated;
-        p.classList.add('is-translated');
-        btn.textContent = '↩ Toon origineel';
-        btn.dataset.state = 'translated';
-    } catch (e) {
-        console.error(e);
-        showToast('Vertalen lukte even niet. Probeer het later opnieuw.');
-        btn.textContent = prevLabel;
     } finally {
-        btn.disabled = false;
+        clearTimeout(timer);
+        if (job === translating) sendTo.forEach(btn => btn.disabled = false);
     }
-}
+};
 
 function renderMedia(card, data) {
     if (!data.imageUrl) return;
@@ -460,6 +480,8 @@ function buildCard(id, data) {
                     <input class="comment-input comment-text-input" id="ctext-${key}" placeholder="Schrijf een reactie…" aria-label="Reactie" maxlength="280">
                     <button class="comment-submit-btn rainbow-border" aria-label="Reactie plaatsen" title="Plaatsen">↵</button>
                 </div>
+                <label class="remember-name"><input type="checkbox"> Naam onthouden op dit apparaat</label>
+                <div class="comment-privacy" hidden></div>
                 <div class="comment-form-msg" id="cmsg-${key}" role="status"></div>
             </div>
         </div>`);
@@ -536,7 +558,16 @@ function toggleComments(id) {
         let saved = '';
         try { saved = localStorage.getItem('comment_name') || ''; } catch {}
         const nameEl = document.getElementById(`cname-${id}`);
-        if (nameEl && !nameEl.value) nameEl.value = saved;
+        if (!form.resetPrivacy) {
+            if (!nameEl.value) nameEl.value = saved;
+            const remember = form.querySelector('.remember-name input');
+            remember.checked = !!saved;
+            remember.onchange = () => {
+                if (!remember.checked) try { localStorage.removeItem('comment_name'); } catch {}
+            };
+            form.resetPrivacy = PublicText.bind(form.querySelector('.comment-privacy'), nameEl,
+                form.querySelector('.comment-text-input'));
+        }
         setTimeout(() => { const t = document.getElementById(`ctext-${id}`); if (t) t.focus(); }, 50);
     }
 }
@@ -620,22 +651,28 @@ async function submitComment(id) {
     if (!text) { if (msgEl) msgEl.textContent = 'Schrijf een reactie.'; textEl.focus(); return; }
     if (msgEl) msgEl.textContent = '';
 
-    if (submitBtn) submitBtn.disabled = true;
+    const form = submitBtn.closest('.comment-form');
+    const remember = form.querySelector('.remember-name input');
+    nameEl.disabled = textEl.disabled = remember.disabled = submitBtn.disabled = true;
     try {
         await db.collection(COLLECTION).doc(id).collection('comments').add({
             name,
             text,
             timestamp: firebase.firestore.FieldValue.serverTimestamp()
         });
-        try { localStorage.setItem('comment_name', name); } catch {}
+        if (remember.checked) {
+            try { localStorage.setItem('comment_name', name); }
+            catch { showToast('Reactie geplaatst. Je browser kon de naam niet onthouden.'); }
+        } else nameEl.value = '';
         textEl.value = '';
+        form.resetPrivacy?.();
         // Cache wissen zodat de nieuwe reactie meteen verschijnt
         delete commentCache[id];
         await loadComments(id);
     } catch (e) {
         if (msgEl) msgEl.textContent = 'Plaatsen mislukt, probeer opnieuw.';
     } finally {
-        if (submitBtn) submitBtn.disabled = false;
+        nameEl.disabled = textEl.disabled = remember.disabled = submitBtn.disabled = false;
     }
 }
 

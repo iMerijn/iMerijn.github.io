@@ -615,6 +615,9 @@ let editSelectedFile = null;
 let editKind = null;
 let editVersion = 0;
 
+const resetEditPrivacy = PublicText.bind(document.getElementById('edit-privacy'),
+    document.getElementById('edit-quote'), document.getElementById('edit-customer'));
+
 function openEditModal(id) {
     const d = kpDocsMap[id];
     if (!d) return;
@@ -631,6 +634,7 @@ function openEditModal(id) {
     document.getElementById('edit-customer').value = d.customerName || '';
     document.getElementById('edit-category').value = d.category     || '';
 
+    resetEditPrivacy();
     const dateInput = document.getElementById('edit-date');
     dateInput.max = ParelMedia.date();
     dateInput.value = d.timestamp?.toDate ? ParelMedia.date(d.timestamp.toDate()) : '';
