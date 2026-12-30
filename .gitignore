@@ -5,3 +5,4 @@ klantparels/config.js
 node_modules/
 .firebase/
 *-debug.log
+/_site/

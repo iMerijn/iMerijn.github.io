@@ -27,23 +27,18 @@ jobs:
           node-version: '22'
       - name: Controleer site en spelregels
         run: node --test .github/tests/*.test.mjs
+      - name: Bouw de publieke site met versienummers
+        run: node .github/scripts/pages.mjs
       - name: Schrijf alleen de openbare uploadinstellingen
         env:
           CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
           CLOUDINARY_UPLOAD_PRESET: ${{ secrets.CLOUDINARY_UPLOAD_PRESET }}
-        run: node .github/scripts/public-config.mjs > klantparels/config.js
-      - name: Versienummer op gedeelde assets (cache busting)
-        # Links naar /assets/ staan in de HTML als ?v=dev. Hier wordt dat de
-        # commit-code, zodat browsers na elke deploy de nieuwe CSS/JS ophalen
-        # in plaats van tot 10 minuten een oude versie uit de cache te gebruiken.
-        run: |
-          find . -name '*.html' -not -path './.git/*' \
-            -exec sed -i "s/?v=dev/?v=${GITHUB_SHA::7}/g" {} +
+        run: node .github/scripts/public-config.mjs > _site/klantparels/config.js
       - uses: actions/configure-pages@v5
         with:
           enablement: true
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: .
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
