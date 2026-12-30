@@ -1,2 +1,7 @@
 .env
 klantparels/config.js
+
+# Lokale tests en emulators
+node_modules/
+.firebase/
+*-debug.log
